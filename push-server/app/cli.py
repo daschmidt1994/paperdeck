@@ -88,8 +88,11 @@ def backup(settings: Settings, target: str) -> None:
         if key.exists():
             files[KEY_NAME] = key
         manifest = {
-            "format": FORMAT, "version": 1, "app_version": __version__,
-            "created": datetime.now(UTC).isoformat(timespec="seconds"), "database": "sqlite",
+            "format": FORMAT,
+            "version": 1,
+            "app_version": __version__,
+            "created": datetime.now(UTC).isoformat(timespec="seconds"),
+            "database": "sqlite",
             "sha256": {name: _sha256_file(path) for name, path in files.items()},
         }
         archive = tmpdir / "backup.tar.gz"
@@ -123,7 +126,7 @@ def _normalise(ti: tarfile.TarInfo) -> tarfile.TarInfo:
 def verify_archive(source: Path, workdir: Path) -> dict:
     """Validate a backup archive and extract the known members into ``workdir``. Returns the manifest."""
     try:
-        tar = tarfile.open(source, "r:gz")
+        tar = tarfile.open(source, "r:gz")  # noqa: SIM115 - closed by the with-block below
     except (tarfile.TarError, OSError) as exc:
         raise CliError(f"not a valid backup archive: {exc}") from exc
     with tar:
@@ -173,13 +176,19 @@ def restore(settings: Settings, source: str) -> None:
         key_src = work / KEY_NAME
         if key_src.exists():
             if settings.secret_key:
-                print("PAPERDECK_SECRET_KEY is set; the key file from the backup was not restored.", file=sys.stderr)
+                print(
+                    "PAPERDECK_SECRET_KEY is set; the key file from the backup was not restored.",
+                    file=sys.stderr,
+                )
             else:
                 key = settings.data_dir / KEY_NAME
                 if key.exists() and key.read_bytes() != key_src.read_bytes():
                     shutil.copyfile(key, key.with_name(f"{KEY_NAME}.pre-restore-{stamp}"))
                 write_private_file(key, key_src.read_bytes())
-        print(f"restored backup created {manifest.get('created')} (app {manifest.get('app_version')})", file=sys.stderr)
+        print(
+            f"restored backup created {manifest.get('created')} (app {manifest.get('app_version')})",
+            file=sys.stderr,
+        )
         print(f"previous database kept as {db_path.name}.pre-restore-{stamp}", file=sys.stderr)
 
 
@@ -216,7 +225,9 @@ def cmd_reset_password(settings: Settings, args: argparse.Namespace) -> None:
 def cmd_rotate_secret(settings: Settings, args: argparse.Namespace) -> None:
     ctx = build_context(settings)
     with ctx.scope() as db:
-        inst = db.get(Instance, args.instance_id) or db.scalar(select(Instance).where(Instance.name == args.instance_id))
+        inst = db.get(Instance, args.instance_id) or db.scalar(
+            select(Instance).where(Instance.name == args.instance_id)
+        )
         if inst is None:
             raise CliError(f"no such instance: {args.instance_id}")
         secret = new_webhook_secret()
@@ -225,7 +236,9 @@ def cmd_rotate_secret(settings: Settings, args: argparse.Namespace) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="python -m app.cli", description="Paperdeck push server administration")
+    parser = argparse.ArgumentParser(
+        prog="python -m app.cli", description="Paperdeck push server administration"
+    )
     sub = parser.add_subparsers(dest="command", required=True)
     p = sub.add_parser("backup", help="write a consistent backup archive (use '-' for stdout)")
     p.add_argument("file")
@@ -235,11 +248,15 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("username")
     p.add_argument("--admin", action="store_true")
     p.add_argument("--locale", choices=["en", "de"], default="en")
-    p.add_argument("--password-stdin", action="store_true", help="read the password from the first line of stdin")
+    p.add_argument(
+        "--password-stdin", action="store_true", help="read the password from the first line of stdin"
+    )
     p = sub.add_parser("reset-password", help="set a new password for a user")
     p.add_argument("username")
     p.add_argument("--password-stdin", action="store_true")
-    p = sub.add_parser("rotate-webhook-secret", help="print a new webhook secret for an instance (id or name)")
+    p = sub.add_parser(
+        "rotate-webhook-secret", help="print a new webhook secret for an instance (id or name)"
+    )
     p.add_argument("instance_id")
     sub.add_parser("migrate", help="apply database migrations")
     args = parser.parse_args(argv)

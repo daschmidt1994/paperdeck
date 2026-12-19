@@ -14,7 +14,7 @@ from .paperless import Connection, PaperlessClient, PaperlessError
 
 WORKFLOW_NAME = "Paperdeck Push"
 HOOK_PATH = "/api/v1/hooks/paperless/"
-SECRET_HEADER = "X-Paperdeck-Secret"
+SECRET_HEADER = "X-Paperdeck-Secret"  # noqa: S105 - header name, not a secret
 TRIGGER_ADDED, TRIGGER_UPDATED = 2, 3
 ACTION_WEBHOOK = 4
 
@@ -63,8 +63,10 @@ async def ensure_workflow(conn: Connection, url: str, secret: str) -> tuple[int,
         actions = existing.get("actions") or []
         hook = next(
             (
-                a for a in actions
-                if a.get("type") == ACTION_WEBHOOK and HOOK_PATH in ((a.get("webhook") or {}).get("url") or "")
+                a
+                for a in actions
+                if a.get("type") == ACTION_WEBHOOK
+                and HOOK_PATH in ((a.get("webhook") or {}).get("url") or "")
             ),
             None,
         ) or next((a for a in actions if a.get("type") == ACTION_WEBHOOK), None)

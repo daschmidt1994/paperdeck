@@ -43,11 +43,15 @@ def current_user(
         token = authorization[7:].strip()
     row = None
     if token:
-        row = db.scalar(select(ApiToken).where(ApiToken.token_hash == sha256_hex(token), ApiToken.revoked.is_(False)))
+        row = db.scalar(
+            select(ApiToken).where(ApiToken.token_hash == sha256_hex(token), ApiToken.revoked.is_(False))
+        )
     if row is None:
         wait = ctx.limiters.api_auth_failures.check(client_ip(request, ctx.settings.trusted_networks))
         if wait > 0:
-            raise HTTPException(429, "too many failed authentication attempts", headers={"Retry-After": str(int(wait) + 1)})
+            raise HTTPException(
+                429, "too many failed authentication attempts", headers={"Retry-After": str(int(wait) + 1)}
+            )
         raise HTTPException(401, "invalid or missing API token", headers={"WWW-Authenticate": "Bearer"})
     now = utcnow()
     if row.last_used_at is None or now - row.last_used_at > timedelta(minutes=5):

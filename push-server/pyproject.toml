@@ -56,6 +56,7 @@ ignore = [
     "S101",  # assert is fine in tests
     "B008",  # FastAPI Depends() in defaults
     "S311",  # random used for jitter only
+    "E501",  # long strings (i18n texts, URLs); ruff format wraps code
 ]
 
 [tool.ruff.lint.per-file-ignores]

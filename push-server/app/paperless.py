@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import ssl
 from collections.abc import AsyncIterator
 from dataclasses import dataclass, field
@@ -44,12 +45,12 @@ class Connection:
 
 
 class PaperlessClient:
-    def __init__(self, conn: Connection, *, timeout: float = 20.0, etags: dict[str, str] | None = None) -> None:
-        verify: ssl.SSLContext | bool
-        if conn.ca_pem:
-            verify = ssl.create_default_context(cadata=conn.ca_pem)
-        else:
-            verify = conn.verify_tls
+    def __init__(
+        self, conn: Connection, *, timeout: float = 20.0, etags: dict[str, str] | None = None
+    ) -> None:
+        verify: ssl.SSLContext | bool = (
+            ssl.create_default_context(cadata=conn.ca_pem) if conn.ca_pem else conn.verify_tls
+        )
         headers = {
             **conn.headers,
             "Authorization": f"Token {conn.token}",
@@ -70,7 +71,9 @@ class PaperlessClient:
     async def __aexit__(self, *exc: object) -> None:
         await self._client.aclose()
 
-    async def get(self, path: str, params: dict[str, Any] | None = None, *, use_etag: bool = False) -> httpx.Response | None:
+    async def get(
+        self, path: str, params: dict[str, Any] | None = None, *, use_etag: bool = False
+    ) -> httpx.Response | None:
         """GET ``path``; returns ``None`` on 304 when ``use_etag`` is set and the content did not change."""
         headers: dict[str, str] = {}
         cache_key = f"{self._key}|{path}|{sorted((params or {}).items())}"
@@ -79,18 +82,24 @@ class PaperlessClient:
         try:
             resp = await self._client.get(path, params=params, headers=headers)
         except httpx.TransportError as exc:
-            raise PaperlessError(f"cannot reach Paperless-ngx ({type(exc).__name__})", kind="network") from exc
+            raise PaperlessError(
+                f"cannot reach Paperless-ngx ({type(exc).__name__})", kind="network"
+            ) from exc
         self.version = resp.headers.get("x-version") or self.version
-        try:
+        with contextlib.suppress(KeyError, ValueError):
             self.api_version = int(resp.headers["x-api-version"])
-        except (KeyError, ValueError):
-            pass
         if resp.status_code == 304 and use_etag:
             return None
         if resp.status_code in (401, 403):
-            raise PaperlessError(f"Paperless-ngx rejected the API token (HTTP {resp.status_code})", kind="auth", status=resp.status_code)
+            raise PaperlessError(
+                f"Paperless-ngx rejected the API token (HTTP {resp.status_code})",
+                kind="auth",
+                status=resp.status_code,
+            )
         if resp.status_code >= 400:
-            raise PaperlessError(f"Paperless-ngx returned HTTP {resp.status_code} for {path}", status=resp.status_code)
+            raise PaperlessError(
+                f"Paperless-ngx returned HTTP {resp.status_code} for {path}", status=resp.status_code
+            )
         if use_etag and (etag := resp.headers.get("etag")):
             self._etags[cache_key] = etag
         return resp
@@ -100,14 +109,20 @@ class PaperlessClient:
         try:
             resp = await self._client.request(method, path, json=body)
         except httpx.TransportError as exc:
-            raise PaperlessError(f"cannot reach Paperless-ngx ({type(exc).__name__})", kind="network") from exc
+            raise PaperlessError(
+                f"cannot reach Paperless-ngx ({type(exc).__name__})", kind="network"
+            ) from exc
         if resp.status_code in (401, 403):
             raise PaperlessError(
                 f"Paperless-ngx denied {method} {path} (HTTP {resp.status_code}); the token's user needs workflow permissions",
-                kind="auth", status=resp.status_code,
+                kind="auth",
+                status=resp.status_code,
             )
         if resp.status_code >= 400:
-            raise PaperlessError(f"Paperless-ngx returned HTTP {resp.status_code} for {method} {path}: {sanitize(resp.text, 200)}", status=resp.status_code)
+            raise PaperlessError(
+                f"Paperless-ngx returned HTTP {resp.status_code} for {method} {path}: {sanitize(resp.text, 200)}",
+                status=resp.status_code,
+            )
         return resp.json()
 
     async def json(self, path: str, params: dict[str, Any] | None = None, *, use_etag: bool = False) -> Any:

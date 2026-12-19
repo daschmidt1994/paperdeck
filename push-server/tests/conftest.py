@@ -30,8 +30,13 @@ def _clean_env(monkeypatch: pytest.MonkeyPatch) -> None:
 @pytest.fixture
 def settings(tmp_path: Path) -> Settings:
     return Settings(
-        data_dir=tmp_path / "data", admin_password="admin-password-1", secret_key="test-secret-key",
-        auto_migrate=True, start_background_loops=False, update_check=False, log_json=False,
+        data_dir=tmp_path / "data",
+        admin_password="admin-password-1",
+        secret_key="test-secret-key",
+        auto_migrate=True,
+        start_background_loops=False,
+        update_check=False,
+        log_json=False,
         public_url="https://push.example.com",
     )
 
@@ -87,7 +92,9 @@ class PushKeys:
     def decrypt(self, body: bytes) -> bytes:
         import http_ece
 
-        return http_ece.decrypt(body, private_key=self.private, auth_secret=self.auth_secret, version="aes128gcm")
+        return http_ece.decrypt(
+            body, private_key=self.private, auth_secret=self.auth_secret, version="aes128gcm"
+        )
 
 
 @pytest.fixture
@@ -104,8 +111,12 @@ def make_instance(client: TestClient, auth: dict[str, str], name: str = "Main", 
 
 def make_up_device(client: TestClient, auth: dict[str, str], keys: PushKeys, **extra) -> dict:
     body = {
-        "name": "Pixel", "transport": "unifiedpush", "endpoint": "https://push.example.net/up/abc123",
-        "p256dh": keys.p256dh, "auth": keys.auth, **extra,
+        "name": "Pixel",
+        "transport": "unifiedpush",
+        "endpoint": "https://push.example.net/up/abc123",
+        "p256dh": keys.p256dh,
+        "auth": keys.auth,
+        **extra,
     }
     resp = client.post("/api/v1/devices", json=body, headers=auth)
     assert resp.status_code == 201, resp.text

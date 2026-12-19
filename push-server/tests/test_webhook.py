@@ -14,7 +14,12 @@ from tests.fake_paperless import FakePaperless
 def hook(client, inst, secret, body=None, headers=None, **kw):
     h = {"X-Paperdeck-Secret": secret} if secret is not None else {}
     h.update(headers or {})
-    return client.post(f"/api/v1/hooks/paperless/{inst['id']}", json=body if body is not None else {"doc_id": "7"}, headers=h, **kw)
+    return client.post(
+        f"/api/v1/hooks/paperless/{inst['id']}",
+        json=body if body is not None else {"doc_id": "7"},
+        headers=h,
+        **kw,
+    )
 
 
 def wait_for(predicate, timeout=5.0):
@@ -38,7 +43,14 @@ def test_rejects_bad_secret_and_unknown_instance(client, auth):
     inst = make_instance(client, auth)
     assert hook(client, inst, None).status_code == 401
     assert hook(client, inst, "whs_wrong").status_code == 401
-    assert client.post("/api/v1/hooks/paperless/does-not-exist", json={"doc_id": 1}, headers={"X-Paperdeck-Secret": inst["webhook_secret"]}).status_code == 401
+    assert (
+        client.post(
+            "/api/v1/hooks/paperless/does-not-exist",
+            json={"doc_id": 1},
+            headers={"X-Paperdeck-Secret": inst["webhook_secret"]},
+        ).status_code
+        == 401
+    )
     # the API token is not a valid webhook credential
     assert hook(client, inst, auth["Authorization"].removeprefix("Bearer ")).status_code == 401
 
@@ -46,7 +58,11 @@ def test_rejects_bad_secret_and_unknown_instance(client, auth):
 def test_rejects_payload_without_document(client, auth):
     inst = make_instance(client, auth)
     assert hook(client, inst, inst["webhook_secret"], body={"nothing": 1}).status_code == 422
-    big = client.post(f"/api/v1/hooks/paperless/{inst['id']}", content=b"x" * 20000, headers={"X-Paperdeck-Secret": inst["webhook_secret"], "content-type": "application/json"})
+    big = client.post(
+        f"/api/v1/hooks/paperless/{inst['id']}",
+        content=b"x" * 20000,
+        headers={"X-Paperdeck-Secret": inst["webhook_secret"], "content-type": "application/json"},
+    )
     assert big.status_code == 413
 
 
@@ -58,7 +74,9 @@ def test_disabled_instance_rejects(client, auth):
 
 def test_rotated_secret_replaces_old(client, auth):
     inst = make_instance(client, auth)
-    new = client.post(f"/api/v1/instances/{inst['id']}/rotate-webhook-secret", headers=auth).json()["webhook_secret"]
+    new = client.post(f"/api/v1/instances/{inst['id']}/rotate-webhook-secret", headers=auth).json()[
+        "webhook_secret"
+    ]
     assert hook(client, inst, inst["webhook_secret"]).status_code == 401
     with respx.mock(assert_all_called=False) as router:
         FakePaperless(router).add_doc(7)
@@ -78,15 +96,30 @@ def test_webhook_emits_events_once(client, auth, ctx, push_keys):
         fake = FakePaperless(router)
         fake.add_doc(7, [5])
         # accepts JSON, form encoded bodies and a doc_url instead of an id
-        assert hook(client, inst, inst["webhook_secret"], body={"doc_id": "7", "doc_url": "https://x/documents/7/details"}).status_code == 202
+        assert (
+            hook(
+                client,
+                inst,
+                inst["webhook_secret"],
+                body={"doc_id": "7", "doc_url": "https://x/documents/7/details"},
+            ).status_code
+            == 202
+        )
         assert wait_for(lambda: _types(ctx) == ["document_added", "document_inbox"])
         for _ in range(2):  # Paperless fires "updated" webhooks too: same document state, no new events
-            assert hook(client, inst, inst["webhook_secret"], body={"doc_url": "https://x/documents/7/details"}).status_code == 202
+            assert (
+                hook(
+                    client, inst, inst["webhook_secret"], body={"doc_url": "https://x/documents/7/details"}
+                ).status_code
+                == 202
+            )
         time.sleep(0.5)
         assert _types(ctx) == ["document_added", "document_inbox"]
         fake.edit_doc(7, tags=[7])
         r = client.post(
-            f"/api/v1/hooks/paperless/{inst['id']}", data={"doc_id": "7"}, headers={"X-Paperdeck-Secret": inst["webhook_secret"]}
+            f"/api/v1/hooks/paperless/{inst['id']}",
+            data={"doc_id": "7"},
+            headers={"X-Paperdeck-Secret": inst["webhook_secret"]},
         )
         assert r.status_code == 202
         assert wait_for(lambda: "tag_added" in _types(ctx) and "tag_removed" in _types(ctx))
@@ -119,4 +152,3 @@ def _error_count(ctx):
 
     with ctx.scope() as db:
         return len(db.scalars(select(ErrorLog)).all())
-

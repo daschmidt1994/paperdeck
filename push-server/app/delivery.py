@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import json
 import logging
 import random
@@ -111,7 +112,11 @@ async def send_unifiedpush(
     try:
         pusher = WebPusher({"endpoint": job.endpoint, "keys": {"p256dh": job.p256dh, "auth": job.auth}})
         encrypted = pusher.encode(body, "aes128gcm")["body"]
-        claims = {"sub": _server_subject(ctx), "aud": _origin(job.endpoint), "exp": int(time.time()) + 12 * 3600}
+        claims = {
+            "sub": _server_subject(ctx),
+            "aud": _origin(job.endpoint),
+            "exp": int(time.time()) + 12 * 3600,
+        }
         headers = dict(vapid.sign(claims))
     except Exception as exc:  # noqa: BLE001 - malformed subscription keys
         return Outcome("permanent", f"cannot encrypt payload: {type(exc).__name__}")
@@ -138,19 +143,23 @@ def _classify(resp: httpx.Response) -> Outcome:
         return Outcome("gone", f"push endpoint gone (HTTP {code})")
     if code == 429 or code >= 500:
         retry_after = None
-        try:
+        with contextlib.suppress(ValueError):
             retry_after = float(resp.headers.get("retry-after", ""))
-        except ValueError:
-            pass
         return Outcome("retry", f"push service returned HTTP {code}", retry_after)
     return Outcome("permanent", f"push service rejected the message (HTTP {code})")
 
 
-async def send_ntfy(http: httpx.AsyncClient, job: Job, server: str, token: str | None, title: str | None) -> Outcome:
+async def send_ntfy(
+    http: httpx.AsyncClient, job: Job, server: str, token: str | None, title: str | None
+) -> Outcome:
     assert job.ntfy_topic
     hidden = job.privacy == "hidden"
     lang = job.locale
-    message = HIDDEN["de" if lang.startswith("de") else "en"] if hidden else event_text(job.event_type, lang, title if job.privacy == "full" else None)
+    message = (
+        HIDDEN["de" if lang.startswith("de") else "en"]
+        if hidden
+        else event_text(job.event_type, lang, title if job.privacy == "full" else None)
+    )
     body: dict[str, Any] = {
         "topic": job.ntfy_topic,
         "title": "Paperdeck",
@@ -182,7 +191,12 @@ def _load_job(ctx: AppContext, delivery_id: str) -> Job | None:
             return None
         event = db.get(Event, delivery.event_id)
         device = db.get(Device, delivery.device_id)
-        if event is None or device is None or not device.enabled or (device.transport == "unifiedpush" and device.endpoint_gone):
+        if (
+            event is None
+            or device is None
+            or not device.enabled
+            or (device.transport == "unifiedpush" and device.endpoint_gone)
+        ):
             delivery.status = "suppressed"
             delivery.last_error = "device disabled or endpoint gone"
             return None
@@ -231,7 +245,12 @@ def _record(ctx: AppContext, job: Job, outcome: Outcome) -> str:
         delivery.attempts += 1
         now = utcnow()
         if outcome.kind == "ok":
-            delivery.status, delivery.sent_at, delivery.last_error, delivery.next_attempt_at = "sent", now, None, None
+            delivery.status, delivery.sent_at, delivery.last_error, delivery.next_attempt_at = (
+                "sent",
+                now,
+                None,
+                None,
+            )
             if device:
                 device.last_success_at, device.failure_count = now, 0
             return "sent"
@@ -264,7 +283,9 @@ async def _fetch_title(job: Job) -> str | None:
         return None  # the title is optional; deliver without it
 
 
-async def deliver(ctx: AppContext, http: httpx.AsyncClient, delivery_id: str, vapid: Vapid | None = None) -> str | None:
+async def deliver(
+    ctx: AppContext, http: httpx.AsyncClient, delivery_id: str, vapid: Vapid | None = None
+) -> str | None:
     """Attempt one delivery. Returns the resulting delivery status (None if nothing was pending)."""
     job = await asyncio.to_thread(_load_job, ctx, delivery_id)
     if job is None:
@@ -272,11 +293,15 @@ async def deliver(ctx: AppContext, http: httpx.AsyncClient, delivery_id: str, va
     title = await _fetch_title(job)
     payload = build_payload(job, title)
     if job.transport == "unifiedpush":
-        outcome = await send_unifiedpush(http, ctx, vapid or await asyncio.to_thread(load_vapid, ctx), job, payload)
+        outcome = await send_unifiedpush(
+            http, ctx, vapid or await asyncio.to_thread(load_vapid, ctx), job, payload
+        )
     elif job.ntfy_server:
         outcome = await send_ntfy(http, job, job.ntfy_server, job.ntfy_token, title)
     else:
-        outcome = Outcome("permanent", "no ntfy server configured (device, push settings or PAPERDECK_NTFY_URL)")
+        outcome = Outcome(
+            "permanent", "no ntfy server configured (device, push settings or PAPERDECK_NTFY_URL)"
+        )
     return await asyncio.to_thread(_record, ctx, job, outcome)
 
 

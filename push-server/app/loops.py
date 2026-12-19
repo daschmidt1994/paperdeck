@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import logging
 import time
 from collections.abc import Awaitable, Callable
@@ -32,7 +33,11 @@ class LoopInfo:
     last_beat: float = field(default_factory=time.monotonic)
 
     def alive(self) -> bool:
-        return self.task is not None and not self.task.done() and time.monotonic() - self.last_beat < self.stale_after
+        return (
+            self.task is not None
+            and not self.task.done()
+            and time.monotonic() - self.last_beat < self.stale_after
+        )
 
 
 class Loops:
@@ -40,7 +45,9 @@ class Loops:
         self.ctx = ctx
         self.loops: dict[str, LoopInfo] = {}
 
-    def start(self, name: str, interval: float, fn: Callable[[], Awaitable[None]], stale_after: float | None = None) -> None:
+    def start(
+        self, name: str, interval: float, fn: Callable[[], Awaitable[None]], stale_after: float | None = None
+    ) -> None:
         info = LoopInfo(name, interval, stale_after or max(interval * 5, 900))
         self.loops[name] = info
         info.task = asyncio.create_task(self._run(info, fn), name=f"loop-{name}")
@@ -56,7 +63,7 @@ class Loops:
                 try:
                     log.error("loop %s failed: %s", info.name, describe_error(exc))
                     await asyncio.to_thread(self.ctx.report_error, info.name, f"{type(exc).__name__}: {exc}")
-                except Exception:  # noqa: BLE001 - even recording errors may fail (e.g. DB outage)
+                except Exception:  # noqa: BLE001, S110 - even recording errors may fail (e.g. DB outage)
                     pass
             info.last_beat = time.monotonic()
             await asyncio.sleep(info.interval)
@@ -70,17 +77,19 @@ class Loops:
                 info.task.cancel()
         for info in self.loops.values():
             if info.task:
-                try:
+                with contextlib.suppress(asyncio.CancelledError, Exception):
                     await info.task
-                except (asyncio.CancelledError, Exception):  # noqa: BLE001
-                    pass
 
 
 def maintenance(ctx: AppContext) -> None:
     """Prune old snapshots, events (and their deliveries), expired sessions and error-log rows."""
     prune_snapshots(ctx)
     with ctx.scope() as db:
-        db.execute(delete(Event).where(Event.created_at < utcnow() - timedelta(days=ctx.settings.event_retention_days)))
+        db.execute(
+            delete(Event).where(
+                Event.created_at < utcnow() - timedelta(days=ctx.settings.event_retention_days)
+            )
+        )
         db.execute(delete(WebSession).where(WebSession.expires_at < utcnow()))
     ctx.prune_errors()
 
@@ -109,6 +118,13 @@ async def check_updates(ctx: AppContext) -> None:
                 return
             set_setting(db, "last_seen_release", tag)
             if previous is not None:  # first run only records the baseline instead of notifying
-                emit_event(db, ctx, type="app_update", route="all", dedup_key=f"app_update:{tag}", payload={"release": tag[:50]})
+                emit_event(
+                    db,
+                    ctx,
+                    type="app_update",
+                    route="all",
+                    dedup_key=f"app_update:{tag}",
+                    payload={"release": tag[:50]},
+                )
 
     await asyncio.to_thread(record)

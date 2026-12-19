@@ -98,7 +98,9 @@ class InstanceOut(BaseModel):
 
 
 class InstanceCreated(InstanceOut):
-    webhook_secret: str = Field(description="Shown once. Put it into the Paperless workflow header X-Paperdeck-Secret.")
+    webhook_secret: str = Field(
+        description="Shown once. Put it into the Paperless workflow header X-Paperdeck-Secret."
+    )
 
 
 class InstanceTestResult(BaseModel):
@@ -111,7 +113,9 @@ class InstanceTestResult(BaseModel):
 
 
 class WorkflowRequest(BaseModel):
-    webhook_secret: str | None = Field(default=None, description="Current plain secret; omit together with rotate_secret=false to fail")
+    webhook_secret: str | None = Field(
+        default=None, description="Current plain secret; omit together with rotate_secret=false to fail"
+    )
     rotate_secret: bool = False
 
 
@@ -119,7 +123,9 @@ class WorkflowResult(BaseModel):
     workflow_id: int
     created: bool
     secret_rotated: bool
-    webhook_secret: str | None = Field(default=None, description="Only present when the secret was rotated; shown once")
+    webhook_secret: str | None = Field(
+        default=None, description="Only present when the secret was rotated; shown once"
+    )
     webhook_url: str
 
 
@@ -140,8 +146,12 @@ class DeviceIn(DeviceBase):
     platform: str = Field(default="android", max_length=20)
     transport: Literal["unifiedpush", "ntfy"]
     endpoint: str | None = Field(default=None, max_length=2000)
-    p256dh: str | None = Field(default=None, max_length=200, description="UnifiedPush pubKeySet.pubKey, base64url")
-    auth: str | None = Field(default=None, max_length=100, description="UnifiedPush pubKeySet.auth, base64url")
+    p256dh: str | None = Field(
+        default=None, max_length=200, description="UnifiedPush pubKeySet.pubKey, base64url"
+    )
+    auth: str | None = Field(
+        default=None, max_length=100, description="UnifiedPush pubKeySet.auth, base64url"
+    )
     ntfy_server: str | None = None
     ntfy_topic: str | None = Field(default=None, max_length=64)
     ntfy_token: str | None = Field(default=None, max_length=200)
@@ -332,7 +342,9 @@ class MeOut(BaseModel):
 
 
 class VapidOut(BaseModel):
-    public_key: str = Field(description="URL-safe base64 of the uncompressed P-256 point (applicationServerKey)")
+    public_key: str = Field(
+        description="URL-safe base64 of the uncompressed P-256 point (applicationServerKey)"
+    )
 
 
 class StatusOut(BaseModel):

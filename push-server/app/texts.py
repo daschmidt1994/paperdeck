@@ -18,7 +18,10 @@ TEXTS: dict[str, dict[str, str]] = {
     "reminder": {"en": "Reminder", "de": "Erinnerung"},
     "inbox_stale": {"en": "Document waiting in inbox", "de": "Dokument wartet im Posteingang"},
     "server_unreachable": {"en": "Paperless-ngx is unreachable", "de": "Paperless-ngx ist nicht erreichbar"},
-    "server_reachable": {"en": "Paperless-ngx is reachable again", "de": "Paperless-ngx ist wieder erreichbar"},
+    "server_reachable": {
+        "en": "Paperless-ngx is reachable again",
+        "de": "Paperless-ngx ist wieder erreichbar",
+    },
     "app_update": {"en": "Paperdeck update available", "de": "Paperdeck-Update verfügbar"},
     "push_server_error": {"en": "Push server error", "de": "Push-Server-Fehler"},
     "test": {"en": "Test notification", "de": "Testbenachrichtigung"},

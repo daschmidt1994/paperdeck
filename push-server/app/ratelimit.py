@@ -10,7 +10,9 @@ from fastapi import Request
 
 
 class RateLimiter:
-    def __init__(self, capacity: int, per_seconds: float, clock: Callable[[], float] = time.monotonic) -> None:
+    def __init__(
+        self, capacity: int, per_seconds: float, clock: Callable[[], float] = time.monotonic
+    ) -> None:
         self.capacity = capacity
         self.refill = capacity / per_seconds
         self._clock = clock

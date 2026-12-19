@@ -117,7 +117,10 @@ _REDACTIONS = [
     (re.compile(r"(?i)\b(token|bearer)\s+[A-Za-z0-9._~+/=-]{8,}"), r"\1 [redacted]"),
     (re.compile(r"\b(pdk|whs|tk)_[A-Za-z0-9_-]{8,}"), "[redacted]"),
     (re.compile(r"(?i)(x-paperdeck-secret\s*[:=]\s*)[^\s,;'\"]+"), r"\1[redacted]"),
-    (re.compile(r"(?i)\b((?:password|passwd|secret|api[_-]?key|token)\s*[=:]\s*)[^\s,;'\"&]+"), r"\1[redacted]"),
+    (
+        re.compile(r"(?i)\b((?:password|passwd|secret|api[_-]?key|token)\s*[=:]\s*)[^\s,;'\"&]+"),
+        r"\1[redacted]",
+    ),
     (re.compile(r"(?i)(https?://)[^/\s:@]+:[^/\s@]+@"), r"\1[redacted]@"),
 ]
 

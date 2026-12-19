@@ -54,11 +54,15 @@ def ensure_admin(ctx: AppContext) -> None:
             path = ctx.settings.data_dir / "initial-admin-password.txt"
             write_private_file(path, password + "\n")
             log.warning("no PAPERDECK_ADMIN_PASSWORD set; initial admin password written to %s", path)
-        db.add(User(username=ctx.settings.admin_user, password_hash=hash_password(password or ""), is_admin=True))
+        db.add(
+            User(username=ctx.settings.admin_user, password_hash=hash_password(password or ""), is_admin=True)
+        )
         log.info("created admin user %s", ctx.settings.admin_user)
 
 
-def create_user(db: Session, username: str, password: str, *, is_admin: bool = False, locale: str = "en") -> User:
+def create_user(
+    db: Session, username: str, password: str, *, is_admin: bool = False, locale: str = "en"
+) -> User:
     username = username.strip()
     if not username or len(username) > 100:
         raise bad_request("username must be 1-100 characters")
@@ -91,29 +95,51 @@ def webhook_url(ctx: AppContext, instance_id: str, fallback_base: str | None = N
 def instance_out(ctx: AppContext, inst: Instance, fallback_base: str | None = None) -> schemas.InstanceOut:
     headers = ctx.crypto.decrypt_json(inst.headers_enc) if inst.headers_enc else {}
     return schemas.InstanceOut(
-        id=inst.id, name=inst.name, base_url=inst.base_url, verify_tls=inst.verify_tls, has_ca=bool(inst.ca_pem),
-        header_names=sorted(headers), poll_interval=inst.poll_interval, enabled=inst.enabled,
-        paperless_version=inst.paperless_version, api_version=inst.api_version, reachable=inst.reachable,
-        last_ok=inst.last_ok, last_error=inst.last_error, last_webhook_at=(inst.state or {}).get("last_webhook_at"),
-        webhook_url=webhook_url(ctx, inst.id, fallback_base), created_at=inst.created_at,
+        id=inst.id,
+        name=inst.name,
+        base_url=inst.base_url,
+        verify_tls=inst.verify_tls,
+        has_ca=bool(inst.ca_pem),
+        header_names=sorted(headers),
+        poll_interval=inst.poll_interval,
+        enabled=inst.enabled,
+        paperless_version=inst.paperless_version,
+        api_version=inst.api_version,
+        reachable=inst.reachable,
+        last_ok=inst.last_ok,
+        last_error=inst.last_error,
+        last_webhook_at=(inst.state or {}).get("last_webhook_at"),
+        webhook_url=webhook_url(ctx, inst.id, fallback_base),
+        created_at=inst.created_at,
     )
 
 
-def create_instance(db: Session, ctx: AppContext, user: User, data: schemas.InstanceIn) -> tuple[Instance, str]:
+def create_instance(
+    db: Session, ctx: AppContext, user: User, data: schemas.InstanceIn
+) -> tuple[Instance, str]:
     secret = new_webhook_secret()
     inst = Instance(
-        owner_id=user.id, name=data.name, base_url=data.base_url, token_enc=ctx.crypto.encrypt(data.token),
+        owner_id=user.id,
+        name=data.name,
+        base_url=data.base_url,
+        token_enc=ctx.crypto.encrypt(data.token),
         headers_enc=ctx.crypto.encrypt_json(data.headers) if data.headers else None,
-        ca_pem=data.ca_pem or None, verify_tls=data.verify_tls,
-        poll_interval=data.poll_interval or ctx.settings.default_poll_seconds, enabled=data.enabled,
-        webhook_secret_hash=sha256_hex(secret), state={},
+        ca_pem=data.ca_pem or None,
+        verify_tls=data.verify_tls,
+        poll_interval=data.poll_interval or ctx.settings.default_poll_seconds,
+        enabled=data.enabled,
+        webhook_secret_hash=sha256_hex(secret),
+        state={},
     )
     db.add(inst)
     db.flush()
     # A fresh instance would otherwise notify about nothing until the user writes a rule.
     db.add(
         Rule(
-            user_id=user.id, instance_id=inst.id, name="Default", event_types=[e.value for e in DEFAULT_RULE_EVENTS],
+            user_id=user.id,
+            instance_id=inst.id,
+            name="Default",
+            event_types=[e.value for e in DEFAULT_RULE_EVENTS],
             priority="default",
         )
     )
@@ -187,19 +213,30 @@ def _check_keys(ctx: AppContext, p256dh: str | None, auth: str | None) -> None:
         if auth is not None and len(b64url_decode(auth)) != 16:
             raise ValueError
     except Exception as exc:  # noqa: BLE001
-        raise bad_request("p256dh must be a 65 byte uncompressed P-256 key and auth 16 bytes (base64url)", 422) from exc
+        raise bad_request(
+            "p256dh must be a 65 byte uncompressed P-256 key and auth 16 bytes (base64url)", 422
+        ) from exc
 
 
 def create_device(db: Session, ctx: AppContext, user: User, data: schemas.DeviceIn) -> Device:
     _check_keys(ctx, data.p256dh, data.auth)
     device = Device(
-        user_id=user.id, name=data.name, platform=data.platform, transport=data.transport, endpoint=data.endpoint,
+        user_id=user.id,
+        name=data.name,
+        platform=data.platform,
+        transport=data.transport,
+        endpoint=data.endpoint,
         p256dh_enc=ctx.crypto.encrypt(data.p256dh) if data.p256dh else None,
         auth_enc=ctx.crypto.encrypt(data.auth) if data.auth else None,
-        ntfy_server=data.ntfy_server, ntfy_topic=data.ntfy_topic,
+        ntfy_server=data.ntfy_server,
+        ntfy_topic=data.ntfy_topic,
         ntfy_token_enc=ctx.crypto.encrypt(data.ntfy_token) if data.ntfy_token else None,
-        instance_ids=data.instance_ids, privacy=data.privacy, quiet_start=data.quiet_start,
-        quiet_end=data.quiet_end, quiet_tz=data.quiet_tz, enabled=data.enabled,
+        instance_ids=data.instance_ids,
+        privacy=data.privacy,
+        quiet_start=data.quiet_start,
+        quiet_end=data.quiet_end,
+        quiet_tz=data.quiet_tz,
+        enabled=data.enabled,
     )
     _validate_device(db, user, device)
     db.add(device)
@@ -207,7 +244,9 @@ def create_device(db: Session, ctx: AppContext, user: User, data: schemas.Device
     return device
 
 
-def update_device(db: Session, ctx: AppContext, user: User, device: Device, data: schemas.DevicePatch) -> None:
+def update_device(
+    db: Session, ctx: AppContext, user: User, device: Device, data: schemas.DevicePatch
+) -> None:
     fields = data.model_fields_set
     _check_keys(ctx, data.p256dh, data.auth)
     for attr in ("name", "privacy", "enabled", "quiet_tz", "instance_ids"):
@@ -234,12 +273,23 @@ def update_device(db: Session, ctx: AppContext, user: User, device: Device, data
 
 def device_out(device: Device) -> schemas.DeviceOut:
     return schemas.DeviceOut(
-        id=device.id, name=device.name, platform=device.platform, transport=device.transport,
+        id=device.id,
+        name=device.name,
+        platform=device.platform,
+        transport=device.transport,
         endpoint_host=urlparse(device.endpoint).hostname if device.endpoint else None,
-        endpoint_gone=device.endpoint_gone, ntfy_server=device.ntfy_server, ntfy_topic=device.ntfy_topic,
-        has_ntfy_token=bool(device.ntfy_token_enc), instance_ids=device.instance_ids, privacy=device.privacy,
-        quiet_start=device.quiet_start, quiet_end=device.quiet_end, quiet_tz=device.quiet_tz,
-        enabled=device.enabled, last_success_at=device.last_success_at, failure_count=device.failure_count,
+        endpoint_gone=device.endpoint_gone,
+        ntfy_server=device.ntfy_server,
+        ntfy_topic=device.ntfy_topic,
+        has_ntfy_token=bool(device.ntfy_token_enc),
+        instance_ids=device.instance_ids,
+        privacy=device.privacy,
+        quiet_start=device.quiet_start,
+        quiet_end=device.quiet_end,
+        quiet_tz=device.quiet_tz,
+        enabled=device.enabled,
+        last_success_at=device.last_success_at,
+        failure_count=device.failure_count,
         created_at=device.created_at,
     )
 

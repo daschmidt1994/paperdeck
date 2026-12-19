@@ -111,7 +111,9 @@ class Rule(Base):
     __tablename__ = "rules"
     id: Mapped[str] = _id()
     user_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
-    instance_id: Mapped[str | None] = mapped_column(ForeignKey("instances.id", ondelete="CASCADE"), nullable=True)
+    instance_id: Mapped[str | None] = mapped_column(
+        ForeignKey("instances.id", ondelete="CASCADE"), nullable=True
+    )
     name: Mapped[str] = mapped_column(String(100))
     enabled: Mapped[bool] = mapped_column(Boolean, default=True)
     event_types: Mapped[list[str]] = mapped_column(JSON, default=list)
@@ -143,7 +145,9 @@ class Reminder(Base):
 class Event(Base):
     __tablename__ = "events"
     id: Mapped[str] = _id()
-    instance_id: Mapped[str | None] = mapped_column(ForeignKey("instances.id", ondelete="CASCADE"), nullable=True)
+    instance_id: Mapped[str | None] = mapped_column(
+        ForeignKey("instances.id", ondelete="CASCADE"), nullable=True
+    )
     type: Mapped[str] = mapped_column(String(40))
     doc_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
     dedup_key: Mapped[str] = mapped_column(String(300), unique=True)

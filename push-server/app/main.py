@@ -43,7 +43,9 @@ def build_context(settings: Settings) -> AppContext:
         settings.data_dir.mkdir(parents=True, exist_ok=True)
     engine = make_engine(settings.effective_database_url)
     crypto = Crypto.from_settings(settings.secret_key, settings.data_dir)
-    return AppContext(settings=settings, crypto=crypto, engine=engine, session_factory=make_session_factory(engine))
+    return AppContext(
+        settings=settings, crypto=crypto, engine=engine, session_factory=make_session_factory(engine)
+    )
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -62,7 +64,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if settings.start_background_loops:
             schedule: dict[str, float] = {}
             loops.start("poller", 5, lambda: poll_tick(ctx, schedule), stale_after=1800)
-            loops.start("scheduler", settings.scheduler_seconds, lambda: scheduler_tick(ctx), stale_after=1800)
+            loops.start(
+                "scheduler", settings.scheduler_seconds, lambda: scheduler_tick(ctx), stale_after=1800
+            )
             loops.start("delivery", 2, lambda: delivery_tick(ctx), stale_after=600)
             loops.start("maintenance", 3600, lambda: asyncio.to_thread(maintenance, ctx), stale_after=7200)
             if settings.update_check:
@@ -108,7 +112,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             response.headers["Cache-Control"] = "no-store"
         if request.url.path not in ("/healthz",):
             log.info(
-                "%s %s -> %d", request.method, request.url.path, response.status_code,
+                "%s %s -> %d",
+                request.method,
+                request.url.path,
+                response.status_code,
                 extra={"duration_ms": int((time.monotonic() - started) * 1000)},
             )
         return response
@@ -128,7 +135,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             problems.append("database")
         loops_health = request.app.state.loops.health()
         problems += [f"loop:{name}" for name, alive in loops_health.items() if not alive]
-        body = {"status": "ready" if not problems else "unavailable", "problems": problems, "loops": loops_health}
+        body = {
+            "status": "ready" if not problems else "unavailable",
+            "problems": problems,
+            "loops": loops_health,
+        }
         return JSONResponse(body, status_code=200 if not problems else 503)
 
     app.add_exception_handler(ui.LoginRequired, ui.login_required_handler)
