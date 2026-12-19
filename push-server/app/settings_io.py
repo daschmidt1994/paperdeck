@@ -36,8 +36,13 @@ def export_settings(db: Session, ctx: AppContext, user: User, passphrase: str | 
     for inst in instances:
         out_instances.append(
             {
-                "ref": inst.id, "name": inst.name, "base_url": inst.base_url, "verify_tls": inst.verify_tls,
-                "poll_interval": inst.poll_interval, "enabled": inst.enabled, "ca_pem": inst.ca_pem,
+                "ref": inst.id,
+                "name": inst.name,
+                "base_url": inst.base_url,
+                "verify_tls": inst.verify_tls,
+                "poll_interval": inst.poll_interval,
+                "enabled": inst.enabled,
+                "ca_pem": inst.ca_pem,
             }
         )
         secrets["instances"][inst.id] = {
@@ -56,16 +61,27 @@ def export_settings(db: Session, ctx: AppContext, user: User, passphrase: str | 
         "instances": out_instances,
         "rules": [
             {
-                "name": r.name, "instance_ref": r.instance_id, "enabled": r.enabled, "event_types": r.event_types,
-                "conditions": r.conditions, "priority": r.priority, "channel_id": r.channel_id,
+                "name": r.name,
+                "instance_ref": r.instance_id,
+                "enabled": r.enabled,
+                "event_types": r.event_types,
+                "conditions": r.conditions,
+                "priority": r.priority,
+                "channel_id": r.channel_id,
                 "bypass_quiet_hours": r.bypass_quiet_hours,
             }
             for r in rules
         ],
         "reminders": [
             {
-                "name": r.name, "instance_ref": r.instance_id, "kind": r.kind, "config": r.config,
-                "conditions": r.conditions, "priority": r.priority, "repeat_hours": r.repeat_hours, "enabled": r.enabled,
+                "name": r.name,
+                "instance_ref": r.instance_id,
+                "kind": r.kind,
+                "config": r.config,
+                "conditions": r.conditions,
+                "priority": r.priority,
+                "repeat_hours": r.repeat_hours,
+                "enabled": r.enabled,
             }
             for r in reminders
         ],
@@ -79,7 +95,9 @@ def export_settings(db: Session, ctx: AppContext, user: User, passphrase: str | 
     return doc
 
 
-def import_settings(db: Session, ctx: AppContext, user: User, raw: bytes, passphrase: str | None) -> dict[str, int]:
+def import_settings(
+    db: Session, ctx: AppContext, user: User, raw: bytes, passphrase: str | None
+) -> dict[str, int]:
     try:
         doc = json.loads(raw)
     except ValueError as exc:
@@ -105,8 +123,12 @@ def import_settings(db: Session, ctx: AppContext, user: User, raw: bytes, passph
         inst = existing.get(item["name"])
         if inst is None:
             inst = Instance(
-                owner_id=user.id, name=item["name"], base_url=item["base_url"], state={},
-                token_enc=ctx.crypto.encrypt(sec.get("token", "")), webhook_secret_hash=sha256_hex(new_webhook_secret()),
+                owner_id=user.id,
+                name=item["name"],
+                base_url=item["base_url"],
+                state={},
+                token_enc=ctx.crypto.encrypt(sec.get("token", "")),
+                webhook_secret_hash=sha256_hex(new_webhook_secret()),
             )
             db.add(inst)
         inst.base_url = item["base_url"]
@@ -130,7 +152,11 @@ def import_settings(db: Session, ctx: AppContext, user: User, raw: bytes, passph
         if item.get("instance_ref") and inst is None:
             continue
         rule = db.scalar(
-            select(Rule).where(Rule.user_id == user.id, Rule.name == item["name"], Rule.instance_id == (inst.id if inst else None))
+            select(Rule).where(
+                Rule.user_id == user.id,
+                Rule.name == item["name"],
+                Rule.instance_id == (inst.id if inst else None),
+            )
         ) or Rule(user_id=user.id, name=item["name"], instance_id=inst.id if inst else None)
         rule.enabled = bool(item.get("enabled", True))
         rule.event_types = list(item["event_types"])
@@ -147,9 +173,11 @@ def import_settings(db: Session, ctx: AppContext, user: User, raw: bytes, passph
         inst = ref_map.get(item.get("instance_ref") or "")
         if inst is None:
             continue
-        rem = db.scalar(select(Reminder).where(Reminder.user_id == user.id, Reminder.name == item["name"], Reminder.instance_id == inst.id)) or Reminder(
-            user_id=user.id, name=item["name"], instance_id=inst.id, kind=item["kind"], config={}
-        )
+        rem = db.scalar(
+            select(Reminder).where(
+                Reminder.user_id == user.id, Reminder.name == item["name"], Reminder.instance_id == inst.id
+            )
+        ) or Reminder(user_id=user.id, name=item["name"], instance_id=inst.id, kind=item["kind"], config={})
         rem.kind = item["kind"]
         rem.config = validate_config(rem.kind, item["config"])
         rem.conditions = validate_tree(item.get("conditions"))

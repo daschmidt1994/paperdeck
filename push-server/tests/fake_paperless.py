@@ -16,7 +16,9 @@ HEADERS = {"X-Version": "3.6.2", "X-Api-Version": "10"}
 
 
 def allowed_params(path_template: str) -> set[str]:
-    return {p["name"] for p in SPEC["paths"][path_template]["get"].get("parameters", []) if p["in"] == "query"}
+    return {
+        p["name"] for p in SPEC["paths"][path_template]["get"].get("parameters", []) if p["in"] == "query"
+    }
 
 
 class FakePaperless:
@@ -28,7 +30,10 @@ class FakePaperless:
             {"id": 5, "name": "Inbox", "is_inbox_tag": True},
             {"id": 7, "name": "Invoice", "is_inbox_tag": False},
         ]
-        self.custom_fields = [{"id": 4, "name": "due", "data_type": "date"}, {"id": 9, "name": "note", "data_type": "string"}]
+        self.custom_fields = [
+            {"id": 4, "name": "due", "data_type": "date"},
+            {"id": 9, "name": "note", "data_type": "string"},
+        ]
         self.workflows: list[dict[str, Any]] = []
         self.down = False
         self.requests: list[httpx.Request] = []
@@ -42,8 +47,16 @@ class FakePaperless:
 
     def add_doc(self, doc_id: int, tags: list[int] | None = None, **extra: Any) -> dict[str, Any]:
         doc = {
-            "id": doc_id, "tags": tags or [], "correspondent": None, "document_type": None, "storage_path": None,
-            "custom_fields": [], "added": self.stamp(), "modified": self.stamp(), "title": f"Secret title {doc_id}", **extra,
+            "id": doc_id,
+            "tags": tags or [],
+            "correspondent": None,
+            "document_type": None,
+            "storage_path": None,
+            "custom_fields": [],
+            "added": self.stamp(),
+            "modified": self.stamp(),
+            "title": f"Secret title {doc_id}",
+            **extra,
         }
         self.docs[doc_id] = doc
         return doc
@@ -59,20 +72,28 @@ class FakePaperless:
 
     def add_task(self, status: str, docs: list[int] | None = None) -> dict[str, Any]:
         task = {
-            "id": len(self.tasks) + 1, "task_id": f"uuid-{len(self.tasks) + 1}", "task_type": "consume_file",
-            "status": status, "related_document_ids": docs or [], "date_created": self.stamp(),
+            "id": len(self.tasks) + 1,
+            "task_id": f"uuid-{len(self.tasks) + 1}",
+            "task_type": "consume_file",
+            "status": status,
+            "related_document_ids": docs or [],
+            "date_created": self.stamp(),
         }
         self.tasks.append(task)
         return task
 
     # -- HTTP
-    def _paginate(self, items: list[dict[str, Any]], params: dict[str, str], url: httpx.URL) -> httpx.Response:
+    def _paginate(
+        self, items: list[dict[str, Any]], params: dict[str, str], url: httpx.URL
+    ) -> httpx.Response:
         size = int(params.get("page_size", 25))
         page = int(params.get("page", 1))
         chunk = items[(page - 1) * size : page * size]
         more = page * size < len(items)
         nxt = str(url.copy_set_param("page", page + 1)) if more else None
-        return httpx.Response(200, json={"count": len(items), "next": nxt, "previous": None, "results": chunk}, headers=HEADERS)
+        return httpx.Response(
+            200, json={"count": len(items), "next": nxt, "previous": None, "results": chunk}, headers=HEADERS
+        )
 
     def handle(self, request: httpx.Request) -> httpx.Response:
         self.requests.append(request)
@@ -99,7 +120,9 @@ class FakePaperless:
 
     def _get(self, path: str, params: dict[str, str], url: httpx.URL) -> httpx.Response:
         if path == "/api/documents/":
-            assert set(params) <= allowed_params("/api/documents/"), set(params) - allowed_params("/api/documents/")
+            assert set(params) <= allowed_params("/api/documents/"), set(params) - allowed_params(
+                "/api/documents/"
+            )
             docs = list(self.docs.values())
             if "modified__gt" in params:
                 docs = [d for d in docs if d["modified"] > params["modified__gt"]]
@@ -113,8 +136,11 @@ class FakePaperless:
                 name, op, value = json.loads(params["custom_field_query"])
                 assert op == "range" and name == "due"
                 docs = [
-                    d for d in docs
-                    if any(cf["field"] == 4 and value[0] <= cf["value"] <= value[1] for cf in d["custom_fields"])
+                    d
+                    for d in docs
+                    if any(
+                        cf["field"] == 4 and value[0] <= cf["value"] <= value[1] for cf in d["custom_fields"]
+                    )
                 ]
             ordering = params.get("ordering", "id")
             docs.sort(key=lambda d: d[ordering.lstrip("-")], reverse=ordering.startswith("-"))

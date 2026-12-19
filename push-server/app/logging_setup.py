@@ -28,7 +28,9 @@ class JsonFormatter(logging.Formatter):
             data["request_id"] = rid
         for key, value in record.__dict__.items():
             if key not in _STD_ATTRS and not key.startswith("_"):
-                data[key] = value if isinstance(value, int | float | bool | type(None)) else sanitize(str(value))
+                data[key] = (
+                    value if isinstance(value, int | float | bool | type(None)) else sanitize(str(value))
+                )
         if record.exc_info:
             data["exc"] = sanitize(self.formatException(record.exc_info), limit=4000)
         return json.dumps(data, ensure_ascii=False)

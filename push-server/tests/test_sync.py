@@ -20,9 +20,21 @@ def setup_world(client, auth, ctx, push_keys):
     with ctx.scope() as db:
         db.add(
             Rule(
-                user_id=db.get(Instance, inst["id"]).owner_id, name="all", priority="high",
-                event_types=["document_added", "document_inbox", "document_processed", "document_failed", "document_updated",
-                             "document_deleted", "tag_added", "tag_removed", "server_unreachable", "server_reachable"],
+                user_id=db.get(Instance, inst["id"]).owner_id,
+                name="all",
+                priority="high",
+                event_types=[
+                    "document_added",
+                    "document_inbox",
+                    "document_processed",
+                    "document_failed",
+                    "document_updated",
+                    "document_deleted",
+                    "tag_added",
+                    "tag_removed",
+                    "server_unreachable",
+                    "server_reachable",
+                ],
             )
         )
     return inst
@@ -39,7 +51,11 @@ async def test_baseline_then_new_changed_failed_deleted(client, auth, ctx, push_
         with ctx.scope() as db:
             assert db.get(DocSnapshot, (inst["id"], 1)).tags == [7]
             row = db.get(Instance, inst["id"])
-            assert row.state["last_seen_doc_id"] == 2 and row.reachable is True and row.paperless_version == "3.6.2"
+            assert (
+                row.state["last_seen_doc_id"] == 2
+                and row.reachable is True
+                and row.paperless_version == "3.6.2"
+            )
 
         fake.add_doc(3, [5])  # new document in the inbox
         await poll_instance(ctx, inst["id"])
@@ -49,7 +65,11 @@ async def test_baseline_then_new_changed_failed_deleted(client, auth, ctx, push_
         fake.edit_doc(2, correspondent=12)  # other field
         await poll_instance(ctx, inst["id"])
         types = event_types(ctx)
-        assert types.count("tag_added") == 1 and types.count("document_updated") == 1 and types.count("document_inbox") == 2
+        assert (
+            types.count("tag_added") == 1
+            and types.count("document_updated") == 1
+            and types.count("document_inbox") == 2
+        )
 
         fake.edit_doc(1, tags=[7])  # tag removed
         await poll_instance(ctx, inst["id"])
@@ -98,7 +118,9 @@ async def test_unreachable_and_recovery_events(client, auth, ctx, push_keys):
         assert event_types(ctx) == ["server_unreachable"]  # once, after the 3rd consecutive failure
         with ctx.scope() as db:
             row = db.get(Instance, inst["id"])
-            assert row.reachable is False and "unreachable" not in (row.last_error or "") and row.fail_count == 5
+            assert (
+                row.reachable is False and "unreachable" not in (row.last_error or "") and row.fail_count == 5
+            )
         fake.down = False
         assert await poll_instance(ctx, inst["id"]) is True
         assert event_types(ctx) == ["server_unreachable", "server_reachable"]
@@ -113,7 +135,9 @@ async def test_auth_error_is_recorded_without_token(client, auth, ctx, push_keys
 
     inst = setup_world(client, auth, ctx, push_keys)
     with respx.mock() as router:
-        router.route(host="paperless.example.com").mock(return_value=httpx.Response(403, json={"detail": "no"}))
+        router.route(host="paperless.example.com").mock(
+            return_value=httpx.Response(403, json={"detail": "no"})
+        )
         assert await poll_instance(ctx, inst["id"]) is False
     with ctx.scope() as db:
         error = db.get(Instance, inst["id"]).last_error

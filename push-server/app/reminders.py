@@ -152,15 +152,26 @@ def _load_due(ctx: AppContext) -> list[str]:
         return list(rows)
 
 
-def _emit(ctx: AppContext, reminder_id: str, event_type: str, doc_id: int | None, key: str, facts: DocFacts) -> bool:
+def _emit(
+    ctx: AppContext, reminder_id: str, event_type: str, doc_id: int | None, key: str, facts: DocFacts
+) -> bool:
     with ctx.scope() as db:
         rem = db.get(Reminder, reminder_id)
         inst = db.get(Instance, rem.instance_id) if rem else None
         if rem is None or inst is None:
             return False
         event = emit_event(
-            db, ctx, type=event_type, route="reminder", instance=inst, doc_id=doc_id, dedup_key=key,
-            payload={"reminder_id": rem.id}, facts=facts, user_id=rem.user_id, priority=rem.priority,
+            db,
+            ctx,
+            type=event_type,
+            route="reminder",
+            instance=inst,
+            doc_id=doc_id,
+            dedup_key=key,
+            payload={"reminder_id": rem.id},
+            facts=facts,
+            user_id=rem.user_id,
+            priority=rem.priority,
         )
         if event is not None:
             rem.last_fired_at = utcnow()
@@ -183,7 +194,9 @@ async def _field_name(client: PaperlessClient, field_id: int) -> str:
 
 async def _query_documents(client: PaperlessClient, params: dict[str, Any]) -> list[dict[str, Any]]:
     docs: list[dict[str, Any]] = []
-    async for page in client.pages("/api/documents/", {**params, "fields": DOC_FIELDS}, page_size=100, max_pages=10):
+    async for page in client.pages(
+        "/api/documents/", {**params, "fields": DOC_FIELDS}, page_size=100, max_pages=10
+    ):
         docs.extend(page)
     return docs
 
@@ -260,4 +273,3 @@ async def scheduler_tick(ctx: AppContext) -> None:
         except Exception as exc:  # noqa: BLE001
             ctx.report_error("scheduler", f"reminder run failed: {describe_error(exc)}")
             await asyncio.to_thread(_finish, ctx, reminder_id, utcnow() + CHECK_INTERVAL, describe_error(exc))
-

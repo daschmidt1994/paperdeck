@@ -81,9 +81,7 @@ def valid_timezone(name: str) -> bool:
     return True
 
 
-def quiet_release_time(
-    start: str | None, end: str | None, tz_name: str, now: datetime
-) -> datetime | None:
+def quiet_release_time(start: str | None, end: str | None, tz_name: str, now: datetime) -> datetime | None:
     """If ``now`` lies inside the quiet window return the UTC time the window ends, else ``None``."""
     if not start or not end or start == end:
         return None

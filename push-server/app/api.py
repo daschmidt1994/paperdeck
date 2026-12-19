@@ -36,7 +36,10 @@ def base_of(request: Request) -> str:
 
 @router.get("/status", response_model=schemas.StatusOut, tags=["status"])
 def status(
-    request: Request, user: User = Depends(current_user), db: Session = Depends(get_db), ctx: AppContext = Depends(get_ctx)
+    request: Request,
+    user: User = Depends(current_user),
+    db: Session = Depends(get_db),
+    ctx: AppContext = Depends(get_ctx),
 ):
     instances = db.scalars(select(Instance).where(Instance.owner_id == user.id).order_by(Instance.name)).all()
     devices = db.scalars(select(Device.id).where(Device.user_id == user.id)).all()
@@ -46,8 +49,12 @@ def status(
         time=utcnow(),
         instances=[
             {
-                "id": i.id, "name": i.name, "enabled": i.enabled, "reachable": i.reachable,
-                "last_ok": i.last_ok.isoformat() if i.last_ok else None, "last_error": i.last_error,
+                "id": i.id,
+                "name": i.name,
+                "enabled": i.enabled,
+                "reachable": i.reachable,
+                "last_ok": i.last_ok.isoformat() if i.last_ok else None,
+                "last_error": i.last_error,
                 "paperless_version": i.paperless_version,
             }
             for i in instances
@@ -72,7 +79,10 @@ def vapid(_: User = Depends(current_user), ctx: AppContext = Depends(get_ctx)):
 
 @router.get("/instances", response_model=list[schemas.InstanceOut], tags=["instances"])
 def list_instances(
-    request: Request, user: User = Depends(current_user), db: Session = Depends(get_db), ctx: AppContext = Depends(get_ctx)
+    request: Request,
+    user: User = Depends(current_user),
+    db: Session = Depends(get_db),
+    ctx: AppContext = Depends(get_ctx),
 ):
     rows = db.scalars(select(Instance).where(Instance.owner_id == user.id).order_by(Instance.name)).all()
     return [services.instance_out(ctx, i, base_of(request)) for i in rows]
@@ -80,8 +90,11 @@ def list_instances(
 
 @router.post("/instances", response_model=schemas.InstanceCreated, status_code=201, tags=["instances"])
 def create_instance(
-    data: schemas.InstanceIn, request: Request, user: User = Depends(current_user),
-    db: Session = Depends(get_db), ctx: AppContext = Depends(get_ctx),
+    data: schemas.InstanceIn,
+    request: Request,
+    user: User = Depends(current_user),
+    db: Session = Depends(get_db),
+    ctx: AppContext = Depends(get_ctx),
 ):
     inst, secret = services.create_instance(db, ctx, user, data)
     db.commit()
@@ -91,16 +104,23 @@ def create_instance(
 
 @router.get("/instances/{instance_id}", response_model=schemas.InstanceOut, tags=["instances"])
 def get_instance(
-    instance_id: str, request: Request, user: User = Depends(current_user),
-    db: Session = Depends(get_db), ctx: AppContext = Depends(get_ctx),
+    instance_id: str,
+    request: Request,
+    user: User = Depends(current_user),
+    db: Session = Depends(get_db),
+    ctx: AppContext = Depends(get_ctx),
 ):
     return services.instance_out(ctx, services.get_owned_instance(db, user, instance_id), base_of(request))
 
 
 @router.patch("/instances/{instance_id}", response_model=schemas.InstanceOut, tags=["instances"])
 def patch_instance(
-    instance_id: str, data: schemas.InstancePatch, request: Request, user: User = Depends(current_user),
-    db: Session = Depends(get_db), ctx: AppContext = Depends(get_ctx),
+    instance_id: str,
+    data: schemas.InstancePatch,
+    request: Request,
+    user: User = Depends(current_user),
+    db: Session = Depends(get_db),
+    ctx: AppContext = Depends(get_ctx),
 ):
     inst = services.get_owned_instance(db, user, instance_id)
     services.update_instance(db, ctx, inst, data)
@@ -114,10 +134,17 @@ def delete_instance(instance_id: str, user: User = Depends(current_user), db: Se
     db.commit()
 
 
-@router.post("/instances/{instance_id}/rotate-webhook-secret", response_model=schemas.InstanceCreated, tags=["instances"])
+@router.post(
+    "/instances/{instance_id}/rotate-webhook-secret",
+    response_model=schemas.InstanceCreated,
+    tags=["instances"],
+)
 def rotate_secret(
-    instance_id: str, request: Request, user: User = Depends(current_user),
-    db: Session = Depends(get_db), ctx: AppContext = Depends(get_ctx),
+    instance_id: str,
+    request: Request,
+    user: User = Depends(current_user),
+    db: Session = Depends(get_db),
+    ctx: AppContext = Depends(get_ctx),
 ):
     inst = services.get_owned_instance(db, user, instance_id)
     secret = services.rotate_webhook_secret(inst)
@@ -126,7 +153,9 @@ def rotate_secret(
     return schemas.InstanceCreated(**out.model_dump(), webhook_secret=secret)
 
 
-async def test_instance_connection(ctx: AppContext, instance_id: str, user_id: str) -> schemas.InstanceTestResult:
+async def test_instance_connection(
+    ctx: AppContext, instance_id: str, user_id: str
+) -> schemas.InstanceTestResult:
     def load() -> Connection:
         with ctx.scope() as db:
             inst = db.get(Instance, instance_id)
@@ -152,13 +181,18 @@ async def test_instance_connection(ctx: AppContext, instance_id: str, user_id: s
 
     await run_in_threadpool(store)
     return schemas.InstanceTestResult(
-        ok=True, version=info["version"], api_version=info["api_version"],
-        document_count=info["document_count"], latency_ms=latency,
+        ok=True,
+        version=info["version"],
+        api_version=info["api_version"],
+        document_count=info["document_count"],
+        latency_ms=latency,
     )
 
 
 @router.post("/instances/{instance_id}/test", response_model=schemas.InstanceTestResult, tags=["instances"])
-async def test_instance(instance_id: str, user: User = Depends(current_user), ctx: AppContext = Depends(get_ctx)):
+async def test_instance(
+    instance_id: str, user: User = Depends(current_user), ctx: AppContext = Depends(get_ctx)
+):
     return await test_instance_connection(ctx, instance_id, user.id)
 
 
@@ -187,17 +221,27 @@ async def setup_workflow(
     except PaperlessError as exc:
         raise HTTPException(502, describe_error(exc)) from exc
     return schemas.WorkflowResult(
-        workflow_id=workflow_id, created=created, secret_rotated=rotated is not None, webhook_secret=rotated,
+        workflow_id=workflow_id,
+        created=created,
+        secret_rotated=rotated is not None,
+        webhook_secret=rotated,
         webhook_url=url,
     )
 
 
-@router.post("/instances/{instance_id}/paperless-workflow", response_model=schemas.WorkflowResult, tags=["instances"])
+@router.post(
+    "/instances/{instance_id}/paperless-workflow", response_model=schemas.WorkflowResult, tags=["instances"]
+)
 async def paperless_workflow(
-    instance_id: str, request: Request, body: schemas.WorkflowRequest | None = None,
-    user: User = Depends(current_user), ctx: AppContext = Depends(get_ctx),
+    instance_id: str,
+    request: Request,
+    body: schemas.WorkflowRequest | None = None,
+    user: User = Depends(current_user),
+    ctx: AppContext = Depends(get_ctx),
 ):
-    return await setup_workflow(ctx, instance_id, user.id, body or schemas.WorkflowRequest(), base_of(request))
+    return await setup_workflow(
+        ctx, instance_id, user.id, body or schemas.WorkflowRequest(), base_of(request)
+    )
 
 
 # ---------------------------------------------------------------- devices
@@ -218,7 +262,10 @@ def list_devices(user: User = Depends(current_user), db: Session = Depends(get_d
 
 @router.post("/devices", response_model=schemas.DeviceOut, status_code=201, tags=["devices"])
 def create_device(
-    data: schemas.DeviceIn, user: User = Depends(current_user), db: Session = Depends(get_db), ctx: AppContext = Depends(get_ctx)
+    data: schemas.DeviceIn,
+    user: User = Depends(current_user),
+    db: Session = Depends(get_db),
+    ctx: AppContext = Depends(get_ctx),
 ):
     device = services.create_device(db, ctx, user, data)
     db.commit()
@@ -232,8 +279,11 @@ def get_device(device_id: str, user: User = Depends(current_user), db: Session =
 
 @router.patch("/devices/{device_id}", response_model=schemas.DeviceOut, tags=["devices"])
 def patch_device(
-    device_id: str, data: schemas.DevicePatch, user: User = Depends(current_user),
-    db: Session = Depends(get_db), ctx: AppContext = Depends(get_ctx),
+    device_id: str,
+    data: schemas.DevicePatch,
+    user: User = Depends(current_user),
+    db: Session = Depends(get_db),
+    ctx: AppContext = Depends(get_ctx),
 ):
     device = _owned_device(db, user, device_id)
     services.update_device(db, ctx, user, device, data)
@@ -254,7 +304,12 @@ async def send_test(ctx: AppContext, device_id: str, user_id: str) -> schemas.De
             if device is None or device.user_id != user_id:
                 raise services.not_found("device")
             event = emit_event(
-                db, ctx, type="test", route="device", device=device, dedup_key=f"test:{device.id}:{time.time_ns()}",
+                db,
+                ctx,
+                type="test",
+                route="device",
+                device=device,
+                dedup_key=f"test:{device.id}:{time.time_ns()}",
                 payload={},
             )
             assert event is not None
@@ -307,7 +362,9 @@ def get_rule(rule_id: str, user: User = Depends(current_user), db: Session = Dep
 
 
 @router.patch("/rules/{rule_id}", response_model=schemas.RuleOut, tags=["rules"])
-def patch_rule(rule_id: str, data: schemas.RulePatch, user: User = Depends(current_user), db: Session = Depends(get_db)):
+def patch_rule(
+    rule_id: str, data: schemas.RulePatch, user: User = Depends(current_user), db: Session = Depends(get_db)
+):
     rule = _owned_rule(db, user, rule_id)
     services.update_rule(db, user, rule, data)
     db.commit()
@@ -332,11 +389,15 @@ def _owned_reminder(db: Session, user: User, reminder_id: str) -> Reminder:
 
 @router.get("/reminders", response_model=list[schemas.ReminderOut], tags=["reminders"])
 def list_reminders(user: User = Depends(current_user), db: Session = Depends(get_db)):
-    return list(db.scalars(select(Reminder).where(Reminder.user_id == user.id).order_by(Reminder.created_at)).all())
+    return list(
+        db.scalars(select(Reminder).where(Reminder.user_id == user.id).order_by(Reminder.created_at)).all()
+    )
 
 
 @router.post("/reminders", response_model=schemas.ReminderOut, status_code=201, tags=["reminders"])
-def create_reminder(data: schemas.ReminderIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
+def create_reminder(
+    data: schemas.ReminderIn, user: User = Depends(current_user), db: Session = Depends(get_db)
+):
     rem = services.create_reminder(db, user, data)
     db.commit()
     return rem
@@ -349,7 +410,10 @@ def get_reminder(reminder_id: str, user: User = Depends(current_user), db: Sessi
 
 @router.patch("/reminders/{reminder_id}", response_model=schemas.ReminderOut, tags=["reminders"])
 def patch_reminder(
-    reminder_id: str, data: schemas.ReminderPatch, user: User = Depends(current_user), db: Session = Depends(get_db)
+    reminder_id: str,
+    data: schemas.ReminderPatch,
+    user: User = Depends(current_user),
+    db: Session = Depends(get_db),
 ):
     rem = _owned_reminder(db, user, reminder_id)
     services.update_reminder(db, user, rem, data)
@@ -405,8 +469,17 @@ def list_events(
     page, more = rows[:limit], len(rows) > limit
     items = [
         schemas.EventItem(
-            id=e.id, delivery_id=d.id, device_id=d.device_id, type=e.type, instance=e.instance_id, doc=e.doc_id,
-            prio=d.priority, ts=e.created_at, status=d.status, read=d.read_at is not None, rule=d.rule_id,
+            id=e.id,
+            delivery_id=d.id,
+            device_id=d.device_id,
+            type=e.type,
+            instance=e.instance_id,
+            doc=e.doc_id,
+            prio=d.priority,
+            ts=e.created_at,
+            status=d.status,
+            read=d.read_at is not None,
+            rule=d.rule_id,
         )
         for d, e in page
     ]
@@ -421,20 +494,31 @@ def _own_delivery_ids(user: User, device: str | None):
 
 @router.post("/events/read-all", status_code=200, tags=["events"])
 def read_all(
-    body: schemas.ReadAllRequest | None = None, user: User = Depends(current_user), db: Session = Depends(get_db)
+    body: schemas.ReadAllRequest | None = None,
+    user: User = Depends(current_user),
+    db: Session = Depends(get_db),
 ):
     ids = _own_delivery_ids(user, body.device if body else None)
-    result = db.execute(update(Delivery).where(Delivery.id.in_(ids), Delivery.read_at.is_(None)).values(read_at=utcnow()))
+    result = db.execute(
+        update(Delivery).where(Delivery.id.in_(ids), Delivery.read_at.is_(None)).values(read_at=utcnow())
+    )
     db.commit()
     return {"marked": result.rowcount}
 
 
 @router.post("/events/{event_id}/read", status_code=200, tags=["events"])
-def read_event(event_id: str, device: str | None = None, user: User = Depends(current_user), db: Session = Depends(get_db)):
+def read_event(
+    event_id: str,
+    device: str | None = None,
+    user: User = Depends(current_user),
+    db: Session = Depends(get_db),
+):
     ids = _own_delivery_ids(user, device).where(Delivery.event_id == event_id)
     if not db.scalar(ids.limit(1)):
         raise services.not_found("event")
-    result = db.execute(update(Delivery).where(Delivery.id.in_(ids), Delivery.read_at.is_(None)).values(read_at=utcnow()))
+    result = db.execute(
+        update(Delivery).where(Delivery.id.in_(ids), Delivery.read_at.is_(None)).values(read_at=utcnow())
+    )
     db.commit()
     return {"marked": result.rowcount}
 
@@ -444,13 +528,18 @@ def read_event(event_id: str, device: str | None = None, user: User = Depends(cu
 
 @router.get("/tokens", response_model=list[schemas.TokenOut], tags=["tokens"])
 def list_tokens(user: User = Depends(current_user), db: Session = Depends(get_db)):
-    return list(db.scalars(select(ApiToken).where(ApiToken.user_id == user.id, ApiToken.revoked.is_(False))).all())
+    return list(
+        db.scalars(select(ApiToken).where(ApiToken.user_id == user.id, ApiToken.revoked.is_(False))).all()
+    )
 
 
 @router.post("/tokens", response_model=schemas.TokenCreated, status_code=201, tags=["tokens"])
 def create_token(
-    data: schemas.TokenIn, request: Request, user: User = Depends(current_user),
-    db: Session = Depends(get_db), ctx: AppContext = Depends(get_ctx),
+    data: schemas.TokenIn,
+    request: Request,
+    user: User = Depends(current_user),
+    db: Session = Depends(get_db),
+    ctx: AppContext = Depends(get_ctx),
 ):
     wait = ctx.limiters.token.check(f"{user.id}:{client_ip(request, ctx.settings.trusted_networks)}")
     if wait > 0:

@@ -49,11 +49,19 @@ def apply_document(
     tags = {int(t) for t in doc.get("tags") or []}
     snap = db.get(DocSnapshot, (inst.id, doc_id))
 
-    def emit(event_type: str, key: str, payload: dict[str, Any] | None = None, changed: set[int] | None = None):
+    def emit(
+        event_type: str, key: str, payload: dict[str, Any] | None = None, changed: set[int] | None = None
+    ):
         f = DocFacts.from_document(doc, changed_tags=changed)
         emit_event(
-            db, ctx, type=event_type, instance=inst, doc_id=doc_id, dedup_key=f"{event_type}:{inst.id}:{key}",
-            payload=payload, facts=f,
+            db,
+            ctx,
+            type=event_type,
+            instance=inst,
+            doc_id=doc_id,
+            dedup_key=f"{event_type}:{inst.id}:{key}",
+            payload=payload,
+            facts=f,
         )
 
     if snap is None:
@@ -63,8 +71,13 @@ def apply_document(
                 emit("document_inbox", f"{doc_id}:added")
         db.add(
             DocSnapshot(
-                instance_id=inst.id, doc_id=doc_id, tags=sorted(tags), correspondent=doc.get("correspondent"),
-                document_type=doc.get("document_type"), storage_path=doc.get("storage_path"), modified=modified,
+                instance_id=inst.id,
+                doc_id=doc_id,
+                tags=sorted(tags),
+                correspondent=doc.get("correspondent"),
+                document_type=doc.get("document_type"),
+                storage_path=doc.get("storage_path"),
+                modified=modified,
             )
         )
         return
@@ -94,7 +107,9 @@ def apply_document(
     snap.touched_at = utcnow()
 
 
-def _apply_batch(ctx: AppContext, instance_id: str, docs: list[dict[str, Any]], inbox: set[int], new_if_unseen: bool) -> None:
+def _apply_batch(
+    ctx: AppContext, instance_id: str, docs: list[dict[str, Any]], inbox: set[int], new_if_unseen: bool
+) -> None:
     with ctx.scope() as db:
         inst = db.get(Instance, instance_id)
         if inst is None:
@@ -133,8 +148,12 @@ async def _baseline(ctx: AppContext, client: PaperlessClient, inst_id: str) -> d
         "trash_count": None,
     }
     try:
-        tasks = await client.json("/api/tasks/", {"task_type": "consume_file", "ordering": "-date_created", "page_size": 50})
-        state["seen_tasks"] = [t["id"] for t in _results(tasks) if t.get("status") in ("success", "failure", "revoked")]
+        tasks = await client.json(
+            "/api/tasks/", {"task_type": "consume_file", "ordering": "-date_created", "page_size": 50}
+        )
+        state["seen_tasks"] = [
+            t["id"] for t in _results(tasks) if t.get("status") in ("success", "failure", "revoked")
+        ]
         trash = await client.json("/api/trash/", {"page_size": 1})
         state["trash_count"] = trash.get("count") if isinstance(trash, dict) else None
         state["trash_ids"] = await _trash_ids(client) if state["trash_count"] else []
@@ -162,24 +181,49 @@ def _facts_from_snapshot(ctx: AppContext, instance_id: str, doc_id: int) -> DocF
         if snap is None:
             return DocFacts()
         return DocFacts(
-            tags=set(snap.tags), correspondent=snap.correspondent, document_type=snap.document_type,
+            tags=set(snap.tags),
+            correspondent=snap.correspondent,
+            document_type=snap.document_type,
             storage_path=snap.storage_path,
         )
 
 
-def _emit_simple(ctx: AppContext, instance_id: str, event_type: str, doc_id: int | None, key: str,
-                 payload: dict[str, Any], facts: DocFacts, prune_snapshot: bool = False) -> None:
+def _emit_simple(
+    ctx: AppContext,
+    instance_id: str,
+    event_type: str,
+    doc_id: int | None,
+    key: str,
+    payload: dict[str, Any],
+    facts: DocFacts,
+    prune_snapshot: bool = False,
+) -> None:
     with ctx.scope() as db:
         inst = db.get(Instance, instance_id)
         if inst is None:
             return
-        emit_event(db, ctx, type=event_type, instance=inst, doc_id=doc_id, dedup_key=key, payload=payload, facts=facts)
+        emit_event(
+            db,
+            ctx,
+            type=event_type,
+            instance=inst,
+            doc_id=doc_id,
+            dedup_key=key,
+            payload=payload,
+            facts=facts,
+        )
         if prune_snapshot and doc_id is not None:
-            db.execute(delete(DocSnapshot).where(DocSnapshot.instance_id == instance_id, DocSnapshot.doc_id == doc_id))
+            db.execute(
+                delete(DocSnapshot).where(
+                    DocSnapshot.instance_id == instance_id, DocSnapshot.doc_id == doc_id
+                )
+            )
 
 
 async def _poll_tasks(ctx: AppContext, client: PaperlessClient, inst_id: str, state: dict[str, Any]) -> None:
-    data = await client.json("/api/tasks/", {"task_type": "consume_file", "ordering": "-date_created", "page_size": 50})
+    data = await client.json(
+        "/api/tasks/", {"task_type": "consume_file", "ordering": "-date_created", "page_size": 50}
+    )
     seen = list(state.get("seen_tasks", []))
     fresh = sorted(
         (t for t in _results(data) if t.get("status") in ("success", "failure") and t["id"] not in seen),
@@ -188,8 +232,14 @@ async def _poll_tasks(ctx: AppContext, client: PaperlessClient, inst_id: str, st
     for task in fresh:
         if task["status"] == "failure":
             await asyncio.to_thread(
-                _emit_simple, ctx, inst_id, "document_failed", None, f"document_failed:{inst_id}:{task['id']}",
-                {"task": task.get("task_id")}, DocFacts(),
+                _emit_simple,
+                ctx,
+                inst_id,
+                "document_failed",
+                None,
+                f"document_failed:{inst_id}:{task['id']}",
+                {"task": task.get("task_id")},
+                DocFacts(),
             )
         else:
             for doc_id in task.get("related_document_ids") or []:
@@ -199,8 +249,14 @@ async def _poll_tasks(ctx: AppContext, client: PaperlessClient, inst_id: str, st
                 except PaperlessError:
                     facts = await asyncio.to_thread(_facts_from_snapshot, ctx, inst_id, int(doc_id))
                 await asyncio.to_thread(
-                    _emit_simple, ctx, inst_id, "document_processed", int(doc_id),
-                    f"document_processed:{inst_id}:{doc_id}", {"task": task.get("task_id")}, facts,
+                    _emit_simple,
+                    ctx,
+                    inst_id,
+                    "document_processed",
+                    int(doc_id),
+                    f"document_processed:{inst_id}:{doc_id}",
+                    {"task": task.get("task_id")},
+                    facts,
                 )
         seen.append(task["id"])
     state["seen_tasks"] = seen[-MAX_SEEN_TASKS:]
@@ -220,19 +276,30 @@ async def _poll_trash(ctx: AppContext, client: PaperlessClient, inst_id: str, st
             continue
         facts = await asyncio.to_thread(_facts_from_snapshot, ctx, inst_id, entry["id"])
         await asyncio.to_thread(
-            _emit_simple, ctx, inst_id, "document_deleted", entry["id"],
-            f"document_deleted:{inst_id}:{entry['id']}:{entry['deleted_at']}", {}, facts, True,
+            _emit_simple,
+            ctx,
+            inst_id,
+            "document_deleted",
+            entry["id"],
+            f"document_deleted:{inst_id}:{entry['id']}:{entry['deleted_at']}",
+            {},
+            facts,
+            True,
         )
     state["trash_ids"] = current[:MAX_TRASH_IDS]
     state["trash_count"] = count
 
 
-async def _poll_documents(ctx: AppContext, client: PaperlessClient, inst_id: str, state: dict[str, Any]) -> None:
+async def _poll_documents(
+    ctx: AppContext, client: PaperlessClient, inst_id: str, state: dict[str, Any]
+) -> None:
     inbox = await inbox_tag_ids(client)
     last_seen = int(state.get("last_seen_doc_id") or 0)
     new_docs: list[dict[str, Any]] = []
     done = False
-    async for page in client.pages("/api/documents/", {"ordering": "-id", "fields": DOC_FIELDS}, page_size=100, max_pages=20):
+    async for page in client.pages(
+        "/api/documents/", {"ordering": "-id", "fields": DOC_FIELDS}, page_size=100, max_pages=20
+    ):
         for d in page:
             if int(d["id"]) <= last_seen:
                 done = True
@@ -267,7 +334,9 @@ def _load(ctx: AppContext, instance_id: str) -> tuple[Connection, dict[str, Any]
         return Connection.from_instance(inst, ctx.crypto), dict(inst.state or {})
 
 
-def _record_success(ctx: AppContext, instance_id: str, state: dict[str, Any], version: str | None, api_version: int | None) -> None:
+def _record_success(
+    ctx: AppContext, instance_id: str, state: dict[str, Any], version: str | None, api_version: int | None
+) -> None:
     with ctx.scope() as db:
         inst = db.get(Instance, instance_id)
         if inst is None:
@@ -284,7 +353,13 @@ def _record_success(ctx: AppContext, instance_id: str, state: dict[str, Any], ve
         if api_version:
             inst.api_version = api_version
         if was_notified:
-            emit_event(db, ctx, type="server_reachable", instance=inst, dedup_key=f"server_reachable:{inst.id}:{episode}")
+            emit_event(
+                db,
+                ctx,
+                type="server_reachable",
+                instance=inst,
+                dedup_key=f"server_reachable:{inst.id}:{episode}",
+            )
             merged["unreachable_notified"] = False
             merged["episode"] = episode + 1
         inst.state = merged
@@ -301,7 +376,13 @@ def _record_failure(ctx: AppContext, instance_id: str, message: str) -> None:
             inst.reachable = False
             if not inst.state.get("unreachable_notified") and inst.last_ok is not None:
                 episode = int(inst.state.get("episode", 0))
-                emit_event(db, ctx, type="server_unreachable", instance=inst, dedup_key=f"server_unreachable:{inst.id}:{episode}")
+                emit_event(
+                    db,
+                    ctx,
+                    type="server_unreachable",
+                    instance=inst,
+                    dedup_key=f"server_unreachable:{inst.id}:{episode}",
+                )
                 inst.state = {**inst.state, "unreachable_notified": True}
 
 
@@ -339,7 +420,11 @@ async def poll_tick(ctx: AppContext, schedule: dict[str, float]) -> None:
 
     def due() -> list[tuple[str, int]]:
         with ctx.scope() as db:
-            rows = db.execute(select(Instance.id, Instance.poll_interval, Instance.fail_count).where(Instance.enabled.is_(True))).all()
+            rows = db.execute(
+                select(Instance.id, Instance.poll_interval, Instance.fail_count).where(
+                    Instance.enabled.is_(True)
+                )
+            ).all()
         return [(r[0], r[1] or ctx.settings.default_poll_seconds, r[2]) for r in rows]
 
     rows = await asyncio.to_thread(due)

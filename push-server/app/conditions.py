@@ -105,7 +105,9 @@ def _cf_match(cond: CustomFieldCond, facts: DocFacts) -> bool:
             equal = actual == expected
         else:
             a, e = _num(actual), _num(expected)
-            equal = a == e if a is not None and e is not None else str(actual).lower() == str(expected).lower()
+            equal = (
+                a == e if a is not None and e is not None else str(actual).lower() == str(expected).lower()
+            )
         return equal if cond.operator == "eq" else not equal
     if cond.operator == "contains":
         if isinstance(actual, list):
