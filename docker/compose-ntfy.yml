@@ -1,0 +1,68 @@
+# Paperdeck push server + a self-hosted ntfy server configured as UnifiedPush distributor backend.
+#   cp .env.example .env   (repository root; set PAPERDECK_PUBLIC_URL and edit docker/ntfy/server.yml base-url)
+#   docker compose -f docker/compose-ntfy.yml --env-file .env up -d
+# Put both services behind your HTTPS reverse proxy (see docker/examples/): push -> 8080, ntfy -> 2586.
+# One-time ntfy access setup: see docker/ntfy/server.yml and docs/selfhosting/push-server.en.md.
+name: paperdeck
+
+services:
+  push:
+    image: ghcr.io/daschmidt1994/papernext-push:${PAPERDECK_IMAGE_TAG:-latest}
+    container_name: paperdeck-push
+    restart: unless-stopped
+    env_file:
+      - path: ../.env
+        required: false
+    environment:
+      # Default ntfy server for devices that use the plain ntfy transport (reachable inside the compose network).
+      PAPERDECK_NTFY_URL: ${PAPERDECK_NTFY_URL:-http://ntfy}
+    ports:
+      - "${PAPERDECK_PORT:-8080}:8080"
+    volumes:
+      - paperdeck-data:/data
+    depends_on:
+      ntfy:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8080/readyz', timeout=4).status == 200 else 1)"
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    read_only: true
+    tmpfs:
+      - /tmp
+
+  ntfy:
+    image: binwiederhier/ntfy
+    container_name: paperdeck-ntfy
+    restart: unless-stopped
+    command: ["serve"]
+    init: true # needed with a healthcheck; prevents zombie processes
+    environment:
+      TZ: ${TZ:-UTC}
+    ports:
+      - "${NTFY_PORT:-2586}:80"
+    volumes:
+      - ./ntfy/server.yml:/etc/ntfy/server.yml:ro
+      - ntfy-cache:/var/cache/ntfy
+      - ntfy-lib:/var/lib/ntfy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --tries=1 http://localhost:80/v1/health -O - | grep -Eo '\"healthy\"\\s*:\\s*true' || exit 1"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+volumes:
+  paperdeck-data:
+  ntfy-cache:
+  ntfy-lib:

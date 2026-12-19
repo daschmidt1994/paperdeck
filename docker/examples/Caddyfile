@@ -1,0 +1,11 @@
+# Caddy v2. Caddy obtains and renews the HTTPS certificate automatically.
+push.example.com {
+	encode zstd gzip
+	reverse_proxy 127.0.0.1:8080
+}
+
+# Only if you run the bundled ntfy (docker/compose-ntfy.yml). Caddy proxies ntfy's long-lived streams and
+# WebSockets without extra configuration.
+ntfy.example.com {
+	reverse_proxy 127.0.0.1:2586
+}

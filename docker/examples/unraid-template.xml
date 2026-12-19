@@ -1,0 +1,26 @@
+<?xml version="1.0"?>
+<Container version="2">
+  <Name>paperdeck-push</Name>
+  <Repository>ghcr.io/daschmidt1994/papernext-push:latest</Repository>
+  <Registry>https://github.com/daschmidt1994/PaperNext-Selfhosted/pkgs/container/papernext-push</Registry>
+  <Network>bridge</Network>
+  <Shell>sh</Shell>
+  <Privileged>false</Privileged>
+  <Support>https://github.com/daschmidt1994/PaperNext-Selfhosted/issues</Support>
+  <Project>https://github.com/daschmidt1994/PaperNext-Selfhosted</Project>
+  <Overview>Optional self-hosted push server for the Paperdeck Android client. Watches your Paperless-ngx server, evaluates notification rules and reminders and sends privacy-preserving push messages via UnifiedPush or ntfy. It never stores copies of your documents.</Overview>
+  <Category>Productivity: Tools:</Category>
+  <WebUI>http://[IP]:[PORT:8080]/</WebUI>
+  <ExtraParams>--security-opt=no-new-privileges:true</ExtraParams>
+  <PostArgs/>
+  <Config Name="Web UI port" Target="8080" Default="8080" Mode="tcp" Description="Admin web UI and app API (container port 8080)" Type="Port" Display="always" Required="true" Mask="false">8080</Config>
+  <Config Name="Data" Target="/data" Default="/mnt/user/appdata/paperdeck-push" Mode="rw" Description="Database, generated secret key and admin password file. The folder must be writable by uid 10001 (chown 10001:10001)." Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/paperdeck-push</Config>
+  <Config Name="Public URL" Target="PAPERDECK_PUBLIC_URL" Default="" Mode="" Description="HTTPS address of this server as seen by the app and Paperless-ngx, e.g. https://push.example.com" Type="Variable" Display="always" Required="true" Mask="false"/>
+  <Config Name="Admin user" Target="PAPERDECK_ADMIN_USER" Default="admin" Mode="" Description="Name of the first admin account" Type="Variable" Display="always" Required="false" Mask="false">admin</Config>
+  <Config Name="Admin password" Target="PAPERDECK_ADMIN_PASSWORD" Default="" Mode="" Description="Leave empty to generate one; it is then stored in /data/initial-admin-password.txt" Type="Variable" Display="always" Required="false" Mask="true"/>
+  <Config Name="Secret key" Target="PAPERDECK_SECRET_KEY" Default="" Mode="" Description="Optional. Encrypts stored tokens. Empty = generated once into /data/secret.key. Keep it in your backups." Type="Variable" Display="advanced" Required="false" Mask="true"/>
+  <Config Name="Trusted proxies" Target="PAPERDECK_TRUSTED_PROXIES" Default="" Mode="" Description="Comma separated IPs/CIDRs of your reverse proxy (X-Forwarded-For is only trusted from these)" Type="Variable" Display="advanced" Required="false" Mask="false"/>
+  <Config Name="Default ntfy server" Target="PAPERDECK_NTFY_URL" Default="" Mode="" Description="Optional default ntfy server URL for devices using the ntfy transport" Type="Variable" Display="advanced" Required="false" Mask="false"/>
+  <Config Name="Default ntfy token" Target="PAPERDECK_NTFY_TOKEN" Default="" Mode="" Description="Optional access token for that ntfy server" Type="Variable" Display="advanced" Required="false" Mask="true"/>
+  <Config Name="Log level" Target="PAPERDECK_LOG_LEVEL" Default="INFO" Mode="" Description="DEBUG, INFO, WARNING or ERROR" Type="Variable" Display="advanced" Required="false" Mask="false">INFO</Config>
+</Container>

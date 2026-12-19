@@ -1,0 +1,32 @@
+# Run the push server inside your tailnet with HTTPS from `tailscale serve` (config in tailscale-serve.json).
+#   TS_AUTHKEY=tskey-... docker compose -f docker/compose.yml -f docker/examples/tailscale.yml up -d
+# Your phone must be connected to the tailnet (Tailscale Android app) to reach the server, and Paperless-ngx must be
+# able to reach it for webhooks (same tailnet, or use polling only). Push delivery itself goes through your
+# UnifiedPush distributor / ntfy server, which must be reachable from the push server and from the phone.
+# Replace "your-tailnet.ts.net" with your tailnet name (Tailscale admin console > DNS).
+services:
+  tailscale:
+    image: tailscale/tailscale:latest
+    container_name: paperdeck-tailscale
+    hostname: paperdeck
+    restart: unless-stopped
+    environment:
+      TS_AUTHKEY: ${TS_AUTHKEY:?create an auth key in the Tailscale admin console}
+      TS_STATE_DIR: /var/lib/tailscale
+      TS_SERVE_CONFIG: /config/serve.json
+    volumes:
+      - tailscale-state:/var/lib/tailscale
+      - ./tailscale-serve.json:/config/serve.json:ro
+    devices:
+      - /dev/net/tun:/dev/net/tun
+    cap_add: [net_admin]
+
+  push:
+    ports: !reset []
+    network_mode: service:tailscale
+    environment:
+      PAPERDECK_PUBLIC_URL: https://paperdeck.your-tailnet.ts.net
+    depends_on: [tailscale]
+
+volumes:
+  tailscale-state:

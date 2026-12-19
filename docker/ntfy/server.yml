@@ -1,0 +1,29 @@
+# ntfy server configuration for use as a UnifiedPush distributor behind a reverse proxy.
+# Reference: https://docs.ntfy.sh/config/  (UnifiedPush: https://docs.ntfy.sh/config/#unifiedpush)
+#
+# Mounted read-only at /etc/ntfy/server.yml by docker/compose-ntfy.yml.
+
+# External URL of the ntfy server (the address the phone reaches). Change this.
+base-url: "https://ntfy.example.com"
+
+# Plain HTTP inside the compose network; TLS is terminated by the reverse proxy.
+listen-http: ":80"
+behind-proxy: true
+
+# Message cache (survives restarts so the phone can catch up after being offline).
+cache-file: "/var/cache/ntfy/cache.db"
+cache-duration: "12h"
+
+# Access control. With deny-all nobody can read or write anything unless an ACL allows it.
+# UnifiedPush endpoints are topics that start with "up" (the "up*" prefix). Senders (the Paperdeck push server,
+# or any other app server) publish anonymously, while the ntfy app on the phone subscribes with a login.
+# Run once after the first start (see docs/selfhosting/push-server.en.md):
+#   docker compose -f docker/compose-ntfy.yml exec ntfy ntfy access '*' 'up*' write-only    # anonymous: publish only
+#   docker compose -f docker/compose-ntfy.yml exec ntfy ntfy user add phone                  # asks for a password
+#   docker compose -f docker/compose-ntfy.yml exec ntfy ntfy access phone 'up*' read-only    # the phone: subscribe
+# Then log in with that user in the ntfy Android app (Settings > Manage users).
+auth-file: "/var/lib/ntfy/user.db"
+auth-default-access: "deny-all"
+
+# Optional, iOS only (not used by Paperdeck, which is Android only):
+# upstream-base-url: "https://ntfy.sh"

@@ -1,0 +1,42 @@
+# Paperdeck push server – quick start.
+#   cp .env.example .env      # set PAPERDECK_PUBLIC_URL at least
+#   docker compose up -d
+#   docker compose logs push  # shows where the generated admin password is stored (if you did not set one)
+#
+# Want a self-hosted ntfy as UnifiedPush backend too? Use docker/compose-ntfy.yml instead:
+#   docker compose -f docker/compose-ntfy.yml --env-file .env up -d
+# or copy its `ntfy` service and the two ntfy volumes into this file. Details: docs/selfhosting/push-server.en.md
+name: paperdeck
+
+services:
+  push:
+    image: ghcr.io/daschmidt1994/papernext-push:${PAPERDECK_IMAGE_TAG:-latest}
+    container_name: paperdeck-push
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    ports:
+      - "${PAPERDECK_PORT:-8080}:8080"
+    volumes:
+      - paperdeck-data:/data
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8080/readyz', timeout=4).status == 200 else 1)"
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    read_only: true
+    tmpfs:
+      - /tmp
+
+volumes:
+  paperdeck-data:

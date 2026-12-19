@@ -1,0 +1,37 @@
+# Paperdeck push server only.
+#   cp .env.example .env   (in the repository root, then edit it)
+#   docker compose -f docker/compose.yml --env-file .env up -d
+name: paperdeck
+
+services:
+  push:
+    image: ghcr.io/daschmidt1994/papernext-push:${PAPERDECK_IMAGE_TAG:-latest}
+    container_name: paperdeck-push
+    restart: unless-stopped
+    env_file:
+      - path: ../.env
+        required: false
+    ports:
+      - "${PAPERDECK_PORT:-8080}:8080"
+    volumes:
+      - paperdeck-data:/data
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8080/readyz', timeout=4).status == 200 else 1)"
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    read_only: true
+    tmpfs:
+      - /tmp
+
+volumes:
+  paperdeck-data:
