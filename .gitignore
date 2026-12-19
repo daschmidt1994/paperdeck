@@ -1,0 +1,43 @@
+# Secrets – never commit
+*.jks
+*.keystore
+*.p12
+keystore.properties
+signing.properties
+.env
+!.env.example
+*.pem
+!docker/examples/**/*.example.pem
+
+# Android / Gradle
+android/.gradle/
+android/**/build/
+android/build-logic/**/build/
+android/local.properties
+android/.kotlin/
+android/captures/
+*.apk
+*.aab
+*.iml
+.idea/
+.externalNativeBuild/
+.cxx/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+push-server/data/
+*.db
+*.db-journal
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.vscode/
+.claude/settings.local.json
