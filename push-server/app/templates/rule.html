@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}{{ rule.name if rule else t('New rule') }}{% endblock %}
+{% block head %}<script src="/static/conditions.js" defer></script>{% endblock %}
+{% block content %}
+<h1>{{ rule.name if rule else t('New rule') }}</h1>
+<form method="post" action="/rules" class="card stack">{{ csrf_field() }}
+  <input type="hidden" name="rule_id" value="{{ rule.id if rule else '' }}">
+  <label>{{ t('Name') }}<input name="name" required maxlength="100" value="{{ rule.name if rule else '' }}"></label>
+  <label>{{ t('Instance') }}
+    <select name="instance_id" id="rule-instance">
+      <option value="">{{ t('all instances') }}</option>
+      {% for i in instances %}<option value="{{ i.id }}" {{ 'selected' if rule and rule.instance_id == i.id }}>{{ i.name }}</option>{% endfor %}
+    </select></label>
+  <fieldset><legend>{{ t('Trigger events') }}</legend>
+    <div class="checks">
+      {% for e in event_types %}<label class="check"><input type="checkbox" name="event_types" value="{{ e }}" {{ 'checked' if rule and e in rule.event_types }}> {{ e }}</label>{% endfor %}
+    </div>
+  </fieldset>
+  <fieldset><legend>{{ t('Conditions') }}</legend>
+    <p class="muted small">{{ t('Empty = every matching event. Names are loaded live from Paperless-ngx.') }}</p>
+    <div id="conditions-editor" data-instance-select="rule-instance" data-fallback="{{ instances[0].id if instances else '' }}" data-input="conditions-input" data-labels='{{ {"all": t("all of"), "any": t("any of"), "none": t("none of"), "add_cond": t("+ condition"), "add_group": t("+ group"), "remove": t("remove"), "negate": t("not"), "tags": t("Tags"), "correspondent": t("Correspondent"), "document_type": t("Document type"), "storage_path": t("Storage path"), "custom_field": t("Custom field"), "changed_tag": t("Changed tag"), "loading": t("Loading names …"), "unavailable": t("Names unavailable; enter ids separated by commas") }|tojson|forceescape }}'></div>
+    <input type="hidden" name="conditions" id="conditions-input" value="{{ conditions_json|forceescape }}">
+  </fieldset>
+  <div class="two">
+    <label>{{ t('Priority') }}<select name="priority">{% for p in priorities %}<option value="{{ p }}" {{ 'selected' if (rule.priority if rule else 'default') == p }}>{{ p }}</option>{% endfor %}</select></label>
+    <label>{{ t('Notification channel id (optional)') }}<input name="channel_id" maxlength="64" value="{{ rule.channel_id or '' if rule else '' }}"></label>
+  </div>
+  <label class="check"><input type="checkbox" name="bypass_quiet_hours" value="1" {{ 'checked' if rule and rule.bypass_quiet_hours }}> {{ t('Ignore quiet hours') }}</label>
+  <label class="check"><input type="checkbox" name="enabled" value="1" {{ 'checked' if (rule.enabled if rule else true) }}> {{ t('Enabled') }}</label>
+  <div class="row"><button class="btn primary" type="submit">{{ t('Save') }}</button><a class="btn" href="/rules">{{ t('Cancel') }}</a></div>
+</form>
+{% endblock %}

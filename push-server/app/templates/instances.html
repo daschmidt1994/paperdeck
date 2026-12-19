@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}{{ t('Instances') }}{% endblock %}
+{% block content %}
+<h1>{{ t('Instances') }}</h1>
+<section class="card">
+  {% if instances %}
+  <table>
+    <thead><tr><th>{{ t('Name') }}</th><th>URL</th><th>{{ t('Status') }}</th><th>{{ t('Last contact') }}</th></tr></thead>
+    {% for i in instances %}
+    <tr>
+      <td><a href="/instances/{{ i.id }}">{{ i.name }}</a></td>
+      <td class="break">{{ i.base_url }}</td>
+      <td>{% if not i.enabled %}<span class="badge">{{ t('disabled') }}</span>{% elif i.reachable is none %}<span class="badge">{{ t('not checked yet') }}</span>{% elif i.reachable %}<span class="badge ok">{{ t('reachable') }}</span>{% else %}<span class="badge bad">{{ t('unreachable') }}</span>{% endif %}
+        {% if i.last_error %}<div class="muted small">{{ i.last_error }}</div>{% endif %}</td>
+      <td class="muted">{{ i.last_ok.strftime('%Y-%m-%d %H:%M') if i.last_ok else '–' }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% else %}<p class="muted">{{ t('No instance yet.') }}</p>{% endif %}
+</section>
+<section class="card">
+  <h2>{{ t('Add instance') }}</h2>
+  <form method="post" action="/instances" class="stack">{{ csrf_field() }}
+    <label>{{ t('Name') }}<input name="name" required maxlength="100" placeholder="Paperless"></label>
+    <label>URL<input name="base_url" type="url" required placeholder="https://paperless.example.com"></label>
+    <label>{{ t('Paperless API token') }}<input name="token" type="password" required autocomplete="off"></label>
+    <details><summary>{{ t('Advanced') }}</summary>
+      <label>{{ t('Extra HTTP headers (one "Name: value" per line, e.g. for a reverse proxy)') }}<textarea name="headers" rows="3" autocomplete="off"></textarea></label>
+      <label>{{ t('Custom CA certificate (PEM)') }}<textarea name="ca_pem" rows="4"></textarea></label>
+      <label class="check"><input type="checkbox" name="verify_tls" value="1" checked> {{ t('Verify TLS certificate') }}</label>
+      <label>{{ t('Poll interval (seconds)') }}<input name="poll_interval" type="number" min="15" max="86400" placeholder="300"></label>
+    </details>
+    <button class="btn primary" type="submit">{{ t('Add instance') }}</button>
+  </form>
+</section>
+{% endblock %}

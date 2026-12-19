@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}{{ t('Error log') }}{% endblock %}
+{% block content %}
+<h1>{{ t('Error log') }}</h1>
+<section class="card">
+  {% if rows %}
+  <table>
+    <thead><tr><th>{{ t('Time') }}</th><th>{{ t('Component') }}</th><th>{{ t('Message') }}</th></tr></thead>
+    {% for r in rows %}<tr><td>{{ r.time.strftime('%Y-%m-%d %H:%M:%S') }}</td><td>{{ r.component }}</td><td class="break">{{ r.message }}</td></tr>{% endfor %}
+  </table>
+  {% else %}<p class="muted">{{ t('No errors recorded.') }}</p>{% endif %}
+</section>
+{% endblock %}

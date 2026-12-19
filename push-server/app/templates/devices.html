@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}{{ t('Devices') }}{% endblock %}
+{% block content %}
+<h1>{{ t('Devices') }}</h1>
+<section class="card">
+  {% if devices %}
+  <table>
+    <thead><tr><th>{{ t('Name') }}</th><th>{{ t('Transport') }}</th><th>{{ t('Status') }}</th><th>{{ t('Last success') }}</th><th></th></tr></thead>
+    {% for d in devices %}
+    <tr>
+      <td>{{ d.name }}<div class="muted small">{{ d.platform }} · {{ t('privacy') }}: {{ d.privacy }}</div></td>
+      <td>{{ d.transport }}{% if d.ntfy_topic %}<div class="muted small">{{ d.ntfy_topic }}</div>{% endif %}</td>
+      <td>{% if d.endpoint_gone %}<span class="badge bad">{{ t('endpoint gone') }}</span>{% elif not d.enabled %}<span class="badge">{{ t('disabled') }}</span>{% else %}<span class="badge ok">{{ t('active') }}</span>{% endif %}
+        {% if d.failure_count %}<div class="muted small">{{ d.failure_count }} {{ t('failures') }}</div>{% endif %}</td>
+      <td class="muted">{{ d.last_success_at.strftime('%Y-%m-%d %H:%M') if d.last_success_at else '–' }}</td>
+      <td class="row">
+        <form method="post" action="/devices/{{ d.id }}/test">{{ csrf_field() }}<button class="btn small" type="submit">{{ t('Send test') }}</button></form>
+        <form method="post" action="/devices/{{ d.id }}/delete" data-confirm="{{ t('Remove this device?') }}">{{ csrf_field() }}<button class="btn small bad" type="submit">{{ t('Remove') }}</button></form>
+      </td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% else %}<p class="muted">{{ t('No device registered yet. Pair the app on the App pairing page.') }}</p>{% endif %}
+</section>
+{% endblock %}

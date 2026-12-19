@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}{{ t('Sign in') }}{% endblock %}
+{% block content %}
+<section class="card narrow">
+  <h1>Paperdeck Push</h1>
+  {% if error %}<div class="flash error" role="alert">{{ t(error) }}</div>{% endif %}
+  <form method="post" action="/login" class="stack">
+    <input type="hidden" name="token" value="{{ token }}">
+    <label>{{ t('Username') }}<input name="username" autocomplete="username" required autofocus></label>
+    <label>{{ t('Password') }}<input name="password" type="password" autocomplete="current-password" required></label>
+    <button class="btn primary" type="submit">{{ t('Sign in') }}</button>
+  </form>
+  <p class="muted">{{ t('Without PAPERDECK_ADMIN_PASSWORD the initial admin password is in initial-admin-password.txt in the data directory.') }}</p>
+</section>
+{% endblock %}

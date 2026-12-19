@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}{{ rem.name if rem else t('New reminder') }}{% endblock %}
+{% block head %}<script src="/static/conditions.js" defer></script>{% endblock %}
+{% block content %}
+{% set cfg = rem.config if rem else {} %}
+{% set rec = cfg.get('recurrence') or {} %}
+<h1>{{ rem.name if rem else t('New reminder') }}</h1>
+<form method="post" action="/reminders" class="card stack" id="reminder-form">{{ csrf_field() }}
+  <input type="hidden" name="reminder_id" value="{{ rem.id if rem else '' }}">
+  <label>{{ t('Name') }}<input name="name" required maxlength="100" value="{{ rem.name if rem else '' }}"></label>
+  <div class="two">
+    <label>{{ t('Instance') }}
+      <select name="instance_id" id="rule-instance" {{ 'disabled' if rem }}>
+        {% for i in instances %}<option value="{{ i.id }}" {{ 'selected' if rem and rem.instance_id == i.id }}>{{ i.name }}</option>{% endfor %}
+      </select></label>
+    <label>{{ t('Type') }}
+      <select name="kind" id="kind" {{ 'disabled' if rem }}>
+        <option value="custom_field_date" {{ 'selected' if rem and rem.kind == 'custom_field_date' }}>{{ t('Date custom field (due, contract end, notice period)') }}</option>
+        <option value="inbox_age" {{ 'selected' if rem and rem.kind == 'inbox_age' }}>{{ t('Documents waiting in the inbox') }}</option>
+        <option value="custom" {{ 'selected' if rem and rem.kind == 'custom' }}>{{ t('Own reminder (one-off or recurring)') }}</option>
+      </select></label>
+  </div>
+  {% if rem %}<input type="hidden" name="instance_id" value="{{ rem.instance_id }}"><input type="hidden" name="kind" value="{{ rem.kind }}">{% endif %}
+
+  <div data-kind="custom_field_date" class="stack">
+    <label>{{ t('Custom field') }}<select name="field_id" id="field-select" data-current="{{ cfg.get('field_id', '') }}"></select></label>
+    <div class="two">
+      <label>{{ t('Days') }}<input type="number" name="offset_days" min="0" max="3650" value="{{ cfg.get('offset_days', 3) }}"></label>
+      <label>{{ t('When') }}
+        <select name="direction">
+          <option value="before" {{ 'selected' if cfg.get('direction', 'before') == 'before' }}>{{ t('within the next N days (upcoming)') }}</option>
+          <option value="after" {{ 'selected' if cfg.get('direction') == 'after' }}>{{ t('at least N days in the past (overdue)') }}</option>
+        </select></label>
+    </div>
+    <label>{{ t('Event type') }}
+      <select name="event_type"><option value="">{{ t('automatic') }}</option>
+        {% for e in date_events %}<option value="{{ e }}" {{ 'selected' if cfg.get('event_type') == e and rem }}>{{ e }}</option>{% endfor %}
+      </select></label>
+  </div>
+  <div data-kind="inbox_age" class="stack"><label>{{ t('Older than (days)') }}<input type="number" name="days" min="1" max="3650" value="{{ cfg.get('days', 14) }}"></label></div>
+  <div data-kind="custom" class="stack">
+    <label>{{ t('Repeat') }}
+      <select name="freq" id="freq">
+        {% for f in ['once', 'daily', 'weekly', 'monthly', 'yearly'] %}<option value="{{ f }}" {{ 'selected' if (rec.get('freq') or 'once') == f }}>{{ t(f) }}</option>{% endfor %}
+      </select></label>
+    <label data-freq="once">{{ t('Date and time') }}<input type="datetime-local" name="at" value="{{ (cfg.get('at') or '')[:16] }}"></label>
+    <div class="two" data-freq="weekly"><label>{{ t('Weekday (0 = Monday)') }}<input type="number" name="weekday" min="0" max="6" value="{{ rec.get('weekday', 0) }}"></label></div>
+    <div class="two" data-freq="monthly yearly"><label>{{ t('Day of month') }}<input type="number" name="day" min="1" max="31" value="{{ rec.get('day', 1) }}"></label></div>
+    <div class="two" data-freq="yearly"><label>{{ t('Month') }}<input type="number" name="month" min="1" max="12" value="{{ rec.get('month', 1) }}"></label></div>
+    <label>{{ t('Document id (optional)') }}<input type="number" name="doc_id" min="1" value="{{ cfg.get('doc_id', '') }}"></label>
+  </div>
+
+  <div class="two">
+    <label>{{ t('Time of day') }}<input type="time" name="time_of_day" value="{{ rec.get('time') or cfg.get('time', '08:00') }}"></label>
+    <label>{{ t('Time zone') }}<input name="tz" value="{{ cfg.get('tz', 'UTC') }}" placeholder="Europe/Vienna"></label>
+  </div>
+  <fieldset data-kind="custom_field_date inbox_age"><legend>{{ t('Only documents matching') }}</legend>
+    <div id="conditions-editor" data-instance-select="rule-instance" data-fallback="{{ instances[0].id if instances else '' }}" data-input="conditions-input" data-fields-select="field-select" data-labels='{{ {"all": t("all of"), "any": t("any of"), "none": t("none of"), "add_cond": t("+ condition"), "add_group": t("+ group"), "remove": t("remove"), "negate": t("not"), "tags": t("Tags"), "correspondent": t("Correspondent"), "document_type": t("Document type"), "storage_path": t("Storage path"), "custom_field": t("Custom field"), "changed_tag": t("Changed tag"), "loading": t("Loading names …"), "unavailable": t("Names unavailable; enter ids separated by commas"), "date_field": t("Date field") }|tojson|forceescape }}' data-no-changed-tag="1"></div>
+    <input type="hidden" name="conditions" id="conditions-input" value="{{ conditions_json|forceescape }}">
+  </fieldset>
+  <div class="two" data-kind="custom_field_date inbox_age">
+    <label>{{ t('Repeat while still open (hours, empty = once)') }}<input type="number" name="repeat_hours" min="1" max="8760" value="{{ rem.repeat_hours or '' if rem else '' }}"></label>
+    <label>{{ t('Priority') }}<select name="priority">{% for p in priorities %}<option value="{{ p }}" {{ 'selected' if (rem.priority if rem else 'default') == p }}>{{ p }}</option>{% endfor %}</select></label>
+  </div>
+  <div data-kind="custom"><label>{{ t('Priority') }}<select name="priority">{% for p in priorities %}<option value="{{ p }}" {{ 'selected' if (rem.priority if rem else 'default') == p }}>{{ p }}</option>{% endfor %}</select></label></div>
+  <label class="check"><input type="checkbox" name="enabled" value="1" {{ 'checked' if (rem.enabled if rem else true) }}> {{ t('Enabled') }}</label>
+  <div class="row"><button class="btn primary" type="submit">{{ t('Save') }}</button><a class="btn" href="/reminders">{{ t('Cancel') }}</a></div>
+</form>
+{% endblock %}

@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="{{ locale }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>{% block title %}Paperdeck{% endblock %} · Paperdeck Push</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="/static/app.js" defer></script>
+  {% block head %}{% endblock %}
+</head>
+<body>
+{% macro csrf_field() %}<input type="hidden" name="csrf_token" value="{{ csrf }}">{% endmacro %}
+{% if user %}
+<header class="topbar">
+  <a class="brand" href="/">Paperdeck <span>Push</span></a>
+  <button class="icon-btn nav-toggle" type="button" data-nav-toggle aria-label="{{ t('Menu') }}">☰</button>
+  <nav id="nav">
+    {% for href, label in [('/', 'Overview'), ('/instances', 'Instances'), ('/devices', 'Devices'), ('/rules', 'Rules'), ('/reminders', 'Reminders'), ('/events', 'History')] %}
+    <a href="{{ href }}" class="{{ 'active' if (request.url.path == href or (href != '/' and request.url.path.startswith(href))) }}">{{ t(label) }}</a>
+    {% endfor %}
+    {% if user.is_admin %}
+    {% for href, label in [('/push', 'Push settings'), ('/users', 'Users'), ('/errors', 'Error log')] %}
+    <a href="{{ href }}" class="{{ 'active' if request.url.path.startswith(href) }}">{{ t(label) }}</a>
+    {% endfor %}
+    {% endif %}
+    <a href="/tokens" class="{{ 'active' if request.url.path.startswith('/tokens') }}">{{ t('App pairing') }}</a>
+    <a href="/settings" class="{{ 'active' if request.url.path.startswith('/settings') }}">{{ t('Export / import') }}</a>
+  </nav>
+  <div class="tools">
+    <button class="icon-btn" type="button" data-theme-toggle title="{{ t('Dark mode') }}" aria-label="{{ t('Dark mode') }}">◐</button>
+    <form method="post" action="/me/locale" class="inline">{{ csrf_field() }}
+      <input type="hidden" name="locale" value="{{ 'en' if locale == 'de' else 'de' }}">
+      <button class="icon-btn" type="submit" title="Deutsch / English">{{ 'EN' if locale == 'de' else 'DE' }}</button>
+    </form>
+    <form method="post" action="/logout" class="inline">{{ csrf_field() }}
+      <button class="btn small" type="submit">{{ t('Sign out') }}</button>
+    </form>
+  </div>
+</header>
+{% endif %}
+<main>
+  {% if msg %}<div class="flash" role="status">{{ t(msg) }}</div>{% endif %}
+  {% block content %}{% endblock %}
+</main>
+<footer>Paperdeck Push Server {{ version }} · GPL-3.0-only</footer>
+</body>
+</html>

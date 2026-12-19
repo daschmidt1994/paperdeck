@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}{{ t('Push settings') }}{% endblock %}
+{% block content %}
+<h1>{{ t('Push settings') }}</h1>
+<section class="card">
+  <h2>{{ t('Default ntfy server') }}</h2>
+  <p class="muted">{{ t('Used by devices that deliver through ntfy and have no server of their own. Leave empty to use PAPERDECK_NTFY_URL.') }}
+    {% if env_ntfy_url %}<br>PAPERDECK_NTFY_URL: <code>{{ env_ntfy_url }}</code>{% endif %}</p>
+  <form method="post" action="/push" class="stack">{{ csrf_field() }}
+    <label>ntfy URL<input name="ntfy_url" type="url" value="{{ ntfy_url }}" placeholder="https://ntfy.example.com"></label>
+    <label>{{ t('Access token (optional)') }}<input name="ntfy_token" type="password" autocomplete="off" placeholder="{{ t('set') if has_token else '' }}"></label>
+    {% if has_token %}<label class="check"><input type="checkbox" name="clear_token" value="1"> {{ t('Remove the stored token') }}</label>{% endif %}
+    <button class="btn primary" type="submit">{{ t('Save') }}</button>
+  </form>
+</section>
+<section class="card">
+  <h2>{{ t('VAPID public key') }}</h2>
+  <p class="muted">{{ t('Generated once and stored encrypted. The app fetches it from GET /api/v1/vapid and passes it to the UnifiedPush connector.') }}</p>
+  <code class="break">{{ vapid }}</code>
+</section>
+{% endblock %}

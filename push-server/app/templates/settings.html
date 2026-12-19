@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}{{ t('Export / import') }}{% endblock %}
+{% block content %}
+<h1>{{ t('Export / import') }}</h1>
+<section class="card">
+  <h2>{{ t('Export settings') }}</h2>
+  <p class="muted">{{ t('Instances, rules, reminders and push defaults as JSON. Secrets (Paperless tokens, headers, ntfy token) are only included, encrypted, when you set a passphrase. Devices and API tokens are never exported.') }}</p>
+  <form method="post" action="/settings/export" class="stack">{{ csrf_field() }}
+    <label>{{ t('Passphrase (optional)') }}<input type="password" name="passphrase" autocomplete="new-password"></label>
+    <button class="btn" type="submit">{{ t('Download export') }}</button>
+  </form>
+</section>
+<section class="card">
+  <h2>{{ t('Import settings') }}</h2>
+  <p class="muted">{{ t('Existing instances with the same name are updated, others are created. Instances without an imported token stay disabled until you enter the token.') }}</p>
+  <form method="post" action="/settings/import" enctype="multipart/form-data" class="stack">{{ csrf_field() }}
+    <label>{{ t('File') }}<input type="file" name="file" accept="application/json,.json" required></label>
+    <label>{{ t('Passphrase (if the export contains secrets)') }}<input type="password" name="passphrase" autocomplete="off"></label>
+    <button class="btn primary" type="submit">{{ t('Import') }}</button>
+  </form>
+</section>
+{% endblock %}
