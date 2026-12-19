@@ -356,3 +356,12 @@ def test_backup_with_postgres_gives_a_hint(tmp_path: Path):
     s = Settings(data_dir=tmp_path, database_url="postgresql+psycopg://u:p@db/x")
     with pytest.raises(cli.CliError, match="pg_dump"):
         cli.backup(s, str(tmp_path / "x"))
+
+
+def test_exported_openapi_file_is_current(settings: Settings):
+    exported = Path(__file__).parents[2] / "docs/dev/push-server-openapi.json"
+    current = create_app(settings).openapi()
+    on_disk = json.loads(exported.read_text(encoding="utf-8"))
+    assert on_disk == json.loads(json.dumps(current)), (
+        "docs/dev/push-server-openapi.json is stale: run `uv run python ../scripts/export-openapi.py`"
+    )
