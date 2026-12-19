@@ -262,6 +262,8 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     settings = get_settings()
+    if settings.is_sqlite and args.command != "restore":
+        settings.data_dir.mkdir(parents=True, exist_ok=True)
     try:
         if args.command == "backup":
             backup(settings, args.file)
