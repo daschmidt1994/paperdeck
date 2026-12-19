@@ -1,0 +1,23 @@
+# Traefik v3 labels for the push server. Adjust entrypoint, certificate resolver and network names.
+# Use as an override of the push-server-only compose file:
+#   docker compose -f docker/compose.yml -f docker/examples/traefik.yml up -d
+# (For the bundled ntfy add the same kind of labels to the `ntfy` service, router rule Host(`ntfy.example.com`),
+#  service port 80.)
+services:
+  push:
+    ports: !reset []        # Traefik reaches the container over the shared network, nothing is published
+    networks: [default, traefik]
+    environment:
+      PAPERDECK_PUBLIC_URL: https://push.example.com
+      PAPERDECK_TRUSTED_PROXIES: 172.16.0.0/12   # the Docker network Traefik connects from
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=traefik
+      - traefik.http.routers.paperdeck.rule=Host(`push.example.com`)
+      - traefik.http.routers.paperdeck.entrypoints=websecure
+      - traefik.http.routers.paperdeck.tls.certresolver=letsencrypt
+      - traefik.http.services.paperdeck.loadbalancer.server.port=8080
+
+networks:
+  traefik:
+    external: true
