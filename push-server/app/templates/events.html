@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}{{ t('History') }}{% endblock %}
+{% block content %}
+<h1>{{ t('History') }}</h1>
+<section class="card">
+  {% if rows %}
+  <table>
+    <thead><tr><th>{{ t('Time') }}</th><th>{{ t('Event') }}</th><th>{{ t('Document') }}</th><th>{{ t('Device') }}</th><th>{{ t('Status') }}</th><th>{{ t('Read') }}</th></tr></thead>
+    {% for d, e, dev in rows %}
+    <tr>
+      <td>{{ e.created_at.strftime('%Y-%m-%d %H:%M:%S') }}</td><td>{{ e.type }}</td><td>{{ e.doc_id or '' }}</td><td>{{ dev.name }}</td>
+      <td><span class="badge {{ 'ok' if d.status == 'sent' else ('bad' if d.status == 'failed' else '') }}">{{ d.status }}</span>
+        {% if d.last_error %}<div class="muted small">{{ d.last_error }}</div>{% endif %}
+        {% if d.status == 'pending' and d.next_attempt_at %}<div class="muted small">{{ d.next_attempt_at.strftime('%H:%M') }} UTC</div>{% endif %}</td>
+      <td>{{ '✓' if d.read_at else '' }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  <p class="row">{% if pageno > 1 %}<a class="btn small" href="/events?page={{ pageno - 1 }}">←</a>{% endif %}{% if more %}<a class="btn small" href="/events?page={{ pageno + 1 }}">→</a>{% endif %}</p>
+  {% else %}<p class="muted">{{ t('No events yet.') }}</p>{% endif %}
+</section>
+{% endblock %}

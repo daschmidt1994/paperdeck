@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}{{ t('App pairing') }}{% endblock %}
+{% block content %}
+<h1>{{ t('App pairing') }}</h1>
+<section class="card">
+  <h2>{{ t('Pair the Android app') }}</h2>
+  <p class="muted">{{ t('Creates an API token and shows a QR code. Scan it in the Paperdeck app (Settings → Push server) or copy the link.') }}</p>
+  <form method="post" action="/tokens" class="row">{{ csrf_field() }}
+    <input name="name" required maxlength="100" value="Android app" aria-label="{{ t('Name') }}">
+    <button class="btn primary" type="submit">{{ t('Create token and QR code') }}</button>
+  </form>
+</section>
+<section class="card">
+  <h2>{{ t('API tokens') }}</h2>
+  {% if tokens %}
+  <table>
+    <thead><tr><th>{{ t('Name') }}</th><th>{{ t('Token') }}</th><th>{{ t('Created') }}</th><th>{{ t('Last used') }}</th><th></th></tr></thead>
+    {% for k in tokens %}
+    <tr><td>{{ k.name }}</td><td><code>{{ k.prefix }}…</code></td><td class="muted">{{ k.created_at.strftime('%Y-%m-%d') }}</td>
+      <td class="muted">{{ k.last_used_at.strftime('%Y-%m-%d %H:%M') if k.last_used_at else '–' }}</td>
+      <td><form method="post" action="/tokens/{{ k.id }}/revoke" data-confirm="{{ t('Revoke this token? Devices using it lose access.') }}">{{ csrf_field() }}<button class="btn small bad" type="submit">{{ t('Revoke') }}</button></form></td></tr>
+    {% endfor %}
+  </table>
+  {% else %}<p class="muted">{{ t('No tokens.') }}</p>{% endif %}
+</section>
+<section class="card">
+  <h2>{{ t('Change password') }}</h2>
+  <form method="post" action="/me/password" class="stack">{{ csrf_field() }}
+    <label>{{ t('Current password') }}<input type="password" name="current" autocomplete="current-password" required></label>
+    <label>{{ t('New password') }}<input type="password" name="new" autocomplete="new-password" minlength="8" required></label>
+    <button class="btn" type="submit">{{ t('Change password') }}</button>
+  </form>
+</section>
+{% endblock %}

@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}{{ t('Users') }}{% endblock %}
+{% block content %}
+<h1>{{ t('Users') }}</h1>
+<section class="card">
+  <table>
+    <thead><tr><th>{{ t('Username') }}</th><th>{{ t('Role') }}</th><th>{{ t('New password') }}</th><th></th></tr></thead>
+    {% for u in users %}
+    <tr>
+      <td>{{ u.username }}</td><td>{{ t('administrator') if u.is_admin else t('user') }}</td>
+      <td><form method="post" action="/users/{{ u.id }}/password" class="row">{{ csrf_field() }}<input type="password" name="password" minlength="8" required autocomplete="new-password" aria-label="{{ t('New password') }}"><button class="btn small" type="submit">{{ t('Set') }}</button></form></td>
+      <td>{% if u.id != user.id %}<form method="post" action="/users/{{ u.id }}/delete" data-confirm="{{ t('Delete this user and everything they own?') }}">{{ csrf_field() }}<button class="btn small bad" type="submit">{{ t('Delete') }}</button></form>{% endif %}</td>
+    </tr>
+    {% endfor %}
+  </table>
+</section>
+<section class="card">
+  <h2>{{ t('Add user') }}</h2>
+  <form method="post" action="/users" class="stack">{{ csrf_field() }}
+    <label>{{ t('Username') }}<input name="username" required maxlength="100" autocomplete="off"></label>
+    <label>{{ t('Password') }}<input type="password" name="password" minlength="8" required autocomplete="new-password"></label>
+    <label>{{ t('Language') }}<select name="locale"><option value="en">English</option><option value="de">Deutsch</option></select></label>
+    <label class="check"><input type="checkbox" name="is_admin" value="1"> {{ t('Administrator') }}</label>
+    <button class="btn primary" type="submit">{{ t('Add user') }}</button>
+  </form>
+</section>
+{% endblock %}

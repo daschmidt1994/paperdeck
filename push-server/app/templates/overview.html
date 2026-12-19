@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}{{ t('Overview') }}{% endblock %}
+{% block content %}
+<h1>{{ t('Overview') }}</h1>
+{% for n in notices %}<div class="flash warn">{{ t(n) }}</div>{% endfor %}
+<div class="grid">
+  <section class="card">
+    <h2>{{ t('System status') }}</h2>
+    <table>
+      <tr><th>{{ t('Version') }}</th><td>{{ version }}</td></tr>
+      {% for name, alive in loops.items() %}
+      <tr><th>{{ t('Background loop') }}: {{ name }}</th><td><span class="badge {{ 'ok' if alive else 'bad' }}">{{ t('running') if alive else t('stopped') }}</span></td></tr>
+      {% endfor %}
+    </table>
+  </section>
+  <section class="card">
+    <h2>{{ t('Instances') }}</h2>
+    {% if instances %}
+    <table>
+      {% for i in instances %}
+      <tr>
+        <td><a href="/instances/{{ i.id }}">{{ i.name }}</a></td>
+        <td>{% if not i.enabled %}<span class="badge">{{ t('disabled') }}</span>
+            {% elif i.reachable is none %}<span class="badge">{{ t('not checked yet') }}</span>
+            {% elif i.reachable %}<span class="badge ok">{{ t('reachable') }}</span>
+            {% else %}<span class="badge bad">{{ t('unreachable') }}</span>{% endif %}</td>
+        <td class="muted">{{ i.paperless_version or '' }}</td>
+      </tr>
+      {% endfor %}
+    </table>
+    {% else %}<p class="muted">{{ t('No instance yet.') }} <a href="/instances">{{ t('Add your Paperless-ngx server') }}</a></p>{% endif %}
+  </section>
+  <section class="card">
+    <h2>{{ t('Devices') }}</h2>
+    {% if devices %}
+    <table>
+      {% for d in devices %}
+      <tr><td>{{ d.name }}</td><td class="muted">{{ d.transport }}</td>
+        <td>{% if d.endpoint_gone %}<span class="badge bad">{{ t('endpoint gone') }}</span>{% elif not d.enabled %}<span class="badge">{{ t('disabled') }}</span>{% else %}<span class="badge ok">{{ t('active') }}</span>{% endif %}</td></tr>
+      {% endfor %}
+    </table>
+    {% else %}<p class="muted">{{ t('No device registered yet. Pair the app on the App pairing page.') }}</p>{% endif %}
+  </section>
+</div>
+<section class="card">
+  <h2>{{ t('Last events') }}</h2>
+  {% if recent %}
+  <table>
+    <thead><tr><th>{{ t('Time') }}</th><th>{{ t('Event') }}</th><th>{{ t('Document') }}</th><th>{{ t('Deliveries') }}</th></tr></thead>
+    {% for e, n in recent %}<tr><td>{{ e.created_at.strftime('%Y-%m-%d %H:%M') }}</td><td>{{ e.type }}</td><td>{{ e.doc_id or '' }}</td><td>{{ n }}</td></tr>{% endfor %}
+  </table>
+  {% else %}<p class="muted">{{ t('No events yet.') }}</p>{% endif %}
+</section>
+{% endblock %}

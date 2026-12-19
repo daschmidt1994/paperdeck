@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}{{ t('Reminders') }}{% endblock %}
+{% block content %}
+<h1>{{ t('Reminders') }}</h1>
+<section class="card">
+  {% if reminders %}
+  <table>
+    <thead><tr><th>{{ t('Name') }}</th><th>{{ t('Instance') }}</th><th>{{ t('Type') }}</th><th>{{ t('Last fired') }}</th><th></th></tr></thead>
+    {% for r in reminders %}
+    <tr>
+      <td><a href="/reminders/{{ r.id }}">{{ r.name }}</a> {% if not r.enabled %}<span class="badge">{{ t('disabled') }}</span>{% endif %}
+        {% if r.last_error %}<div class="muted small bad-text">{{ r.last_error }}</div>{% endif %}</td>
+      <td>{{ instance_names.get(r.instance_id, '') }}</td>
+      <td>{{ r.kind }}</td>
+      <td class="muted">{{ r.last_fired_at.strftime('%Y-%m-%d %H:%M') if r.last_fired_at else '–' }}</td>
+      <td><form method="post" action="/reminders/{{ r.id }}/delete" data-confirm="{{ t('Delete this reminder?') }}">{{ csrf_field() }}<button class="btn small bad" type="submit">{{ t('Delete') }}</button></form></td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% else %}<p class="muted">{{ t('No reminders yet.') }}</p>{% endif %}
+  <p><a class="btn primary" href="/reminders/new">{{ t('New reminder') }}</a></p>
+</section>
+{% endblock %}

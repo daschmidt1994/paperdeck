@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}{{ inst.name }}{% endblock %}
+{% block content %}
+<h1>{{ inst.name }}</h1>
+<section class="card">
+  <h2>{{ t('Status') }}</h2>
+  <table>
+    <tr><th>{{ t('Status') }}</th><td>{% if not inst.enabled %}<span class="badge">{{ t('disabled') }}</span>{% elif inst.reachable is none %}<span class="badge">{{ t('not checked yet') }}</span>{% elif inst.reachable %}<span class="badge ok">{{ t('reachable') }}</span>{% else %}<span class="badge bad">{{ t('unreachable') }}</span>{% endif %}</td></tr>
+    <tr><th>Paperless-ngx</th><td>{{ inst.paperless_version or '–' }} {% if inst.api_version %}(API {{ inst.api_version }}){% endif %}</td></tr>
+    <tr><th>{{ t('Last contact') }}</th><td>{{ inst.last_ok.strftime('%Y-%m-%d %H:%M') if inst.last_ok else '–' }}</td></tr>
+    {% if inst.last_error %}<tr><th>{{ t('Last error') }}</th><td>{{ inst.last_error }}</td></tr>{% endif %}
+    <tr><th>{{ t('Last webhook') }}</th><td>{{ last_webhook or '–' }}</td></tr>
+    <tr><th>Webhook URL</th><td class="break"><code>{{ url }}</code></td></tr>
+  </table>
+  <div class="row">
+    <form method="post" action="/instances/{{ inst.id }}/test">{{ csrf_field() }}<button class="btn" type="submit">{{ t('Test connection') }}</button></form>
+    <form method="post" action="/instances/{{ inst.id }}/workflow" data-confirm="{{ t('This creates or updates the workflow "Paperdeck Push" in Paperless-ngx and generates a new webhook secret. Continue?') }}">{{ csrf_field() }}<button class="btn" type="submit">{{ t('Create / update Paperless workflow') }}</button></form>
+    <form method="post" action="/instances/{{ inst.id }}/rotate-secret" data-confirm="{{ t('Generate a new webhook secret? The Paperless workflow must be updated afterwards.') }}">{{ csrf_field() }}<button class="btn" type="submit">{{ t('New webhook secret') }}</button></form>
+  </div>
+</section>
+<section class="card">
+  <h2>{{ t('Settings') }}</h2>
+  <form method="post" action="/instances/{{ inst.id }}" class="stack">{{ csrf_field() }}
+    <label>{{ t('Name') }}<input name="name" value="{{ inst.name }}" required></label>
+    <label>URL<input name="base_url" type="url" value="{{ inst.base_url }}" required></label>
+    <label>{{ t('Paperless API token') }}<input name="token" type="password" autocomplete="off" placeholder="{{ t('unchanged') }}"></label>
+    <label>{{ t('Extra HTTP headers (one "Name: value" per line, e.g. for a reverse proxy)') }}
+      <textarea name="headers" rows="3" autocomplete="off" placeholder="{{ t('unchanged') }}{% if header_names %} ({{ header_names|join(', ') }}){% endif %}"></textarea></label>
+    <label>{{ t('Custom CA certificate (PEM)') }}<textarea name="ca_pem" rows="4">{{ inst.ca_pem or '' }}</textarea></label>
+    <label class="check"><input type="checkbox" name="verify_tls" value="1" {{ 'checked' if inst.verify_tls }}> {{ t('Verify TLS certificate') }}</label>
+    <label>{{ t('Poll interval (seconds)') }}<input name="poll_interval" type="number" min="15" max="86400" value="{{ inst.poll_interval }}"></label>
+    <label class="check"><input type="checkbox" name="enabled" value="1" {{ 'checked' if inst.enabled }}> {{ t('Enabled') }}</label>
+    <button class="btn primary" type="submit">{{ t('Save') }}</button>
+  </form>
+</section>
+<section class="card danger">
+  <form method="post" action="/instances/{{ inst.id }}/delete" data-confirm="{{ t('Delete this instance including its rules, reminders and history?') }}">{{ csrf_field() }}
+    <button class="btn bad" type="submit">{{ t('Delete instance') }}</button></form>
+</section>
+{% endblock %}

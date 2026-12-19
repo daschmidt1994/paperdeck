@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}{{ t('Rules') }}{% endblock %}
+{% block content %}
+<h1>{{ t('Rules') }}</h1>
+<p class="muted">{{ t('A notification is sent when an event matches at least one enabled rule. Server events such as "unreachable" use rules as well.') }}</p>
+<section class="card">
+  {% if rules %}
+  <table>
+    <thead><tr><th>{{ t('Name') }}</th><th>{{ t('Instance') }}</th><th>{{ t('Events') }}</th><th>{{ t('Priority') }}</th><th></th></tr></thead>
+    {% for r in rules %}
+    <tr>
+      <td><a href="/rules/{{ r.id }}">{{ r.name }}</a> {% if not r.enabled %}<span class="badge">{{ t('disabled') }}</span>{% endif %}</td>
+      <td>{{ instance_names.get(r.instance_id, t('all')) if r.instance_id else t('all') }}</td>
+      <td class="small">{{ r.event_types|join(', ') }}</td>
+      <td>{{ r.priority }}</td>
+      <td><form method="post" action="/rules/{{ r.id }}/delete" data-confirm="{{ t('Delete this rule?') }}">{{ csrf_field() }}<button class="btn small bad" type="submit">{{ t('Delete') }}</button></form></td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% else %}<p class="muted">{{ t('No rules yet: nothing will be pushed.') }}</p>{% endif %}
+  <p><a class="btn primary" href="/rules/new">{{ t('New rule') }}</a></p>
+</section>
+{% endblock %}
