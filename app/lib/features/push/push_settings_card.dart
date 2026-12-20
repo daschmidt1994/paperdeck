@@ -1,27 +1,22 @@
 import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/router.dart';
 import '../../core/accounts/session.dart';
 import '../../core/api/api_exception.dart';
 import '../../core/api/server_account.dart';
 import '../../core/widgets/common.dart';
 import 'push_bootstrap.dart';
 import 'push_dialogs.dart';
-import 'push_history.dart';
 import 'push_notifications.dart';
 import 'push_pairing_uri.dart';
 import 'push_rules.dart';
 import 'push_server_client.dart';
 import 'push_server_store.dart';
 import 'unified_push.dart';
-
-final pushClientFactoryProvider =
-    Provider<PushServerClient Function(PushServerConnection)>(
-      (_) =>
-          (c) => c.client(),
-    );
 
 class PushSettingsCard extends ConsumerWidget {
   const PushSettingsCard({super.key});
@@ -446,7 +441,7 @@ class _AccountCardState extends ConsumerState<_AccountCard> {
             row(
               Icons.history,
               l.pushHistory,
-              () => page(PushHistory(api, d['id'], c.instanceId!, accountId)),
+              () async => context.push(Routes.notifications),
             ),
           ],
         ],

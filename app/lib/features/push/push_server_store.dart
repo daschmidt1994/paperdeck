@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../../core/accounts/account_store.dart';
 import 'push_server_client.dart';
 
@@ -62,3 +64,9 @@ class PushServerStore {
   );
   Future<void> clear(String accountId) => _kv.delete('push.$accountId');
 }
+
+/// Creates the client for a paired connection; tests override it with a fake HTTP adapter.
+final pushClientFactoryProvider = Provider<PushServerClient Function(PushServerConnection)>(
+  (_) =>
+      (c) => c.client(),
+);
