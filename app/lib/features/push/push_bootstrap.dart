@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/router.dart';
 import '../../core/accounts/account_store.dart';
 import '../../core/accounts/session.dart';
+import '../notifications/notifications_providers.dart';
 import 'push_notifications.dart';
 import 'push_payload.dart';
 import 'push_server_client.dart';
@@ -94,13 +95,15 @@ Future<void> _refresh(
   }
 }
 
-Future<void> _initUnified(SecureKeyValue kv) async {
+Future<void> _initUnified(SecureKeyValue kv, [VoidCallback? onForegroundMessage]) async {
   await UnifiedPush.initialize(
     onRefresh: (data, id) =>
         _refresh(kv, 'unifiedpush', data, id).ignoreErrors(),
     onMessage: (data, id) async {
       final c = await PushServerStore(kv).load(id);
-      if (c?.transport == 'unifiedpush') await showPush(data);
+      if (c?.transport != 'unifiedpush') return;
+      await showPush(data);
+      onForegroundMessage?.call();
     },
   );
 }
@@ -141,7 +144,15 @@ Future<void> initPush(Ref ref) async {
     if (route != null && ref.mounted) ref.read(routerProvider).go(route);
   }
 
-  void tap(Json data) => unawaited(open(data).ignoreErrors());
+  void tap(Json data) {
+    unawaited(open(data).ignoreErrors());
+    unawaited(_markTapped(ref, kv, data).ignoreErrors());
+  }
+
+  // A push received while the app runs refreshes the unread badge and an open notification centre.
+  void arrived() {
+    if (ref.mounted) ref.read(pushArrivalsProvider.notifier).bump();
+  }
 
   if (Platform.isIOS) {
     _apple.setMethodCallHandler((call) async {
@@ -162,13 +173,16 @@ Future<void> initPush(Ref ref) async {
     return;
   }
   await initNotifications(tap).ignoreErrors();
-  unawaited(_restoreUnified(kv).ignoreErrors());
+  unawaited(_restoreUnified(kv, arrived).ignoreErrors());
   if (!firebaseConfigured) return;
   await _initFirebase();
   FirebaseMessaging.onBackgroundMessage(firebaseBackgroundMessage);
   final messaging = FirebaseMessaging.instance;
   final foreground = FirebaseMessaging.onMessage.listen(
-    (m) => showPush(m.data).ignoreErrors(),
+    (m) async {
+      await showPush(m.data).ignoreErrors();
+      arrived();
+    },
   );
   final opened = FirebaseMessaging.onMessageOpenedApp.listen(
     (m) => tap(m.data),
@@ -190,8 +204,27 @@ Future<void> initPush(Ref ref) async {
   }
 }
 
-Future<void> _restoreUnified(SecureKeyValue kv) async {
-  await _initUnified(kv);
+/// Marks the event behind a tapped system notification read on the push server.
+Future<void> _markTapped(Ref ref, SecureKeyValue kv, Json data) async {
+  final payload = PushPayload(data);
+  final id = payload.id;
+  if (id == null) return;
+  for (final entry in (await _connections(kv)).entries) {
+    final c = entry.value;
+    if (c.instanceId != data['instance']) continue;
+    final api = ref.read(pushClientFactoryProvider)(c);
+    try {
+      await api.markRead(id, device: c.deviceId);
+    } finally {
+      api.close();
+    }
+    if (ref.mounted) ref.read(pushArrivalsProvider.notifier).bump();
+    return;
+  }
+}
+
+Future<void> _restoreUnified(SecureKeyValue kv, VoidCallback onMessage) async {
+  await _initUnified(kv, onMessage);
   if (await UnifiedPush.current() == null) return;
   for (final entry in (await _connections(kv)).entries) {
     final c = entry.value;
