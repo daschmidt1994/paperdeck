@@ -35,6 +35,12 @@ void main() {
     expect(await client.nextAsn(), greaterThanOrEqualTo(0));
     final tasks = await client.tasks(acknowledged: false);
     expect(tasks.every((t) => !t.acknowledged), isTrue);
+    if (client.apiVersion >= 10) {
+      const statuses = [TaskStatus.failure, TaskStatus.revoked];
+      final failed = await client.taskPage(statuses: statuses, pageSize: 10, acknowledged: false);
+      expect(failed.results.length, lessThanOrEqualTo(10));
+      expect(failed.results.every((t) => statuses.contains(t.status)), isTrue);
+    }
     if (tasks.isEmpty) return;
     final id = tasks.first.taskId;
     final matches = await client.tasks(taskId: id);

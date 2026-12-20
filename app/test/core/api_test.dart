@@ -111,6 +111,13 @@ void main() {
       expect(v10.status, TaskStatus.success);
       expect(v10.relatedDocumentIds, [9]);
       expect(v10.fileName, 'a.pdf');
+      final failed = PaperlessTask.fromJson({
+        'status': 'failure',
+        'task_type_display': 'Consume File',
+        'result_data': {'error_message': 'Unsupported file', 'traceback': 'internal'},
+      });
+      expect(failed.typeDisplay, 'Consume File');
+      expect(failed.result, 'Unsupported file');
       final v9 = PaperlessTask.fromJson({'id': 2, 'task_id': 'x', 'status': 'FAILURE', 'related_document': '3'});
       expect(v9.status, TaskStatus.failure);
       expect(v9.relatedDocumentIds, [3]);
@@ -225,7 +232,11 @@ void main() {
         storagePath: 9,
         archiveSerialNumber: 10,
         tags: [1, 2],
-        customFields: {4: 'x', 5: false, 6: [1, 2]},
+        customFields: {
+          4: 'x',
+          5: false,
+          6: [1, 2],
+        },
       );
       expect(id, 'uuid-1');
       final body = fake.requests.single.body!;
@@ -234,7 +245,7 @@ void main() {
       for (final field in {
         'custom_fields': '{"4":"x","5":false,"6":[1,2]}',
         'title': 'Scan',
-        'created': '2026-05-06',
+        'created': '2026-05-06T00:00:00',
         'correspondent': '7',
         'document_type': '8',
         'storage_path': '9',
@@ -248,19 +259,40 @@ void main() {
       final fake = FakeAdapter()
         ..on('GET', '/api/tasks/', (r) {
           final first = !r.query.containsKey('page');
-          return FakeResponse(200, json: {
-            'next': first ? '/api/tasks/?page=2' : null,
-            'results': [
-              {'id': first ? 1 : 2, 'task_id': 'uuid', 'status': 'success', 'related_document_ids': [42]},
-            ],
-          });
+          return FakeResponse(
+            200,
+            json: {
+              'next': first ? '/api/tasks/?page=2' : null,
+              'results': [
+                {
+                  'id': first ? 1 : 2,
+                  'task_id': 'uuid',
+                  'status': 'success',
+                  'related_document_ids': [42],
+                },
+              ],
+            },
+          );
         })
         ..on('POST', '/api/tasks/acknowledge/', (r) => FakeResponse(200, json: {'result': 2}));
       final client = PaperlessClient(baseUrl: 'https://p.example.com', token: 't', dio: fakeDio(fake));
       final tasks = await client.tasks(taskId: 'uuid', acknowledged: false);
-      expect(tasks.last.relatedDocumentIds, [42]);
-      expect(fake.requests.last.query, {'page': '2', 'task_id': 'uuid', 'acknowledged': 'false'});
-      await client.acknowledgeTasks(tasks.map((t) => t.id).toList());
+      expect(tasks.single.relatedDocumentIds, [42]);
+      expect(fake.requests.single.query, {'task_id': 'uuid', 'acknowledged': 'false'});
+      final page = await client.taskPage(
+        page: 2,
+        pageSize: 50,
+        acknowledged: false,
+        statuses: [TaskStatus.failure, TaskStatus.revoked],
+      );
+      expect(fake.requests.last.options.uri.queryParametersAll, {
+        'page': ['2'],
+        'page_size': ['50'],
+        'status': ['failure', 'revoked'],
+        'acknowledged': ['false'],
+      });
+      expect(page.hasMore, isFalse);
+      await client.acknowledgeTasks([...tasks, ...page.results].map((t) => t.id).toList());
       expect(fake.requests.last.body, '{"tasks":[1,2]}');
     });
   });
