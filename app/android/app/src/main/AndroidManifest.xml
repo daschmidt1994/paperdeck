@@ -9,7 +9,7 @@
     <!-- In-app updater: hand the downloaded APK to the system package installer. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
     <application
-        android:label="paperdeck"
+        android:label="Paperdeck"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity
