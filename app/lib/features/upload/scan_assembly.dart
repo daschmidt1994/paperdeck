@@ -19,7 +19,9 @@ class ScanPage {
 Uint8List _jpeg(ScanPage page) {
   final decoded = img.decodeImage(File(page.path).readAsBytesSync());
   if (decoded == null) throw const FormatException();
-  var image = img.bakeOrientation(decoded);
+  // bakeOrientation clones even upright images. Avoid a second full-resolution buffer.
+  final orientation = decoded.exif.imageIfd.orientation;
+  var image = orientation == null || orientation == 1 ? decoded : img.bakeOrientation(decoded);
   if (max(image.width, image.height) > 2500) {
     image = img.copyResize(
       image,
