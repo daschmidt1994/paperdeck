@@ -324,4 +324,36 @@ void main() {
       dir.deleteSync(recursive: true);
     }
   });
+
+  testWidgets('a switch never repeats the previous account search on the next server', (t) async {
+    await prefs.setStringList('docs.recent.b', ['Second account']);
+    await show(t, const SearchScreen());
+    await t.enterText(find.byType(EditableText), 'Private');
+    await t.pump(const Duration(milliseconds: 400));
+    await t.pumpAndSettle();
+    expect(requests().single.query['text'], 'Private');
+    await container.read(sessionProvider.notifier).switchTo('b');
+    await t.pumpAndSettle();
+    expect(find.text('Private'), findsNothing);
+    expect(find.text('Second account'), findsOneWidget);
+    expect(
+      adapter.requests.where((r) => r.options.uri.host == 'b.example' && r.query.containsValue('Private')),
+      isEmpty,
+    );
+  });
+
+  testWidgets('account switch clears the documents tab search and selection', (t) async {
+    await show(t, const DocumentsScreen());
+    await t.enterText(find.byType(EditableText), 'Private');
+    await t.pump(const Duration(milliseconds: 400));
+    await t.pumpAndSettle();
+    await t.longPress(find.text('Invoice'));
+    await t.pumpAndSettle();
+    await container.read(sessionProvider.notifier).switchTo('b');
+    await t.pumpAndSettle();
+    expect(find.text('Private'), findsNothing);
+    expect(find.byTooltip('Bulk actions'), findsNothing);
+    expect(requests().last.options.uri.host, 'b.example');
+    expect(requests().where((r) => r.options.uri.host == 'b.example' && r.query.containsValue('Private')), isEmpty);
+  });
 }

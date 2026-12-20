@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/accounts/session.dart';
+import '../../core/api/api_exception.dart';
 import '../../core/api/document_query.dart';
 import '../../core/api/models.dart';
 import '../../core/data/repository.dart';
@@ -10,7 +11,13 @@ import '../../core/storage/app_settings.dart';
 import '../../core/widgets/common.dart';
 import '../../core/widgets/document_card.dart';
 
-final documentsPageProvider = FutureProvider.autoDispose.family<Cached<Paginated<Document>>, DocumentQuery>((ref, q) {
+final documentsPageProvider = FutureProvider.autoDispose.family<Cached<Paginated<Document>>, (String, DocumentQuery)>((
+  ref,
+  key,
+) {
+  final (account, q) = key;
+  // Riverpod can refresh the previous search while the account switch rebuilds the shell.
+  if (account != ref.watch(activeAccountProvider).id) throw ApiException(ApiErrorKind.cancelled);
   final client = ref.watch(clientProvider);
   final token = CancelToken();
   ref.onDispose(token.cancel);
@@ -66,7 +73,7 @@ class DocumentResults extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final provider = documentsPageProvider(query);
+    final provider = documentsPageProvider((ref.watch(activeAccountProvider).id, query));
     final page = ref.watch(provider);
     Future<void> refresh() async {
       try {

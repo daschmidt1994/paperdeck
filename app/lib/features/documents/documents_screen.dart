@@ -361,7 +361,7 @@ class _DocumentsScreenState extends ConsumerState<DocumentsScreen> {
     ref.listen(activeAccountProvider.select((a) => a.id), (_, _) {
       timer?.cancel();
       input.clear();
-      selected.clear();
+      setState(selected.clear);
       ref.invalidate(documentQueryProvider);
     });
     return PopScope(

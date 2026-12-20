@@ -11,10 +11,10 @@ import '../../core/storage/app_settings.dart';
 import '../../core/widgets/common.dart';
 import '../documents/document_results.dart';
 
-final _suggestions = FutureProvider.autoDispose.family<List<String>, String>(
-  (ref, text) => ref.watch(clientProvider).autocomplete(text, limit: 8),
-  retry: (_, _) => null,
-);
+final _suggestions = FutureProvider.autoDispose.family<List<String>, (String, String)>((ref, key) async {
+  if (key.$1 != ref.watch(activeAccountProvider).id) return [];
+  return ref.watch(clientProvider).autocomplete(key.$2, limit: 8);
+}, retry: (_, _) => null);
 
 class SearchScreen extends ConsumerStatefulWidget {
   const SearchScreen({super.key, this.initialQuery});
@@ -26,7 +26,7 @@ class SearchScreen extends ConsumerStatefulWidget {
 class _SearchScreenState extends ConsumerState<SearchScreen> {
   late final input = TextEditingController(text: widget.initialQuery);
   late String term = input.text.trim();
-  late final historyKey = 'docs.recent.${ref.read(activeAccountProvider).id}';
+  String get historyKey => 'docs.recent.${ref.read(activeAccountProvider).id}';
   late final prefs = ref.read(sharedPreferencesProvider);
   late List<String> history = prefs.getStringList(historyKey) ?? [];
   bool simple = false;
@@ -76,8 +76,16 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
+    final account = ref.watch(activeAccountProvider).id;
+    ref.listen(activeAccountProvider.select((a) => a.id), (_, _) {
+      timer?.cancel();
+      input.clear();
+      term = '';
+      typing = false;
+      history = prefs.getStringList(historyKey) ?? [];
+    });
     final choices = typing && !simple && term.isNotEmpty
-        ? ref.watch(_suggestions(term)).value ?? <String>[]
+        ? ref.watch(_suggestions((account, term.split(RegExp(r'\s+')).last))).value ?? <String>[]
         : <String>[];
     return Scaffold(
       appBar: AppBar(
