@@ -38,6 +38,8 @@ Future<void> clearLocalData(CacheDb db, Directory root, String id) async {
   await db.clearAccount(id, keepUploads: true);
 }
 
+class MissingOfflineFile implements Exception {}
+
 String offlineKey(int id) => 'offline.$id';
 
 /// Export without contacting the server. Keep file contents off the UI isolate.
@@ -47,7 +49,7 @@ Future<int> writeOfflineZip(CacheDb db, String accountId, File target) async {
   for (final doc in await db.offlineDocs(accountId)) {
     final file = File(doc.path);
     if (!await file.exists() || await file.length() != doc.size) {
-      throw const FileSystemException('Missing or incomplete offline document');
+      throw MissingOfflineFile();
     }
     final metadata = (await db.get(accountId, offlineKey(doc.docId)))?.value;
     entries.add((

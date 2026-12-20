@@ -98,7 +98,7 @@ class CacheDb {
     final r = await _db.rawQuery(
       'SELECT COALESCE(SUM(LENGTH(CAST(json AS BLOB))), 0) AS s FROM kv_cache'
       '${accountId == null ? '' : ' WHERE account_id = ?'}',
-      [if (accountId != null) accountId],
+      [?accountId],
     );
     return (r.first['s'] as int?) ?? 0;
   }

@@ -16,9 +16,10 @@ enum _Method { password, token }
 /// First-run setup and "add another instance". Supports username/password (exchanged for the user's API token,
 /// the password itself is never stored) or a pasted API token, plus custom headers, own CA and mTLS.
 class LoginScreen extends ConsumerStatefulWidget {
-  const LoginScreen({super.key, this.addAccount = false});
+  const LoginScreen({super.key, this.addAccount = false, this.reconfigure});
 
   final bool addAccount;
+  final ServerAccount? reconfigure;
 
   @override
   ConsumerState<LoginScreen> createState() => _LoginScreenState();
@@ -61,6 +62,21 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       h.dispose();
     }
     super.dispose();
+  }
+
+  // Re-run setup with non-secret fields only. Credentials must be supplied again.
+  @override
+  void initState() {
+    super.initState();
+    final account = widget.reconfigure;
+    if (account == null) return;
+    _server.text = account.baseUrl;
+    _username.text = account.username;
+    _displayName.text = account.displayName ?? '';
+    _advanced = account.headerNames.isNotEmpty || account.hasCustomCa || account.hasClientCert;
+    for (final name in account.headerNames) {
+      _headers.add(_HeaderRow()..name.text = name);
+    }
   }
 
   Future<void> _pickCa() async {
@@ -123,6 +139,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               pinnedCertSha256: pinned,
               allowCleartext: allowHttp,
             ),
+            replaceAccountId: widget.reconfigure?.id,
           );
       if (!mounted) return;
       _password.clear();
