@@ -3,8 +3,9 @@ import 'dart:typed_data';
 
 import 'package:image/image.dart' as img;
 
-/// Look of a scanned page after post-processing.
-enum ScanMode { document, blackWhite, color, original }
+import '../../core/storage/scan_mode.dart';
+
+export '../../core/storage/scan_mode.dart';
 
 /// Longest edge of an exported page: A4 at 300 dpi.
 const scanMaxEdge = 3508;
@@ -351,12 +352,7 @@ BorderInsets detectBorder(img.Image image) {
   }
 
   final top = walk(0), left = walk(1), bottom = walk(2), right = walk(3);
-  return BorderInsets(
-    min(left * f, w ~/ 4),
-    min(top * f, h ~/ 4),
-    min(right * f, w ~/ 4),
-    min(bottom * f, h ~/ 4),
-  );
+  return BorderInsets(min(left * f, w ~/ 4), min(top * f, h ~/ 4), min(right * f, w ~/ 4), min(bottom * f, h ~/ 4));
 }
 
 img.Image _crop(img.Image image, BorderInsets b) {
@@ -473,7 +469,10 @@ Uint8List _colorEnhance(Uint8List input, int w, int h) {
     ratios[1].add(g / y);
     ratios[2].add(b / y);
   }
-  final balance = [for (final r in ratios) if (r.isEmpty) 1.0 else (r..sort())[r.length ~/ 2]];
+  final balance = [
+    for (final r in ratios)
+      if (r.isEmpty) 1.0 else (r..sort())[r.length ~/ 2],
+  ];
 
   final sampler = _GridSampler(bg, gw, gh, f, w);
   final hist = Int32List(256);

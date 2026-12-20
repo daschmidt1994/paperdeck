@@ -551,6 +551,35 @@
   "receiptsSettings": "Receipts",
   "receiptsSettingsHint": "Default tags, correspondent and document type for scanned receipts",
   "receiptsPdfFailed": "The PDF could not be created.",
+  "scanModeDocument": "Document",
+  "scanModeBlackWhite": "Black & white",
+  "scanModeColor": "Color",
+  "scanModeOriginal": "Original",
+  "scanMode": "Image mode",
+  "scanModePage": "Mode for this page",
+  "scanModeDefault": "Same as document",
+  "scanTrim": "Trim edges",
+  "scanPreviewFailed": "Preview unavailable",
+  "scanPageOf": "Page {page} of {total}",
+  "@scanPageOf": {
+    "placeholders": {
+      "page": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "scanEstimate": "≈ {size}",
+  "@scanEstimate": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "scanViewPage": "Open page",
   "settingsAuthReason": "Verify your identity to access Paperdeck.",
   "settingsUnlock": "Unlock",
   "settingsPasscode": "Use passcode",
@@ -714,6 +743,9 @@
   "settingsHelpHint": "Version, licenses and privacy",
   "settingsPrivacyText": "Paperdeck connects to your configured server and stores credentials in the device keystore. Previews, metadata and offline files are stored locally. ZIP exports are unencrypted. Anyone with access to an export can read it.",
   "settingsStorageBusy": "Wait until the storage operation finishes.",
+  "settingsScanMode": "Default image mode",
+  "settingsScanTrim": "Trim edges automatically",
+  "settingsScanTrimHint": "Removes leftover background around scanned pages",
   "updateAvailableTitle": "Update to {version} available",
   "updateAvailableHint": "A new version of Paperdeck is ready.",
   "updateView": "View",
