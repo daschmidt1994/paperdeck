@@ -9,7 +9,6 @@ import 'package:path/path.dart' as p;
 
 import '../../core/accounts/session.dart';
 import '../../core/api/api_exception.dart';
-import '../../core/api/document_query.dart';
 import '../../core/api/models.dart';
 import '../../core/api/paperless_client.dart';
 import '../../core/data/repository.dart';
@@ -81,7 +80,7 @@ class SyncService extends Notifier<SyncProgress> {
       if (!run.mounted) return;
       final settings = ref.read(appSettingsProvider);
       if (settings.offlineEnabled) {
-        phase = await _syncFiles(session.client!, id, db, token, repair || settings.offlineAutoDownload);
+        phase = await _syncFiles(session.client!, id, db, token, repair);
       }
     } catch (e) {
       phase = SyncPhase.failed;
@@ -113,24 +112,23 @@ class SyncService extends Notifier<SyncProgress> {
     }
   }
 
-  Future<SyncPhase> _syncFiles(PaperlessClient client, String id, CacheDb db, CancelToken token, bool all) async {
+  Future<SyncPhase> _syncFiles(PaperlessClient client, String id, CacheDb db, CancelToken token, bool repair) async {
     final root = await ref.read(offlineRootProvider)();
     final dir = offlineDirectory(root, id);
     final existing = {for (final item in await db.offlineDocs(id)) item.docId: item};
-    if (!all && existing.isEmpty) return SyncPhase.complete;
+    if (!repair && !ref.read(appSettingsProvider).offlineAutoDownload && existing.isEmpty) return SyncPhase.complete;
     await dir.create(recursive: true);
     final seen = <int>{};
     var page = 1;
+    int? expectedCount;
     var wifiRequired = false;
     Object? failure;
     while (!token.isCancelled) {
-      final result = await client.documents(
-        DocumentQuery.empty,
-        page: page++,
-        pageSize: 100,
-        truncateContent: false,
-        cancelToken: token,
-      );
+      final result = await client.offlineMetadata(page: page++, cancelToken: token);
+      expectedCount ??= result.count;
+      if (result.count != expectedCount || seen.length + result.results.length > expectedCount) {
+        throw ApiException(ApiErrorKind.server);
+      }
       for (final doc in result.results) {
         if (token.isCancelled) return SyncPhase.idle;
         if (doc.id <= 0 || !seen.add(doc.id)) throw ApiException(ApiErrorKind.server);
@@ -138,7 +136,7 @@ class SyncService extends Notifier<SyncProgress> {
         final modified = doc.modified?.toUtc().toIso8601String();
         final settings = ref.read(appSettingsProvider);
         if (!settings.offlineEnabled) return SyncPhase.idle;
-        if (old != null || all) {
+        if (old != null || repair || settings.offlineAutoDownload) {
           try {
             final intact =
                 old != null &&
@@ -186,7 +184,7 @@ class SyncService extends Notifier<SyncProgress> {
     String? modified,
     CancelToken token,
   ) async {
-    final partial = File(p.join(dir.path, '${doc.id}.part'));
+    final partial = File(p.join(dir.path, '.${doc.id}-${DateTime.now().microsecondsSinceEpoch}.part'));
     try {
       final name = await client.downloadDocument(doc.id, partial.path, cancelToken: token);
       if (token.isCancelled) return;

@@ -172,6 +172,29 @@ void main() {
       expect(req.query['page'], '1');
     });
 
+    test('offline metadata requests ordered fields and rejects ambiguous empty listings', () async {
+      final fake = FakeAdapter();
+      final client = PaperlessClient(baseUrl: '', token: '', dio: fakeDio(fake));
+      fake.on('GET', '/api/documents/', (_) => FakeResponse(200, json: {'count': 0, 'results': []}));
+      expect((await client.offlineMetadata(page: 1)).results, isEmpty);
+      final query = fake.requests.single.query;
+      expect(query['ordering'], 'id');
+      expect(query['fields'].split(','), containsAll(['id', 'modified', 'title']));
+      expect(query['fields'].split(','), isNot(contains('content')));
+      for (final body in [
+        {},
+        {'results': []},
+        {'count': 0},
+        {
+          'count': 0,
+          'results': [null],
+        },
+      ]) {
+        fake.on('GET', '/api/documents/', (_) => FakeResponse(200, json: body));
+        await expectLater(client.offlineMetadata(page: 1), throwsA(isA<ApiException>()));
+      }
+    });
+
     test('maps HTTP errors to ApiException kinds', () async {
       final fake = FakeAdapter()
         ..on('GET', '/api/statistics/', (r) => FakeResponse(401, json: {'detail': 'Invalid token.'}))
