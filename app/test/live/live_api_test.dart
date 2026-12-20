@@ -1,6 +1,7 @@
 // Read-only smoke test against a real Paperless-ngx server. Skipped unless both variables are set:
 //   PAPERLESS_TEST_URL=https://paperless.example.com PAPERLESS_TEST_TOKEN=... flutter test test/live
 // Never writes anything to the server.
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -29,6 +30,33 @@ void main() {
     }
     await client.customFields();
     await client.savedViews();
+  }, skip: skip);
+
+  test('inbox tags, newest-first inbox page and custom field options', () async {
+    final stats = await client.statistics();
+    final tags = await client.labels(LabelKind.tag);
+    expect(tags.where((t) => t.isInboxTag).map((t) => t.id), unorderedEquals(stats.inboxTags));
+    final page = await client.documents(const DocumentQuery(inInbox: true, sortField: SortField.added), pageSize: 5);
+    DateTime? previous;
+    for (final doc in page.results) {
+      expect(doc.tags.any(stats.inboxTags.contains), isTrue);
+      if (previous != null && doc.added != null) expect(doc.added!.isAfter(previous), isFalse);
+      previous = doc.added;
+    }
+    final fields = await client.customFields();
+    if (fields.isNotEmpty) {
+      final id = fields.first.id;
+      final query = DocumentQuery(customFieldQuery: jsonEncode([id, 'exists', true]));
+      final filtered = await client.documents(query, pageSize: 5);
+      for (final doc in filtered.results) {
+        expect(doc.customFields.any((field) => field.field == id), isTrue);
+      }
+    }
+    for (final field in fields) {
+      if (field.dataType == CustomFieldType.select) {
+        expect(field.selectOptions.map((o) => o.id).toSet().length, field.selectOptions.length);
+      }
+    }
   }, skip: skip);
 
   test('document list, detail, thumbnail, full text search', () async {

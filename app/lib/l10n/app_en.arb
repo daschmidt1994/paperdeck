@@ -218,6 +218,134 @@
   "docsInvalidTitle": "Enter a title with 1 to 128 characters.",
   "docsSaved": "Changes saved",
   "docsRemoveInbox": "Inbox tags will be removed on save.",
+  "inboxMarkAllDone": "Mark all as done",
+  "inboxMarkAllDoneConfirm": "{count, plural, =1{Remove the inbox tags from this document?} other{Remove the inbox tags from all {count} documents?}}",
+  "@inboxMarkAllDoneConfirm": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "inboxEmptyTitle": "All done",
+  "inboxEmptyMessage": "New documents with an inbox tag will appear here.",
+  "inboxNoTagTitle": "No inbox tag",
+  "inboxNoTagMessage": "Create or edit a tag under Labels and turn on Inbox tag. New documents will then appear here.",
+  "inboxDone": "Marked as done",
+  "inboxMarkDone": "Mark as done",
+  "inboxDeleteConfirm": "Move “{title}” to the trash?",
+  "@inboxDeleteConfirm": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "inboxQueued": "The server is processing the change. Refresh to check the result.",
+  "inboxFailed": "The server could not update the inbox tags.",
+  "inboxLoadMore": "Load more",
+  "labelsTabsTags": "Tags",
+  "labelsTabsCorrespondents": "Correspondents",
+  "labelsTabsDocumentTypes": "Document types",
+  "labelsTabsStoragePaths": "Storage paths",
+  "labelsTabsCustomFields": "Fields",
+  "labelsSearch": "Search",
+  "labelsInboxTag": "Inbox tag",
+  "labelsColor": "Color",
+  "labelsMatchingAlgorithm": "Matching algorithm",
+  "labelsMatchText": "Match text",
+  "labelsInsensitive": "Case-insensitive",
+  "labelsParent": "Parent tag",
+  "labelsPathTemplate": "Path template",
+  "labelsPathHelp": "Use a template to build folders and filenames from document details. For example",
+  "labelsTestPath": "Test",
+  "labelsDocumentCount": "{count, plural, =1{1 document} other{{count} documents}}",
+  "@labelsDocumentCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "labelsDeleteConfirm": "Delete “{name}”? This affects {count, plural, =1{1 document} other{{count} documents}}. The documents will be kept.",
+  "@labelsDeleteConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "labelsAlgorithmNone": "None",
+  "labelsAlgorithmAny": "Any word",
+  "labelsAlgorithmAll": "All words",
+  "labelsAlgorithmLiteral": "Exact match",
+  "labelsAlgorithmRegex": "Regular expression",
+  "labelsAlgorithmFuzzy": "Similar word",
+  "labelsAlgorithmAuto": "Automatic",
+  "labelsAlgorithmNoneHelp": "No automatic matching.",
+  "labelsAlgorithmAnyHelp": "Document matches if any word in the text is found.",
+  "labelsAlgorithmAllHelp": "Document matches if all words in the text are found.",
+  "labelsAlgorithmLiteralHelp": "Document matches if the exact text is found.",
+  "labelsAlgorithmRegexHelp": "Document matches if the text matches the regular expression.",
+  "labelsAlgorithmFuzzyHelp": "Document matches if the text is similar (fuzzy matching).",
+  "labelsAlgorithmAutoHelp": "Paperless learns from documents you have already classified.",
+  "labelsCustomFieldString": "Text",
+  "labelsCustomFieldUrl": "URL",
+  "labelsCustomFieldDate": "Date",
+  "labelsCustomFieldBoolean": "Yes or no",
+  "labelsCustomFieldInteger": "Integer",
+  "labelsCustomFieldFloat": "Number",
+  "labelsCustomFieldMonetary": "Amount",
+  "labelsCustomFieldDocumentLink": "Document link",
+  "labelsCustomFieldSelect": "Select",
+  "labelsCustomFieldLongText": "Long text",
+  "labelsCustomFieldOptions": "Options",
+  "labelsCustomFieldDefaultCurrency": "Default currency",
+  "labelsCustomFieldAddOption": "Add option",
+  "labelsCustomFieldDeleteConfirm": "Delete “{name}” and its values on {count, plural, =1{1 document} other{{count} documents}}?",
+  "@labelsCustomFieldDeleteConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "labelsColorHex": "Hex color",
+  "labelsValidationNameRequired": "Name is required.",
+  "labelsValidationPathRequired": "Path is required.",
+  "labelsValidationColorInvalid": "Enter six hex digits, e.g. #a6cee3.",
+  "labelsValidationMatchRequired": "Match text is required for this algorithm.",
+  "labelsValidationNameTooLong": "Use at most 128 characters.",
+  "labelsValidationMatchTooLong": "Use at most 256 characters.",
+  "labelsValidationPathInvalid": "The template did not produce a path.",
+  "labelsName": "Name",
+  "labelsSort": "Sort by",
+  "labelsCount": "Document count",
+  "labelsNoParent": "No parent",
+  "labelsInboxHelp": "Paperless adds this tag to every new document.",
+  "labelsTestDocument": "Document ID for preview",
+  "labelsInvalidDocument": "Enter a positive document ID.",
+  "labelsCustomFieldType": "Field type",
+  "labelsCustomFieldOption": "Option",
+  "labelsOptionRequired": "Enter a name for each option.",
+  "labelsCurrencyHelp": "Optional three-letter code, e.g. EUR",
+  "labelsInvalidCurrency": "Use three letters, e.g. EUR.",
+  "labelsNewTag": "Create tag",
+  "labelsNewCorrespondent": "Create correspondent",
+  "labelsNewDocumentType": "Create document type",
+  "labelsNewStoragePath": "Create storage path",
+  "labelsNewField": "Create field",
+  "labelsEditTag": "Edit tag",
+  "labelsEditCorrespondent": "Edit correspondent",
+  "labelsEditDocumentType": "Edit document type",
+  "labelsEditStoragePath": "Edit storage path",
+  "labelsEditField": "Edit field",
   "pushTitle": "Notifications",
   "pushDisconnected": "No push server connected",
   "pushUrl": "Push server URL",

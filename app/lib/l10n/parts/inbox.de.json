@@ -1,0 +1,14 @@
+{
+  "inboxMarkAllDone": "Alle als erledigt markieren",
+  "inboxMarkAllDoneConfirm": "{count, plural, =1{Posteingangs-Tags von diesem Dokument entfernen?} other{Posteingangs-Tags von allen {count} Dokumenten entfernen?}}",
+  "inboxEmptyTitle": "Alles erledigt",
+  "inboxEmptyMessage": "Neue Dokumente mit dem Posteingangs-Tag landen hier.",
+  "inboxNoTagTitle": "Kein Posteingangs-Tag",
+  "inboxNoTagMessage": "Erstelle oder bearbeite unter Labels einen Tag und aktiviere „Posteingangs-Tag“. Neue Dokumente erscheinen dann hier.",
+  "inboxDone": "Als erledigt markiert",
+  "inboxMarkDone": "Als erledigt markieren",
+  "inboxDeleteConfirm": "„{title}“ in den Papierkorb verschieben?",
+  "inboxQueued": "Der Server verarbeitet die Änderung. Aktualisiere den Posteingang, um das Ergebnis zu prüfen.",
+  "inboxFailed": "Der Server konnte die Posteingangs-Tags nicht ändern.",
+  "inboxLoadMore": "Mehr laden"
+}
