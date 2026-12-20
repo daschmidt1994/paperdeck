@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../api/document_query.dart';
+import 'scan_mode.dart';
 
 enum DocumentViewMode { detailed, compact, grid }
 
@@ -24,6 +25,8 @@ class AppSettings {
     this.removeInboxTagsOnSave = false,
     this.uploadOpenEditor = true,
     this.scanAsPdf = true,
+    this.scanMode = ScanMode.document,
+    this.scanTrimBorders = true,
     this.showDashboardInbox = true,
     this.showDashboardTypes = true,
     this.showDashboardViews = true,
@@ -53,6 +56,10 @@ class AppSettings {
   /// After an upload, open the metadata form before sending (otherwise upload immediately).
   final bool uploadOpenEditor;
   final bool scanAsPdf;
+
+  /// Default image mode of scanned pages and whether leftover background strips are trimmed automatically.
+  final ScanMode scanMode;
+  final bool scanTrimBorders;
   final bool showDashboardInbox;
   final bool showDashboardTypes;
   final bool showDashboardViews;
@@ -74,6 +81,8 @@ class AppSettings {
     bool? removeInboxTagsOnSave,
     bool? uploadOpenEditor,
     bool? scanAsPdf,
+    ScanMode? scanMode,
+    bool? scanTrimBorders,
     bool? showDashboardInbox,
     bool? showDashboardTypes,
     bool? showDashboardViews,
@@ -94,6 +103,8 @@ class AppSettings {
     removeInboxTagsOnSave: removeInboxTagsOnSave ?? this.removeInboxTagsOnSave,
     uploadOpenEditor: uploadOpenEditor ?? this.uploadOpenEditor,
     scanAsPdf: scanAsPdf ?? this.scanAsPdf,
+    scanMode: scanMode ?? this.scanMode,
+    scanTrimBorders: scanTrimBorders ?? this.scanTrimBorders,
     showDashboardInbox: showDashboardInbox ?? this.showDashboardInbox,
     showDashboardTypes: showDashboardTypes ?? this.showDashboardTypes,
     showDashboardViews: showDashboardViews ?? this.showDashboardViews,
@@ -123,6 +134,8 @@ class AppSettings {
       removeInboxTagsOnSave: p.getBool('removeInboxTagsOnSave') ?? d.removeInboxTagsOnSave,
       uploadOpenEditor: p.getBool('uploadOpenEditor') ?? d.uploadOpenEditor,
       scanAsPdf: p.getBool('scanAsPdf') ?? d.scanAsPdf,
+      scanMode: pick(ScanMode.values, 'scanMode', d.scanMode),
+      scanTrimBorders: p.getBool('scanTrimBorders') ?? d.scanTrimBorders,
       showDashboardInbox: p.getBool('showDashboardInbox') ?? d.showDashboardInbox,
       showDashboardTypes: p.getBool('showDashboardTypes') ?? d.showDashboardTypes,
       showDashboardViews: p.getBool('showDashboardViews') ?? d.showDashboardViews,
@@ -150,6 +163,8 @@ class AppSettings {
     await p.setBool('removeInboxTagsOnSave', removeInboxTagsOnSave);
     await p.setBool('uploadOpenEditor', uploadOpenEditor);
     await p.setBool('scanAsPdf', scanAsPdf);
+    await p.setString('scanMode', scanMode.name);
+    await p.setBool('scanTrimBorders', scanTrimBorders);
     await p.setBool('showDashboardInbox', showDashboardInbox);
     await p.setBool('showDashboardTypes', showDashboardTypes);
     await p.setBool('showDashboardViews', showDashboardViews);

@@ -6,6 +6,7 @@ import 'package:paperdeck/core/accounts/session.dart';
 import 'package:paperdeck/core/api/document_query.dart';
 import 'package:paperdeck/core/api/server_account.dart';
 import 'package:paperdeck/core/storage/app_settings.dart';
+import 'package:paperdeck/core/storage/scan_mode.dart';
 import 'package:paperdeck/core/theme/app_theme.dart';
 import 'package:paperdeck/core/widgets/common.dart';
 import 'package:paperdeck/features/push/push_settings_card.dart';
@@ -68,6 +69,8 @@ void main() {
       removeInboxTagsOnSave: true,
       uploadOpenEditor: false,
       scanAsPdf: false,
+      scanMode: ScanMode.blackWhite,
+      scanTrimBorders: false,
       showDashboardInbox: false,
       showDashboardTypes: false,
       showDashboardViews: false,
@@ -81,12 +84,14 @@ void main() {
     expect(s.viewMode, DocumentViewMode.grid);
     expect(s.sortField, SortField.title);
     expect(s.syncIntervalMinutes, 0);
+    expect(s.scanMode, ScanMode.blackWhite);
     expect([
       s.sortReverse,
       s.autoSyncOnStart,
       s.offlineWifiOnly,
       s.uploadOpenEditor,
       s.scanAsPdf,
+      s.scanTrimBorders,
       s.showDashboardInbox,
       s.showDashboardTypes,
       s.showDashboardViews,
@@ -140,6 +145,9 @@ void main() {
     expect(find.text('Scan as PDF'), findsNothing);
     await tap(tester, 'Scanner & upload');
     await tap(tester, 'Scan as PDF');
+    await tap(tester, 'Default image mode');
+    await tap(tester, 'Color');
+    await tap(tester, 'Trim edges automatically');
     await tap(tester, 'Appearance');
     await tap(tester, 'Theme');
     await tap(tester, 'Dark');
@@ -153,6 +161,8 @@ void main() {
     await prefs.reload();
     final s = AppSettings.load(prefs);
     expect(s.scanAsPdf, false);
+    expect(s.scanMode, ScanMode.color);
+    expect(s.scanTrimBorders, false);
     expect(s.themeMode, ThemeMode.dark);
     expect(s.showDashboardViews, false);
     expect(s.offlineEnabled, true);

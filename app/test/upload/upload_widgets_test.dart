@@ -20,6 +20,7 @@ import 'package:paperdeck/core/storage/app_settings.dart';
 import 'package:paperdeck/core/storage/cache_db.dart';
 import 'package:paperdeck/core/theme/app_theme.dart';
 import 'package:paperdeck/features/upload/add_document_sheet.dart';
+import 'package:paperdeck/features/upload/scan_page_widgets.dart';
 import 'package:paperdeck/features/upload/tasks_screen.dart';
 import 'package:paperdeck/features/upload/upload_banner.dart';
 import 'package:paperdeck/features/upload/upload_controller.dart';
@@ -53,7 +54,7 @@ class _Scanner implements CunningDocumentScannerPlatform {
     required AndroidScannerMode androidScannerMode,
     IosScannerOptions? iosScannerOptions,
   }) async {
-    expect(scannerSource, ScannerSource.camera);
+    expect(scannerSource, ScannerSource.cameraAndGallery);
     expect(output, ScanOutput.images);
     expect(androidScannerMode, AndroidScannerMode.full);
     final file = File('${dir.path}/${++scans}.png');
@@ -189,6 +190,18 @@ Widget _addButton() => Builder(
   ),
 );
 
+/// Previews are computed in isolates, which need real time: pump until every shimmer is gone.
+Future<void> settle(WidgetTester tester) async {
+  var quiet = 0;
+  for (var i = 0; i < 200; i++) {
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+    await tester.pump(const Duration(milliseconds: 400));
+    quiet = find.byType(ScanShimmer).evaluate().isEmpty ? quiet + 1 : 0;
+    if (quiet == 3) return;
+  }
+  fail('previews were not computed');
+}
+
 void main() {
   testWidgets('review adds, rotates, reorders and removes scanned pages before cleaning up', (tester) async {
     final original = CunningDocumentScannerPlatform.instance;
@@ -200,7 +213,7 @@ void main() {
     final scanner = _Scanner(dir);
     CunningDocumentScannerPlatform.instance = scanner;
     await tester.pumpWidget(_app(_addButton()));
-    await tester.pumpAndSettle();
+    await settle(tester);
     for (final finder in [
       find.byIcon(Icons.add),
       find.text('Scanner'),
@@ -208,9 +221,29 @@ void main() {
       find.text('Add pages'),
     ]) {
       await tester.tap(finder);
-      await tester.pumpAndSettle();
+      await settle(tester);
     }
     expect(scanner.scans, 2);
+    // Enhanced previews are shown and the exported size is estimated once all of them are known.
+    expect(find.byType(ScanShimmer), findsNothing);
+    expect(find.textContaining('≈'), findsOneWidget);
+    expect(find.text('Document'), findsNWidgets(3)); // segment + one chip per page
+    await tester.tap(find.text('Black & white'));
+    await settle(tester);
+    expect(find.text('Black & white'), findsNWidgets(3)); // segment + one chip per page
+    // A page can override the document mode.
+    await tester.tap(find.widgetWithText(ActionChip, 'Black & white').first);
+    await settle(tester);
+    await tester.tap(find.widgetWithText(ListTile, 'Color'));
+    await settle(tester);
+    expect(find.widgetWithText(ActionChip, 'Color'), findsOneWidget);
+    expect(find.widgetWithText(ActionChip, 'Black & white'), findsOneWidget);
+    // Opening a page shows the full-screen viewer, which can be left again.
+    await tester.tap(find.byTooltip('Open page').first);
+    await settle(tester);
+    expect(find.text('Page 1 of 2'), findsOneWidget);
+    await tester.pageBack();
+    await settle(tester);
     expect(tester.widgetList<RotatedBox>(find.byType(RotatedBox)).map((box) => box.quarterTurns), [1, 0]);
     final handle = find.byIcon(Icons.drag_handle).first;
     final drag = await tester.startGesture(tester.getCenter(handle));
@@ -218,16 +251,16 @@ void main() {
     await drag.moveBy(const Offset(0, 24));
     await tester.pump();
     await drag.moveBy(const Offset(0, 94));
-    await tester.pumpAndSettle();
+    await settle(tester);
     await drag.up();
-    await tester.pumpAndSettle();
+    await settle(tester);
     expect(tester.widgetList<RotatedBox>(find.byType(RotatedBox)).map((box) => box.quarterTurns), [0, 1]);
     await tester.tap(find.byIcon(Icons.delete_outline).first);
-    await tester.pumpAndSettle();
+    await settle(tester);
     expect(find.text('Page 2'), findsNothing);
     expect(scanner.cleaned, isFalse);
     await tester.pageBack();
-    await tester.pumpAndSettle();
+    await settle(tester);
     expect(scanner.cleaned, isTrue);
   });
 

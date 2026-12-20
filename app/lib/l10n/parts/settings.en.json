@@ -161,5 +161,8 @@
   "settingsIosProtection": "Hide the app when inactive. iOS cannot block screenshots.",
   "settingsHelpHint": "Version, licenses and privacy",
   "settingsPrivacyText": "Paperdeck connects to your configured server and stores credentials in the device keystore. Previews, metadata and offline files are stored locally. ZIP exports are unencrypted. Anyone with access to an export can read it.",
-  "settingsStorageBusy": "Wait until the storage operation finishes."
+  "settingsStorageBusy": "Wait until the storage operation finishes.",
+  "settingsScanMode": "Default image mode",
+  "settingsScanTrim": "Trim edges automatically",
+  "settingsScanTrimHint": "Removes leftover background around scanned pages"
 }
