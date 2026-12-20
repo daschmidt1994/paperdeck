@@ -89,6 +89,13 @@ dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
 }
 
+// The UnifiedPush connector depends on com.google.crypto.tink:tink (full Java artifact) while
+// flutter_secure_storage pulls com.google.crypto.tink:tink-android. Both ship the same classes, so the build fails
+// with duplicate classes. Keep the newer full artifact (it runs on Android) and drop tink-android.
+configurations.configureEach {
+    exclude(group = "com.google.crypto.tink", module = "tink-android")
+}
+
 kotlin {
     compilerOptions {
         jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
