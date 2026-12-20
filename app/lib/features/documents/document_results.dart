@@ -189,20 +189,25 @@ class _PagesState extends ConsumerState<_Pages> {
                 : SliverList.builder(itemCount: docs.length, itemBuilder: card),
           ),
         if (more)
-          SliverList.builder(
-            itemCount: 1,
-            itemBuilder: (context, index) {
+          SliverLayoutBuilder(
+            builder: (context, constraints) {
+              // Slivers may be laid out far beyond the viewport to estimate the scroll extent.
+              if (constraints.remainingCacheExtent <= 0) return const SliverToBoxAdapter();
               if (error != null) {
-                return TextButton.icon(
-                  icon: const Icon(Icons.refresh),
-                  label: Text('${errorMessage(context, error!)} · ${l.actionRetry}'),
-                  onPressed: () => setState(() => error = null),
+                return SliverToBoxAdapter(
+                  child: TextButton.icon(
+                    icon: const Icon(Icons.refresh),
+                    label: Text('${errorMessage(context, error!)} · ${l.actionRetry}'),
+                    onPressed: () => setState(() => error = null),
+                  ),
                 );
               }
               WidgetsBinding.instance.addPostFrameCallback((_) => next());
-              return const Padding(
-                padding: EdgeInsets.all(16),
-                child: Center(child: CircularProgressIndicator()),
+              return const SliverToBoxAdapter(
+                child: Padding(
+                  padding: EdgeInsets.all(16),
+                  child: Center(child: CircularProgressIndicator()),
+                ),
               );
             },
           ),

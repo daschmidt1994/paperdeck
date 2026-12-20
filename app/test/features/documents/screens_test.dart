@@ -94,7 +94,6 @@ void main() {
         sessionProvider.overrideWith(() => _Session(adapter)),
       ],
     );
-    await container.read(sessionProvider.future);
   });
   tearDown(() async {
     container.dispose();
@@ -102,6 +101,7 @@ void main() {
   });
 
   Future<void> show(WidgetTester tester, Widget child) async {
+    await container.read(sessionProvider.future);
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
@@ -199,7 +199,9 @@ void main() {
     await t.tap(find.byTooltip('Bulk actions'));
     await t.pumpAndSettle();
     await t.tap(find.text('Add tag'));
-    await t.pumpAndSettle();
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 400));
+    await t.pump(const Duration(milliseconds: 400));
     await t.tap(find.text('Finance'));
     await t.pumpAndSettle();
     expect(jsonDecode(adapter.requests.singleWhere((r) => r.method == 'POST').body!), {
