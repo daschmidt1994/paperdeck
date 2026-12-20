@@ -1,42 +1,33 @@
-name: CodeQL Analysis
-
+name: CodeQL
 on:
   push:
     branches: [main]
-    paths: ['**.py', 'push-server/**']
   pull_request:
-    branches: [main]
-    paths: ['**.py', 'push-server/**']
   schedule:
-    - cron: '30 5 * * 1'  # Monday 05:30 UTC
+    - cron: '30 5 * * 1'
+  workflow_dispatch:
 
 permissions:
   actions: read
   contents: read
+  packages: read
   security-events: write
 
 jobs:
   analyze:
-    name: Analyze Python + Actions
+    if: github.event.repository.private == false || vars.CODE_SECURITY_ENABLED == 'true'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        language: [python]
+        language: [actions, python]
     steps:
-      - name: Checkout
-        uses: actions/checkout@v7.0.1
-
-      - name: Initialize CodeQL
-        uses: github/codeql-action/init@codeql-bundle-v2.27.7
+      - uses: actions/checkout@v7.0.1
+      - uses: github/codeql-action/init@v4.39.7
         with:
           languages: ${{ matrix.language }}
+          build-mode: none
           queries: security-and-quality
-
-      - name: Autobuild (Python)
-        uses: github/codeql-action/autobuild@codeql-bundle-v2.27.7
-
-      - name: Perform CodeQL Analysis
-        uses: github/codeql-action/analyze@codeql-bundle-v2.27.7
+      - uses: github/codeql-action/analyze@v4.39.7
         with:
-          category: "/language:${{ matrix.language }}"
+          category: /language:${{ matrix.language }}
