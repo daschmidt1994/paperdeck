@@ -40,7 +40,6 @@ class Settings(BaseSettings):
     apns_key_id: str | None = None
     apns_team_id: str | None = None
     apns_topic: str = "at.daschmidt.paperdeck"
-    apns_environment: str = "production"  # production | sandbox
 
     # --- FCM ------------------------------------------------------------------------
     fcm_service_account_file: str | None = None

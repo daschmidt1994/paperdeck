@@ -97,9 +97,7 @@ class Device(Base):
     ntfy_token_enc: Mapped[str | None] = mapped_column(Text, nullable=True)
     apns_token_enc: Mapped[str | None] = mapped_column(Text, nullable=True)
     apns_environment: Mapped[str | None] = mapped_column(String(20), nullable=True)
-    apns_key_enc: Mapped[str | None] = mapped_column(Text, nullable=True)
-    fcm_service_account_enc: Mapped[str | None] = mapped_column(Text, nullable=True)
-    fcm_project_id: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    fcm_token_enc: Mapped[str | None] = mapped_column(Text, nullable=True)
     instance_ids: Mapped[list[str]] = mapped_column(JSON, default=list)  # empty = all of the user's instances
     privacy: Mapped[str] = mapped_column(String(20), default="minimal")  # hidden | minimal | full
     quiet_start: Mapped[str | None] = mapped_column(String(5), nullable=True)

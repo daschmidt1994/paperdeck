@@ -185,7 +185,17 @@ def rotate_webhook_secret(inst: Instance) -> str:
 # ---------------------------------------------------------------- devices
 
 
-def _validate_device(db: Session, user: User, device: Device) -> None:
+def _validate_device(ctx: AppContext, db: Session, user: User, device: Device) -> None:
+    if device.transport not in ctx.transports:
+        raise bad_request("transport not configured", 422)
+    credentials = {
+        "unifiedpush": (device.endpoint, device.p256dh_enc, device.auth_enc),
+        "ntfy": (device.ntfy_topic, device.ntfy_server, device.ntfy_token_enc),
+        "apns": (device.apns_token_enc, device.apns_environment),
+        "fcm": (device.fcm_token_enc,),
+    }
+    if any(any(values) for name, values in credentials.items() if name != device.transport):
+        raise bad_request("fields do not match transport", 422)
     if device.transport == "unifiedpush":
         if not device.endpoint or not device.p256dh_enc or not device.auth_enc:
             raise bad_request("unifiedpush devices need endpoint, p256dh and auth", 422)
@@ -193,11 +203,12 @@ def _validate_device(db: Session, user: User, device: Device) -> None:
         if parsed.scheme not in ("http", "https") or not parsed.hostname:
             raise bad_request("endpoint must be an http(s) URL", 422)
     elif device.transport == "apns":
+        device.apns_environment = device.apns_environment or "production"
         if not device.apns_token_enc:
             raise bad_request("APNs devices need a device token (apns_token)", 422)
     elif device.transport == "fcm":
-        if not device.endpoint:
-            raise bad_request("FCM devices need a registration token (endpoint)", 422)
+        if not device.fcm_token_enc:
+            raise bad_request("FCM devices need a registration token (fcm_token)", 422)
     else:
         if not device.ntfy_topic or not _TOPIC.match(device.ntfy_topic):
             raise bad_request("ntfy_topic must be 1-64 characters of [-_A-Za-z0-9]", 422)
@@ -238,10 +249,8 @@ def create_device(db: Session, ctx: AppContext, user: User, data: schemas.Device
         ntfy_topic=data.ntfy_topic,
         ntfy_token_enc=ctx.crypto.encrypt(data.ntfy_token) if data.ntfy_token else None,
         apns_token_enc=ctx.crypto.encrypt(data.apns_token) if data.apns_token else None,
-        apns_environment=data.apns_environment or "production",
-        fcm_service_account_enc=(
-            ctx.crypto.encrypt(data.fcm_service_account) if data.fcm_service_account else None
-        ),
+        apns_environment=data.apns_environment,
+        fcm_token_enc=ctx.crypto.encrypt(data.fcm_token) if data.fcm_token else None,
         instance_ids=data.instance_ids,
         privacy=data.privacy,
         quiet_start=data.quiet_start,
@@ -249,7 +258,7 @@ def create_device(db: Session, ctx: AppContext, user: User, data: schemas.Device
         quiet_tz=data.quiet_tz,
         enabled=data.enabled,
     )
-    _validate_device(db, user, device)
+    _validate_device(ctx, db, user, device)
     db.add(device)
     db.flush()
     return device
@@ -282,11 +291,12 @@ def update_device(
     if data.apns_token is not None:
         device.apns_token_enc = ctx.crypto.encrypt(data.apns_token) if data.apns_token else None
         device.endpoint_gone = False
-    if "fcm_service_account" in fields:
-        device.fcm_service_account_enc = (
-            ctx.crypto.encrypt(data.fcm_service_account) if data.fcm_service_account else None
-        )
-    _validate_device(db, user, device)
+    if data.fcm_token is not None:
+        device.fcm_token_enc = ctx.crypto.encrypt(data.fcm_token)
+        device.endpoint_gone = False
+    if data.apns_token or data.fcm_token:
+        device.failure_count = 0
+    _validate_device(ctx, db, user, device)
 
 
 def device_out(device: Device) -> schemas.DeviceOut:
@@ -301,7 +311,8 @@ def device_out(device: Device) -> schemas.DeviceOut:
         ntfy_topic=device.ntfy_topic,
         has_ntfy_token=bool(device.ntfy_token_enc),
         has_apns=bool(device.apns_token_enc),
-        has_fcm=bool(device.fcm_service_account_enc),
+        has_fcm=bool(device.fcm_token_enc),
+        apns_environment=device.apns_environment,
         instance_ids=device.instance_ids,
         privacy=device.privacy,
         quiet_start=device.quiet_start,

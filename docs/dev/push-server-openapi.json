@@ -2,6 +2,7 @@
   "components": {
     "schemas": {
       "DeviceIn": {
+        "additionalProperties": false,
         "properties": {
           "apns_environment": {
             "anyOf": [
@@ -16,44 +17,19 @@
                 "type": "null"
               }
             ],
-            "default": "production",
             "title": "Apns Environment"
-          },
-          "apns_key": {
-            "anyOf": [
-              {
-                "maxLength": 10000,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "APNs .p8 key content (PEM)",
-            "title": "Apns Key"
-          },
-          "apns_key_file": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Apns Key File"
           },
           "apns_token": {
             "anyOf": [
               {
                 "maxLength": 500,
+                "pattern": "^(?:[0-9a-fA-F]{2})+$",
                 "type": "string"
               },
               {
                 "type": "null"
               }
             ],
-            "description": "APNs device token (hex)",
             "title": "Apns Token"
           },
           "auth": {
@@ -86,18 +62,18 @@
             ],
             "title": "Endpoint"
           },
-          "fcm_service_account": {
+          "fcm_token": {
             "anyOf": [
               {
-                "maxLength": 50000,
+                "maxLength": 4096,
+                "pattern": "^\\S+$",
                 "type": "string"
               },
               {
                 "type": "null"
               }
             ],
-            "description": "FCM service account JSON",
-            "title": "Fcm Service Account"
+            "title": "Fcm Token"
           },
           "instance_ids": {
             "description": "Empty = all of your instances",
@@ -224,6 +200,21 @@
       },
       "DeviceOut": {
         "properties": {
+          "apns_environment": {
+            "anyOf": [
+              {
+                "enum": [
+                  "production",
+                  "sandbox"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Apns Environment"
+          },
           "created_at": {
             "format": "date-time",
             "title": "Created At",
@@ -362,6 +353,7 @@
           "ntfy_server",
           "ntfy_topic",
           "has_ntfy_token",
+          "apns_environment",
           "has_apns",
           "has_fcm",
           "instance_ids",
@@ -378,6 +370,7 @@
         "type": "object"
       },
       "DevicePatch": {
+        "additionalProperties": false,
         "properties": {
           "apns_environment": {
             "anyOf": [
@@ -394,33 +387,11 @@
             ],
             "title": "Apns Environment"
           },
-          "apns_key": {
-            "anyOf": [
-              {
-                "maxLength": 10000,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Apns Key"
-          },
-          "apns_key_file": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Apns Key File"
-          },
           "apns_token": {
             "anyOf": [
               {
                 "maxLength": 500,
+                "pattern": "^(?:[0-9a-fA-F]{2})+$",
                 "type": "string"
               },
               {
@@ -464,17 +435,18 @@
             ],
             "title": "Endpoint"
           },
-          "fcm_service_account": {
+          "fcm_token": {
             "anyOf": [
               {
-                "maxLength": 50000,
+                "maxLength": 4096,
+                "pattern": "^\\S+$",
                 "type": "string"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Fcm Service Account"
+            "title": "Fcm Token"
           },
           "instance_ids": {
             "anyOf": [

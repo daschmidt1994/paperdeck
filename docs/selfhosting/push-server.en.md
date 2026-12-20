@@ -10,13 +10,36 @@ What it does:
 - watches one or more of your Paperless-ngx servers (polling, plus an optional Paperless workflow webhook),
 - evaluates your rules and reminders,
 - sends **privacy-preserving** push messages (ids and event type only, no titles or content unless you opt in per
-  device) to your phone through **UnifiedPush** (end-to-end encrypted WebPush) or a plain **ntfy** topic.
+  device) to your phone through APNs, FCM, **UnifiedPush** (end-to-end encrypted WebPush) or a plain **ntfy** topic.
 
 It stores no copy of your documents, has no telemetry and makes no outbound requests except to your Paperless
-servers, your push endpoints/ntfy server and – optionally – the GitHub releases API for the "new app version"
+servers, configured Apple/Google services, your push endpoints/ntfy server and – optionally – the GitHub releases API for the "new app version"
 notification (`PAPERDECK_UPDATE_CHECK=false` turns that off).
 
 ## 1. How push reaches your phone
+
+### Native push (optional)
+
+Only the operator configures provider credentials. Set these environment variables on the push server and
+restart it. Mount key files read-only at the configured container paths, readable by UID 10001.
+Never put signing keys or service accounts in the app or a device request.
+
+- **iOS** — Enable Push Notifications for the app identifier and provisioning profile. Set
+  `PAPERDECK_APNS_KEY_FILE` (Apple .p8 file) or `PAPERDECK_APNS_KEY` (inline PEM), plus
+  `PAPERDECK_APNS_KEY_ID`, `PAPERDECK_APNS_TEAM_ID` and `PAPERDECK_APNS_TOPIC` (bundle ID,
+  default `at.daschmidt.paperdeck`). Development devices use sandbox, TestFlight and App Store use production.
+- **Android** — Enable FCM HTTP v1 and set `PAPERDECK_FCM_SERVICE_ACCOUNT_FILE` or
+  `PAPERDECK_FCM_SERVICE_ACCOUNT_JSON` to a service account with messaging permission. The JSON supplies
+  the project ID. Build the Android app with a `--dart-define=NAME=value` for each of `FIREBASE_API_KEY`,
+  `FIREBASE_APP_ID`, `FIREBASE_PROJECT_ID`, `FIREBASE_SENDER_ID` from that project's Android app.
+  Without these values choose UnifiedPush. No google-services.json is needed.
+
+Check **Push settings** for available transports. The server encrypts registration tokens at rest.
+Apple or Google receives the selected payload, including document titles if you choose full privacy.
+Hidden privacy omits document IDs and titles. Pair separately for each Paperless account. Creating an
+instance from the app requires permission to share the Paperless API token with this server.
+
+### UnifiedPush (Android)
 
 ```
 Paperless-ngx ──(poll / webhook)──▶ Paperdeck push server ──(encrypted WebPush)──▶ push endpoint ──▶ distributor app ──▶ Paperdeck app
@@ -25,7 +48,7 @@ Paperless-ngx ──(poll / webhook)──▶ Paperdeck push server ──(encry
 **UnifiedPush needs a distributor app on the phone**, for example the **ntfy** app (from F-Droid or Google Play)
 or another UnifiedPush distributor. Install it first and select it in the Paperdeck app. Without a distributor the
 UnifiedPush transport cannot work. If you only want to use the ntfy app directly, choose the plain **ntfy transport**
-in the device settings instead (topic-based, not end-to-end encrypted beyond HTTPS).
+via the devices API (topic-based, not end-to-end encrypted beyond HTTPS).
 
 The push endpoint is provided by the distributor's server: either the public `ntfy.sh` (or any public UnifiedPush
 server) or your own ntfy server (section 8).
@@ -98,7 +121,7 @@ encrypted with the key and cannot be recovered without it.
    shows the Paperless version and latency. The webhook secret is shown **once** after creating the instance.
 2. **Users > App pairing** (`/tokens`): shows a QR code `paperdeck://push-pair?url=…&token=…`. Scan it in the Paperdeck
    app (push server settings) or paste URL and token. Tokens can be revoked at any time.
-3. In the app, register the phone as a device (UnifiedPush or ntfy). It appears under **Devices**; use *Test* to send a
+3. In the app, register the phone as a device (APNs, FCM or UnifiedPush). It appears under **Devices**; use *Test* to send a
    notification.
 4. **Rules**: choose events (new document, inbox, tag added, failed import, …), conditions (tags any/all/none,
    correspondent, document type, storage path, custom fields; AND/OR groups) and priority. Every new instance gets a "Default" rule for the common document events. Names for tags, correspondents etc. are fetched live from Paperless.
