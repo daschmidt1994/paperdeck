@@ -529,6 +529,7 @@ class PaperlessTask {
     required this.taskId,
     required this.status,
     this.fileName,
+    this.typeDisplay,
     this.result,
     this.created,
     this.done,
@@ -540,6 +541,7 @@ class PaperlessTask {
   final String taskId;
   final TaskStatus status;
   final String? fileName;
+  final String? typeDisplay;
   final String? result;
   final DateTime? created;
   final DateTime? done;
@@ -560,12 +562,15 @@ class PaperlessTask {
     if (fileName == null && input is Map) fileName = _str(input['filename']) ?? _str(input['original_file_name']);
     final resultData = j['result_data'];
     String? result = _str(j['result']);
-    if (result == null && resultData is Map) result = _str(resultData['error']) ?? _str(resultData['message']);
+    if (result == null && resultData is Map) {
+      result = _str(resultData['error_message']) ?? _str(resultData['error']) ?? _str(resultData['message']);
+    }
     return PaperlessTask(
       id: _int(j['id']) ?? 0,
       taskId: _str(j['task_id']) ?? '',
       status: status,
       fileName: fileName,
+      typeDisplay: _str(j['task_type_display']),
       result: result,
       created: _date(j['date_created']),
       done: _date(j['date_done']),
