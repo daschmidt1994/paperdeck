@@ -18,7 +18,7 @@ void main() {
 
   test('builds a PDF with a page per scan in review order', () async {
     final bytes = (await assembleScan([
-      page(120, 80).rotate(),
+      page(300, 100),
       page(64, 92),
     ], asPdf: true)).single;
     final pdf = latin1.decode(bytes);
@@ -28,7 +28,7 @@ void main() {
     expect(
       pdf,
       matches(
-        RegExp(r'/MediaBox\s*\[0 0 80 120\][\s\S]*?/MediaBox\s*\[0 0 64 92\]'),
+        RegExp(r'/MediaBox\s*\[0 0 432 144\][\s\S]*?/MediaBox\s*\[0 0 595\.2\d+ 841\.8\d+\]'),
       ),
     );
   });
@@ -50,7 +50,7 @@ void main() {
 
   test('individual JPEGs apply rotation and limit the long edge', () async {
     final images = await assembleScan([
-      page(2700, 270).rotate(),
+      page(4000, 400).rotate(),
       page(10, 20),
     ], asPdf: false);
     expect(
@@ -58,7 +58,7 @@ void main() {
         final image = img.decodeJpg(bytes)!;
         return (image.width, image.height);
       }),
-      [(250, 2500), (10, 20)],
+      [(351, 3508), (10, 20)],
     );
   });
 
