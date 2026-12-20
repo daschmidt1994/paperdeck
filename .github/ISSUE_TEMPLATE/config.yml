@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Sicherheitslücke melden / Report a vulnerability
+    url: https://github.com/daschmidt1994/paperdeck/security/policy
+    about: Bitte nicht als öffentliches Issue / Please do not open a public issue
