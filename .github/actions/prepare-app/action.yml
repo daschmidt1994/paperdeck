@@ -1,0 +1,29 @@
+name: Prepare Flutter app
+description: Install the pinned Flutter SDK, resolve packages and regenerate translations
+inputs:
+  android:
+    description: Install the Android toolchain on a Linux runner
+    default: 'false'
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-java@v6.3.0
+      if: inputs.android == 'true'
+      with:
+        distribution: temurin
+        java-version: '17'
+    - if: inputs.android == 'true'
+      shell: bash
+      run: sdkmanager "platforms;android-37" "build-tools;37.0.0"
+    - uses: subosito/flutter-action@v2.24.0
+      with:
+        flutter-version: '3.50.3'
+        channel: stable
+        cache: true
+    - name: Generate localizations
+      shell: bash
+      working-directory: app
+      run: |
+        flutter pub get
+        dart run tool/merge_arb.dart
+        flutter gen-l10n

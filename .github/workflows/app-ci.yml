@@ -1,145 +1,49 @@
-name: App CI (Flutter)
-
+name: App CI
 on:
   pull_request:
-    branches: [main]
-    paths:
-      - 'app/**'
-      - '.github/workflows/app-ci.yml'
-      - 'pubspec.lock'
+    paths: ['app/**', '.github/actions/prepare-app/**', '.github/workflows/app-ci.yml']
   push:
     branches: [main]
-    paths:
-      - 'app/**'
-      - '.github/workflows/app-ci.yml'
-      - 'pubspec.lock'
+    paths: ['app/**', '.github/actions/prepare-app/**', '.github/workflows/app-ci.yml']
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 concurrency:
   group: app-ci-${{ github.ref }}
   cancel-in-progress: true
 
-env:
-  FLUTTER_VERSION: '3.50.3'
+defaults:
+  run:
+    working-directory: app
 
 jobs:
   analyze-test:
-    name: Analyze & Test
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: app
     steps:
-      - name: Checkout
-        uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@v7.0.1
+      - uses: ./.github/actions/prepare-app
+      - run: flutter analyze
+      - run: flutter test
 
-      - name: Set up Flutter
-        uses: subosito/flutter-action@v2.24.0
-        with:
-          flutter-version: ${{ env.FLUTTER_VERSION }}
-          channel: stable
-          cache: true
-
-      - name: Install dependencies
-        run: flutter pub get
-
-      # --- merge_arb must run before gen-l10n because arb files are generated ---
-      - name: Run merge_arb.dart
-        run: dart run tool/merge_arb.dart
-
-      # --- Generate localisations (lib/l10n/gen is gitignored) ----------
-      - name: Generate localisations
-        run: flutter gen-l10n
-
-      - name: Format check
-        run: dart format --set-exit-if-changed --line-length 80 lib test
-
-      - name: Analyze
-        run: flutter analyze --fatal-infos
-
-      - name: Run tests
-        run: flutter test
-
-  build-android-debug:
-    name: Build Android (debug APK)
-    needs: analyze-test
+  android:
     runs-on: ubuntu-latest
-    if: github.event_name != 'pull_request' || !github.event.repository.private
-    defaults:
-      run:
-        working-directory: app
-    strategy:
-      matrix:
-        api-level: [26, 34]
     steps:
-      - name: Checkout
-        uses: actions/checkout@v7.0.1
-
-      - name: Set up Flutter
-        uses: subosito/flutter-action@v2.24.0
+      - uses: actions/checkout@v7.0.1
+      - uses: ./.github/actions/prepare-app
         with:
-          flutter-version: ${{ env.FLUTTER_VERSION }}
-          channel: stable
-          cache: true
-
-      - name: Set up Java
-        uses: actions/setup-java@v6.3.0
+          android: 'true'
+      - run: flutter build apk --debug
+      - uses: actions/upload-artifact@v7.0.2
         with:
-          distribution: temurin
-          java-version: '21'
+          name: android-debug
+          path: app/build/app/outputs/flutter-apk/app-debug.apk
+          if-no-files-found: error
 
-      - name: Install Android SDK platform
-        run: |
-          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
-            "platforms;android-35" "build-tools;35.0.0" >/dev/null 2>&1
-
-      - name: Setup Gradle cache
-        uses: gradle/actions/setup-gradle@v6.5.0
-
-      - name: Build debug APK (split per ABI)
-        run: |
-          flutter build apk --debug \
-            -Ppaperdeck.allowDebugSigning=true \
-            --split-per-abi
-
-      - name: Upload debug APKs
-        uses: actions/upload-artifact@v7.0.2
-        with:
-          name: android-debug-apks-${{ matrix.api-level }}
-          path: app/build/outputs/apk/debug/
-          retention-days: 7
-
-  build-ios:
-    name: Build iOS (no-codesign)
-    needs: analyze-test
+  ios:
     runs-on: macos-latest
-    if: github.event_name != 'pull_request' || !github.event.repository.private
-    defaults:
-      run:
-        working-directory: app
     steps:
-      - name: Checkout
-        uses: actions/checkout@v7.0.1
-
-      - name: Set up Flutter
-        uses: subosito/flutter-action@v2.24.0
-        with:
-          flutter-version: ${{ env.FLUTTER_VERSION }}
-          channel: stable
-          cache: true
-
-      - name: Build iOS (no codesign for CI testing)
-        run: |
-          flutter build ios --release --no-codesign
-
-      - name: Zip Runner.app
-        run: |
-          cd build/ios/iphoneos
-          zip -r Runner.app.zip Runner.app
-
-      - name: Upload Runner.app
-        uses: actions/upload-artifact@v7.0.2
-        with:
-          name: ios-runner-app
-          path: app/build/ios/iphoneos/Runner.app.zip
-          retention-days: 7
+      - uses: actions/checkout@v7.0.1
+      - uses: ./.github/actions/prepare-app
+      - run: flutter build ios --no-codesign

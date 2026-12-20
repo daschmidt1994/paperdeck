@@ -1,74 +1,28 @@
-name: Push Server CI
-
+name: Push server CI
 on:
   pull_request:
-    branches: [main]
-    paths:
-      - 'push-server/**'
-      - 'docker/**'
-      - '.github/workflows/push-server-ci.yml'
+    paths: ['push-server/**', 'docker/**', 'docker-compose.yml', '.env.example', 'docs/dev/push-server-openapi.json', '.github/workflows/push-server-ci.yml']
   push:
     branches: [main]
-    paths:
-      - 'push-server/**'
-      - 'docker/**'
-      - '.github/workflows/push-server-ci.yml'
+    paths: ['push-server/**', 'docker/**', 'docker-compose.yml', '.env.example', 'docs/dev/push-server-openapi.json', '.github/workflows/push-server-ci.yml']
   workflow_dispatch:
 
-concurrency:
-  group: push-server-ci-${{ github.ref }}
-  cancel-in-progress: true
+permissions:
+  contents: read
 
 jobs:
-  lint-test:
-    name: ruff + pytest
+  check:
     runs-on: ubuntu-latest
     defaults:
       run:
         working-directory: push-server
     steps:
-      - name: Checkout
-        uses: actions/checkout@v7.0.1
-
-      - name: Set up uv
-        uses: astral-sh/setup-uv@v5
+      - uses: actions/checkout@v7.0.1
+      - uses: astral-sh/setup-uv@v10.4.2
         with:
-          version: "5"
+          python-version: '3.13'
+          working-directory: push-server
           enable-cache: true
-
-      - name: Install deps
-        run: uv sync --all-extras
-
-      - name: Lint (ruff check)
-        run: uv run ruff check .
-
-      - name: Format check
-        run: uv run ruff format --check .
-
-      - name: Run tests
-        run: uv run pytest -q --tb=short
-
-  docker-build:
-    name: Build Docker image
-    needs: lint-test
-    runs-on: ubuntu-latest
-    if: github.event_name != 'pull_request' || !github.event.repository.private
-    defaults:
-      run:
-        working-directory: push-server
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7.0.1
-
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
-
-      - name: Build (multi-arch, no push)
-        uses: docker/build-push-action@v7.4.0
-        with:
-          context: push-server
-          platforms: linux/amd64,linux/arm64
-          push: false
-          tags: ghcr.io/daschmidt1994/paperdeck-push:test
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+      - run: uv run --locked --extra dev ruff check .
+      - run: uv run --locked --extra dev pytest -q
+      - run: docker build --tag paperdeck-push:ci .

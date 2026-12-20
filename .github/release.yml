@@ -1,29 +1,16 @@
-# .github/release.yml – controls how the auto-generated release notes look
-# See https://docs.github.com/en/repositories/releasing-projects-on-github/customizing-the-release-notes-generation
-
-# Categorize PR titles by conventional-commit prefixes
-footer: |-
-  Full changelog: [GitHub releases](https://github.com/daschmidt1994/PaperNext-Selfhosted/releases)
-
-categories:
-  - title: "🚀 Features"
-    labels:
-      - "feature"
-      - "features"
-  - title: "🐛 Bug Fixes"
-    labels:
-      - "bug"
-      - "fixes"
-  - title: "🧱 Dependency Updates"
-    labels:
-      - "dependencies"
-  - title: "📝 Documentation"
-    labels:
-      - "documentation"
-  - title: "⚙️ CI / Tooling"
-    labels:
-      - "ci"
-      - "tooling"
-  - title: "🔒 Security"
-    labels:
-      - "security"
+changelog:
+  categories:
+    - title: Security
+      labels: [security]
+    - title: Features
+      labels: [feature, enhancement]
+    - title: Fixes
+      labels: [bug, fix]
+    - title: Dependencies
+      labels: [dependencies]
+    - title: Documentation
+      labels: [documentation]
+    - title: Build and automation
+      labels: [ci, tooling]
+    - title: Other changes
+      labels: ['*']
