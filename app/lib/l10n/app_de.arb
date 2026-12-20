@@ -624,5 +624,8 @@
   "uploadDoneAt": "Abgeschlossen am {time}",
   "uploadMore": "Mehr laden",
   "uploadAck": "Bestätigen",
-  "uploadAckAll": "Alle abgeschlossenen Aufgaben bestätigen"
+  "uploadAckAll": "Alle abgeschlossenen Aufgaben bestätigen",
+  "widgetSettingsHeading": "Startbildschirm-Widget",
+  "widgetShowTitles": "Dokumenttitel im Widget anzeigen",
+  "widgetShowTitlesHint": "Aus: Das Widget zeigt nur Zähler. Titel werden dann nicht für das Widget gespeichert."
 }

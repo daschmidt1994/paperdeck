@@ -5,6 +5,12 @@ and [Semantic Versioning](https://semver.org/). Dates indicate publication.
 
 ## [Unreleased]
 
+### Added
+
+- Android home-screen widget (4x2, resizable 2x1 to 5x3): inbox and document counts, the latest inbox titles
+  (optional, Settings › Appearance › Home-screen widget), shortcuts for scanning and uploading, and a direct link to the
+  inbox and to documents. Refreshed whenever the app loads statistics, after uploads, sync and push messages.
+
 ## [0.1.6] - 2026-12-20
 
 ### Changed
