@@ -1,0 +1,18 @@
+{
+  "notifTitle": "Benachrichtigungen",
+  "notifAll": "Alle",
+  "notifUnread": "Ungelesen",
+  "notifMarkAllRead": "Alle als gelesen",
+  "notifMarkRead": "Als gelesen markieren",
+  "notifToday": "Heute",
+  "notifYesterday": "Gestern",
+  "notifEmpty": "Keine Benachrichtigungen",
+  "notifEmptyUnread": "Keine ungelesenen Benachrichtigungen",
+  "notifNotPaired": "Push-Benachrichtigungen sind nicht eingerichtet",
+  "notifNotPairedHint": "Verbinde dieses Konto mit deinem Paperdeck-Push-Server, um empfangene Benachrichtigungen hier zu sehen.",
+  "notifOpenPushSettings": "Push-Einstellungen öffnen",
+  "notifDocument": "Dokument #{id}",
+  "notifDeliveryFailed": "Zustellung fehlgeschlagen",
+  "notifLoadMoreFailed": "Weitere konnten nicht geladen werden – tippen zum Wiederholen",
+  "notifBellUnread": "Benachrichtigungen, {count} ungelesen"
+}

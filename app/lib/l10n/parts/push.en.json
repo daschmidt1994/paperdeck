@@ -57,8 +57,6 @@
   "pushAll": "All instances",
   "pushEmptyRules": "No rules for this instance",
   "pushHistory": "Notification history",
-  "pushNoHistory": "No events yet",
-  "pushMore": "Load more",
   "pushDocuments": "New documents",
   "pushErrors": "Processing errors",
   "pushReminders": "Reminders",
@@ -82,6 +80,5 @@
   "pushServerReachable": "Paperless-ngx is reachable again",
   "pushAppUpdate": "Paperdeck update available",
   "pushServerError": "Push server error",
-  "pushDocumentTypes": "Document types",
-  "pushMarkAllRead": "Mark all as read"
+  "pushDocumentTypes": "Document types"
 }
