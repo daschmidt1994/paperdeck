@@ -1,6 +1,7 @@
 // Read-only smoke test against a real Paperless-ngx server. Skipped unless both variables are set:
 //   PAPERLESS_TEST_URL=https://paperless.example.com PAPERLESS_TEST_TOKEN=... flutter test test/live
 // Never writes anything to the server.
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -42,7 +43,16 @@ void main() {
       if (previous != null && doc.added != null) expect(doc.added!.isAfter(previous), isFalse);
       previous = doc.added;
     }
-    for (final field in await client.customFields()) {
+    final fields = await client.customFields();
+    if (fields.isNotEmpty) {
+      final id = fields.first.id;
+      final query = DocumentQuery(customFieldQuery: jsonEncode([id, 'exists', true]));
+      final filtered = await client.documents(query, pageSize: 5);
+      for (final doc in filtered.results) {
+        expect(doc.customFields.any((field) => field.field == id), isTrue);
+      }
+    }
+    for (final field in fields) {
       if (field.dataType == CustomFieldType.select) {
         expect(field.selectOptions.map((o) => o.id).toSet().length, field.selectOptions.length);
       }
