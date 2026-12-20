@@ -19,6 +19,7 @@ class DocumentCard extends ConsumerWidget {
     this.selected = false,
     this.trailing,
     this.highlight,
+    this.hero = false,
   });
 
   final Document document;
@@ -30,6 +31,7 @@ class DocumentCard extends ConsumerWidget {
 
   /// Optional search highlight snippet (plain text).
   final String? highlight;
+  final bool hero;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -40,6 +42,7 @@ class DocumentCard extends ConsumerWidget {
     final version = document.modified?.toIso8601String() ?? '';
     final bg = selected ? context.colors.secondaryContainer : null;
 
+    Widget thumbnail(Widget child) => hero ? Hero(tag: 'document-${document.id}', child: child) : child;
     if (mode == DocumentViewMode.grid) {
       return Card(
         color: bg,
@@ -53,13 +56,9 @@ class DocumentCard extends ConsumerWidget {
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
-                    DocumentThumbnail(docId: document.id, version: version, radius: 0),
+                    thumbnail(DocumentThumbnail(docId: document.id, version: version, radius: 0)),
                     if (selected)
-                      Positioned(
-                        top: 8,
-                        right: 8,
-                        child: Icon(Icons.check_circle, color: context.colors.primary),
-                      ),
+                      Positioned(top: 8, right: 8, child: Icon(Icons.check_circle, color: context.colors.primary)),
                   ],
                 ),
               ),
@@ -103,12 +102,14 @@ class DocumentCard extends ConsumerWidget {
             children: [
               Stack(
                 children: [
-                  DocumentThumbnail(
-                    docId: document.id,
-                    version: version,
-                    width: compact ? 44 : 76,
-                    height: compact ? 56 : 100,
-                    radius: compact ? 8 : 12,
+                  thumbnail(
+                    DocumentThumbnail(
+                      docId: document.id,
+                      version: version,
+                      width: compact ? 44 : 76,
+                      height: compact ? 56 : 100,
+                      radius: compact ? 8 : 12,
+                    ),
                   ),
                   if (selected)
                     Positioned.fill(

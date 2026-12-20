@@ -1,28 +1,11 @@
 {
-  "docsTitle": "Documents",
   "docsSearchHint": "Search title or content…",
   "docsEmptyArchive": "Your archive is empty.",
   "docsNoResults": "No matching documents.",
-  "docsViewCount": "{count} document{plural}",
-  "@docsViewCount": {
-    "placeholders": {
-      "count": { "type": "int" },
-      "plural": { "type": "String", "format": "{}" }
-    },
-    "named": true
-  },
   "docsSortField": "Sort",
-  "docsFilterApplied": "filters applied",
-  "docsReset": "Reset",
   "docsSavedViews": "Saved views",
-  "docsMultiSelectDone": "Selected {count}",
   "docsBulkActions": "Bulk actions",
-  "docsAddTags": "Add tags",
-  "docsRemoveTags": "Remove tags",
   "docsDeleteConfirmed": "Delete selected documents?",
-  "docsDeleteMessage": "{count} document(s) will be moved to trash.",
-  "docsDownloadAll": "Download {count}",
-  "docsShareAll": "Share {count}",
   "docsCorrespondent": "Correspondent",
   "docsType": "Document type",
   "docsStoragePath": "Storage path",
@@ -31,7 +14,7 @@
   "docsNo": "No",
   "docsAny": "Any",
   "docsNone": "None",
-  "docsUntagged": "Untagged only",
+  "docsUntagged": "Without tags",
   "docsCreatedFrom": "Created from",
   "docsCreatedTo": "Created to",
   "docsAddedFrom": "Added from",
@@ -50,28 +33,83 @@
   "docsContent": "OCR text",
   "docsDetails": "Details",
   "docsPreview": "Preview",
-  "docsDownload": "Download",
   "docsOpenBrowser": "Open in browser",
-  "docsShare": "Share",
-  "docsDelete": "Delete",
-  "docsEdit": "Edit",
   "docsSuggestions": "Suggestions",
-  "docsTagLabel": "Tag",
-  "docsCreateTag": "+ Create new tag…",
   "docsTextOnlyMode": "Title & content only",
   "docsRecentSearches": "Recent searches",
   "docsClearSearches": "Clear recent searches",
-  "docsDraft": "draft",
-  "docsMonetary": "{currency}{amount}",
-  "@docsMonetary": {
+  "docsClear": "Clear",
+  "docsViewCount": "{count, plural, =1{1 document} other{{count} documents}}",
+  "@docsViewCount": {
     "placeholders": {
-      "currency": { "type": "String" },
-      "amount": { "type": "double" }
+      "count": {
+        "type": "int"
+      }
     }
   },
-  "docsBooleanTrue": "Yes",
-  "docsBooleanFalse": "No",
-  "docsSelectPrompt": "Choose an option",
-  "docsDraft": "draft",
-  "docsClear": "Clear"
+  "docsMultiSelectDone": "{count} selected",
+  "@docsMultiSelectDone": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "docsDeleteMessage": "{count, plural, =1{Move this document to the trash?} other{Move {count} documents to the trash?}}",
+  "@docsDeleteMessage": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "docsDeleted": "Moved to trash",
+  "docsQueued": "Bulk action submitted",
+  "docsAddTag": "Add tag",
+  "docsRemoveTag": "Remove tag",
+  "docsTags": "Tags",
+  "docsAll": "All",
+  "docsAnyTag": "At least one",
+  "docsExclude": "Exclude tags",
+  "docsDetailed": "Detailed",
+  "docsCompact": "Compact",
+  "docsGrid": "Grid",
+  "docsCreated": "Created",
+  "docsAdded": "Added",
+  "docsModified": "Modified",
+  "docsAscending": "Ascending",
+  "docsDescending": "Descending",
+  "docsRelevance": "Relevance",
+  "docsUnsupported": "Some saved filters could not be applied.",
+  "docsAsnInvalid": "Enter a whole number from 0 to 4294967295.",
+  "docsRangeInvalid": "The end date must be on or after the start date.",
+  "docsSearch": "Search the archive",
+  "docsArchive": "Archived PDF",
+  "docsOriginal": "Original",
+  "docsOpenOriginal": "Open or share original",
+  "docsArchivedFilename": "Archive file name",
+  "docsCopy": "Copy text",
+  "docsCopied": "Text copied",
+  "docsNoText": "No OCR text available",
+  "docsNoNotes": "No notes yet",
+  "docsDeleteNote": "Delete this note?",
+  "docsOwner": "Owner",
+  "docsLanguage": "Language",
+  "docsSize": "File size",
+  "docsChecksum": "Checksum",
+  "docsBarcodes": "Barcodes",
+  "docsMediaFilename": "Media file name",
+  "docsZoomIn": "Zoom in",
+  "docsZoomOut": "Zoom out",
+  "docsNext": "Next match",
+  "docsPrevious": "Previous match",
+  "docsName": "Name",
+  "docsPath": "Path template",
+  "docsMoney": "Currency and amount (EUR12.50)",
+  "docsAddField": "Add custom field",
+  "docsRemoveField": "Remove field",
+  "docsLink": "Link documents",
+  "docsInvalidTitle": "Enter a title with 1 to 128 characters.",
+  "docsSaved": "Changes saved",
+  "docsRemoveInbox": "Inbox tags will be removed on save."
 }
