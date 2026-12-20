@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:paperdeck/app/router.dart';
 import 'package:paperdeck/core/accounts/session.dart';
 import 'package:paperdeck/core/api/document_query.dart';
 import 'package:paperdeck/core/api/models.dart';
@@ -528,5 +529,49 @@ void main() {
     await t.pumpAndSettle();
     expect(find.text('No notes yet'), findsOneWidget);
     expect(notes, isEmpty);
+  });
+
+  testWidgets('phone layout keeps long ASNs legible and transitions from a card to detail', (t) async {
+    t.view.physicalSize = const Size(320, 640);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.resetPhysicalSize);
+    addTearDown(t.view.resetDevicePixelRatio);
+    const data = {...item, 'created': '2026-10-28', 'archive_serial_number': 4294967295};
+    adapter.on(
+      'GET',
+      path,
+      (_) => FakeResponse(
+        200,
+        json: {
+          'results': [data],
+        },
+      ),
+    );
+    adapter.on('GET', '${path}1/', (_) => FakeResponse(200, json: data));
+    await container.read(sessionProvider.future);
+    final router = container.read(routerProvider);
+    addTearDown(router.dispose);
+    router.go(Routes.documents);
+    await t.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp.router(
+          routerConfig: router,
+          locale: const Locale('de'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+        ),
+      ),
+    );
+    await t.pumpAndSettle();
+    expect(find.text('4294967295'), findsOneWidget);
+    await t.tap(find.text('Invoice'));
+    await t.pump();
+    await t.pumpAndSettle();
+    expect(find.text('Vorschau'), findsOneWidget);
+    expect(find.byType(Hero), findsWidgets);
+    await t.tap(find.byType(BackButton));
+    await t.pumpAndSettle();
+    expect(find.text('4294967295'), findsOneWidget);
   });
 }

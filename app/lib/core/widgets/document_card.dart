@@ -90,6 +90,16 @@ class DocumentCard extends ConsumerWidget {
     }
 
     final compact = mode == DocumentViewMode.compact;
+    Widget fact(IconData icon, String text) => Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 14, color: context.colors.onSurfaceVariant),
+        const SizedBox(width: 4),
+        Flexible(
+          child: Text(text, style: context.text.bodySmall?.copyWith(color: context.colors.onSurfaceVariant)),
+        ),
+      ],
+    );
     return Card(
       color: bg,
       child: InkWell(
@@ -137,32 +147,24 @@ class DocumentCard extends ConsumerWidget {
                       ),
                     ),
                     const SizedBox(height: 4),
-                    if (correspondent != null || type != null)
+                    if (correspondent != null || (!compact && type != null))
                       Text(
                         [correspondent?.name, if (!compact) type?.name].whereType<String>().join(' · '),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: context.text.bodyMedium?.copyWith(color: context.colors.onSurfaceVariant),
                       ),
-                    if (document.created != null)
+                    if (document.created != null || document.archiveSerialNumber != null)
                       Padding(
                         padding: const EdgeInsets.only(top: 2),
-                        child: Row(
+                        child: Wrap(
+                          spacing: 10,
+                          runSpacing: 2,
                           children: [
-                            Icon(Icons.calendar_today_outlined, size: 14, color: context.colors.onSurfaceVariant),
-                            const SizedBox(width: 4),
-                            Text(
-                              formatDate(context, document.created),
-                              style: context.text.bodySmall?.copyWith(color: context.colors.onSurfaceVariant),
-                            ),
-                            if (document.archiveSerialNumber != null) ...[
-                              const SizedBox(width: 10),
-                              Icon(Icons.tag, size: 14, color: context.colors.onSurfaceVariant),
-                              Text(
-                                '${document.archiveSerialNumber}',
-                                style: context.text.bodySmall?.copyWith(color: context.colors.onSurfaceVariant),
-                              ),
-                            ],
+                            if (document.created != null)
+                              fact(Icons.calendar_today_outlined, formatDate(context, document.created)),
+                            if (document.archiveSerialNumber != null)
+                              fact(Icons.tag, '${document.archiveSerialNumber}'),
                           ],
                         ),
                       ),

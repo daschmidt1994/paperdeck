@@ -52,9 +52,10 @@ final _detail = FutureProvider.autoDispose.family<Cached<Document>, int>((ref, i
 }, retry: (_, _) => null);
 
 class DocumentDetailScreen extends ConsumerStatefulWidget {
-  const DocumentDetailScreen({super.key, required this.documentId, this.accountId});
+  const DocumentDetailScreen({super.key, required this.documentId, this.accountId, this.thumbnailVersion});
   final int documentId;
   final String? accountId;
+  final String? thumbnailVersion;
   @override
   ConsumerState<DocumentDetailScreen> createState() => _DocumentDetailScreenState();
 }
@@ -81,10 +82,13 @@ class _DocumentDetailScreenState extends ConsumerState<DocumentDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final session = ref.watch(sessionProvider);
+    final initialAccount = session.value?.active?.id;
     return FutureBuilder<String>(
+      key: ObjectKey(ready),
       future: ready,
+      initialData: widget.accountId == null || initialAccount == widget.accountId ? initialAccount : null,
       builder: (ctx, status) {
-        if (status.connectionState != ConnectionState.done || session.isLoading) {
+        if ((!status.hasData && !status.hasError) || session.isLoading) {
           return const Scaffold(body: Center(child: CircularProgressIndicator()));
         }
         if (status.hasError || status.data != session.value?.active?.id) {
@@ -96,14 +100,19 @@ class _DocumentDetailScreenState extends ConsumerState<DocumentDetailScreen> {
             ),
           );
         }
-        return _Detail(key: ValueKey((status.data, widget.documentId)), id: widget.documentId);
+        return _Detail(
+          key: ValueKey((status.data, widget.documentId)),
+          id: widget.documentId,
+          thumbnailVersion: widget.thumbnailVersion,
+        );
       },
     );
   }
 }
 
 class _Detail extends ConsumerStatefulWidget {
-  const _Detail({super.key, required this.id});
+  const _Detail({super.key, required this.id, this.thumbnailVersion});
+  final String? thumbnailVersion;
   final int id;
   @override
   ConsumerState<_Detail> createState() => _DetailState();
@@ -167,6 +176,11 @@ class _DetailState extends ConsumerState<_Detail> {
     }
   }
 
+  Widget thumbnail(String version) => Hero(
+    tag: 'document-${widget.id}',
+    child: DocumentThumbnail(docId: widget.id, version: version, width: 60, height: 80),
+  );
+
   Widget header(Document doc, Lookup lookup) {
     final info = [
       lookup.correspondents[doc.correspondent]?.name,
@@ -177,15 +191,7 @@ class _DetailState extends ConsumerState<_Detail> {
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
       child: Row(
         children: [
-          Hero(
-            tag: 'document-${doc.id}',
-            child: DocumentThumbnail(
-              docId: doc.id,
-              version: doc.modified?.toIso8601String() ?? '',
-              width: 60,
-              height: 80,
-            ),
-          ),
+          thumbnail(doc.modified?.toIso8601String() ?? ''),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -264,6 +270,13 @@ class _DetailState extends ConsumerState<_Detail> {
       body: SafeArea(
         child: AsyncView(
           value: value,
+          loading: Stack(
+            children: [
+              if (widget.thumbnailVersion case final version?)
+                Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: thumbnail(version)),
+              const Center(child: CircularProgressIndicator()),
+            ],
+          ),
           onRetry: () => ref.invalidate(provider),
           data: (result) {
             final d = result.data;
