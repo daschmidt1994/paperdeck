@@ -1,23 +1,68 @@
+<div align="center">
+
 # Paperdeck
 
-**Paperdeck is a native Flutter client for an existing Paperless-ngx server.** It runs on Android and iOS. The optional self-hosted push service handles notifications. You can connect directly to Paperless without running that service.
+**Native Android-App (und iOS nach bestem Bemühen) für deinen eigenen [Paperless-ngx](https://docs.paperless-ngx.com/)-Server.**
+Dokumente durchsuchen, ordnen, scannen und hochladen, offline weiterarbeiten, optional per Push benachrichtigt werden. Kein Konto bei Dritten, keine Telemetrie.
+
+[![Release](https://img.shields.io/github/v/release/daschmidt1994/paperdeck?include_prereleases&label=Release)](https://github.com/daschmidt1994/paperdeck/releases)
+[![Release-Workflow](https://img.shields.io/github/actions/workflow/status/daschmidt1994/paperdeck/release.yml?label=Release-Build)](https://github.com/daschmidt1994/paperdeck/actions/workflows/release.yml)
+[![Lizenz](https://img.shields.io/badge/Lizenz-GPL--3.0--only-blue)](LICENSE)
+![Android](https://img.shields.io/badge/Android-7.0%2B%20(API%2024)-3DDC84?logo=android&logoColor=white)
+![Paperless-ngx](https://img.shields.io/badge/Paperless--ngx-2.x%20%2F%203.x%20(API%20v3%E2%80%93v10)-17541f)
+
+<table>
+  <tr>
+    <td><img src="docs/screenshots/dark/01-dashboard.png" width="190" alt="Startseite"></td>
+    <td><img src="docs/screenshots/dark/02-documents.png" width="190" alt="Dokumente"></td>
+    <td><img src="docs/screenshots/dark/03-quick-edit.png" width="190" alt="Schnell bearbeiten"></td>
+    <td><img src="docs/screenshots/dark/05-inbox.png" width="190" alt="Posteingang"></td>
+  </tr>
+</table>
+
+<details>
+<summary>Weitere Bildschirme, dunkel und hell</summary>
+
+| Labels | Benachrichtigungen | Hinzufügen | Einstellungen |
+| :---: | :---: | :---: | :---: |
+| <img src="docs/screenshots/dark/04-labels.png" width="190" alt="Labels, dunkel"> | <img src="docs/screenshots/dark/06-notifications.png" width="190" alt="Benachrichtigungen, dunkel"> | <img src="docs/screenshots/dark/07-add-document.png" width="190" alt="Dokument hinzufügen, dunkel"> | <img src="docs/screenshots/dark/08-settings.png" width="190" alt="Einstellungen, dunkel"> |
+
+| Startseite | Dokumente | Schnell bearbeiten | Posteingang |
+| :---: | :---: | :---: | :---: |
+| <img src="docs/screenshots/light/01-dashboard.png" width="190" alt="Startseite, hell"> | <img src="docs/screenshots/light/02-documents.png" width="190" alt="Dokumente, hell"> | <img src="docs/screenshots/light/03-quick-edit.png" width="190" alt="Schnell bearbeiten, hell"> | <img src="docs/screenshots/light/05-inbox.png" width="190" alt="Posteingang, hell"> |
+
+| Labels | Benachrichtigungen | Hinzufügen | Einstellungen |
+| :---: | :---: | :---: | :---: |
+| <img src="docs/screenshots/light/04-labels.png" width="190" alt="Labels, hell"> | <img src="docs/screenshots/light/06-notifications.png" width="190" alt="Benachrichtigungen, hell"> | <img src="docs/screenshots/light/07-add-document.png" width="190" alt="Dokument hinzufügen, hell"> | <img src="docs/screenshots/light/08-settings.png" width="190" alt="Einstellungen, hell"> |
+
+Die Bilder entstehen aus den echten App-Oberflächen mit ausgedachten Beispieldaten ([so werden sie erzeugt](docs/dev/screenshots.md)).
+
+</details>
+
+</div>
 
 [App installieren](#app-installieren) · [Paperless verbinden](#paperless-verbinden) · [Push-Server](#push-server-installieren) · [Benachrichtigungen](#benachrichtigungen) · [Eigene Builds](#eigene-builds) · [Fehlersuche](#fehlersuche)
 
-## Funktionen und Stand
+## Funktionen
 
-Paperdeck setzt eine erreichbare [Paperless-ngx](https://docs.paperless-ngx.com/)-Instanz voraus. Referenz für die Entwicklung ist Paperless-ngx 3.6.2 mit API v10. Beim Anmelden handeln App und Server die API-Version aus.
+Paperdeck setzt eine erreichbare Paperless-ngx-Instanz voraus (Paperless-ngx 2.x und 3.x, API v3 bis v10; Referenz für die Entwicklung ist 3.6.2). Beim Anmelden handeln App und Server die API-Version aus. Android ist die Hauptplattform, iOS wird nach bestem Bemühen mitgebaut.
 
-- Anmeldung mit Token oder Benutzername und Passwort, getrennte Konten und eigene Verbindungsoptionen pro Instanz.
-- Startseite mit Dokumentstatistik, Dokumenttypen und gespeicherten Ansichten. Bei Netzwerkfehlern können bereits abgerufene Daten aus dem lokalen Cache erscheinen.
-- Deutsche und englische Oberfläche, helles und dunkles Material-3-Design.
-- Optionaler Push-Server mit Weboberfläche, Regeln, Erinnerungen, Webhooks und regelmäßigen Abfragen.
+- **Anmeldung und Konten** — Token oder Benutzername und Passwort, mehrere Paperless-Instanzen mit eigenen Verbindungsoptionen (Zusatz-Header, eigene CA, Client-Zertifikat, freigegebener Fingerabdruck eines selbstsignierten Zertifikats). Geheimnisse liegen im Android Keystore bzw. der iOS Keychain.
+- **Startseite** — Dokument- und Posteingangszähler, Dokumenttypen, gespeicherte Ansichten mit Anzahl und Dateitypstatistik.
+- **Dokumente** — Liste (detailliert, kompakt, Raster), Suche, Filter, Sortierung, gespeicherte Ansichten und Mehrfachauswahl mit Sammelaktionen. Die Detailansicht enthält einen PDF-Viewer, Metadaten, Notizen und Verlauf.
+- **Schnell bearbeiten** — Ein Tipp auf Tags oder Korrespondent einer Dokumentkarte öffnet ein Blatt, in dem Tags, Korrespondent und Dokumenttyp als Chips direkt gespeichert werden.
+- **Labels** — Tags, Korrespondenten, Dokumenttypen, Speicherpfade und benutzerdefinierte Felder anzeigen, anlegen, bearbeiten und löschen oder als Filter in die Dokumentliste übernehmen.
+- **Posteingang** — Dokumente mit Posteingangs-Tag abarbeiten, Wischgesten mit Rückgängig, „Alle als erledigt markieren“.
+- **Scanner und Upload** — Dokumente mit der Kamera scannen oder Dateien hochladen, mit Warteschlange, die auch ohne Verbindung weiterläuft, und Aufgabenübersicht.
+- **Kassenbon-Scanner** — QR-Codes digitaler Belege (PDF oder Bild) und österreichische RKSV-Belege werden vor dem Hochladen als Dokument aufbereitet. Standard-Tags, Korrespondent und Dokumenttyp lassen sich festlegen.
+- **Offline und Synchronisierung** — Daten aus dem lokalen Cache bei Netzwerkfehlern, optionale Offline-Dokumente, Abgleich beim Start oder im Intervall, Papierkorb.
+- **Benachrichtigungszentrale** — Glocke mit Zähler für den Verlauf der Push-Benachrichtigungen, nach Tagen gruppiert, mit Filter „Ungelesen“. Ein Tipp öffnet das Dokument.
+- **Push** — über FCM oder UnifiedPush mit dem optionalen selbst gehosteten Push-Server (siehe unten).
+- **Sicherheit** — App-Sperre per Biometrie bzw. Gerätesperre und Schutz vor Bildschirmaufnahmen.
+- **Oberfläche** — Deutsch und Englisch, helles und dunkles Material-3-Design.
+- **Optionaler Push-Server** mit Weboberfläche, Regeln, Webhooks, regelmäßigen Abfragen und Erinnerungen, z. B. an Datumsfelder wie „Fällig am“ oder „Kündigen bis“, ein paar Tage vor dem Datum.
 
-**Entwicklungsstand dieses Zweigs** — Dokumentansicht und Suche, Labels, Posteingang, Scanner, Upload, Einstellungen und mobile Push-Registrierung werden separat integriert. Die Anleitung beschreibt auch die dafür nötige Einrichtung. Prüfe vor dem Einsatz die [Versionshinweise](CHANGELOG.md) und die [offenen Prüfungen](TODO.md).
-
-## Screenshots
-
-Eigene Aufnahmen der Startseite, Dokumentliste und Einstellungen folgen nach der Geräteprüfung unter `docs/screenshots/`. Dafür werden ausschließlich Beispieldaten verwendet.
+Offene Punkte stehen in der [TODO-Liste](TODO.md), Änderungen im [Changelog](CHANGELOG.md).
 
 ## App installieren
 
@@ -26,7 +71,7 @@ Eigene Aufnahmen der Startseite, Dokumentliste und Einstellungen folgen nach der
 | Android ab 7.0 (API 24) | Unter [Releases](https://github.com/daschmidt1994/paperdeck/releases) die `paperdeck-universal.apk` oder die kleinere APK für die eigene Architektur herunterladen. Auf vielen aktuellen Smartphones passt `arm64-v8a`. |
 | iOS ab 15.0 | Mit einer Einladung über TestFlight installieren oder über Xcode für das eigene Gerät signieren. Ein unsigniertes `.xcarchive.zip` lässt sich nicht direkt installieren. |
 
-Für Android die passende Zeile aus `SHA256SUMS` im Downloadordner prüfen, z. B. unter Linux mit `grep 'paperdeck-universal.apk$' SHA256SUMS | sha256sum -c -`. Anschließend die APK öffnen und bei Bedarf die Installation aus dieser Quelle vorübergehend erlauben. Die AAB ist für die Verteilung über Google Play vorgesehen. Die App- und Paketdownloads erfordern bei privater Sichtbarkeit Zugriff auf GitHub.
+Für Android die passende Zeile aus `SHA256SUMS` im Downloadordner prüfen, z. B. unter Linux mit `grep 'paperdeck-universal.apk$' SHA256SUMS | sha256sum -c -`. Anschließend die APK öffnen und bei Bedarf die Installation aus dieser Quelle vorübergehend erlauben. Die AAB ist für die Verteilung über Google Play vorgesehen.
 
 ## Paperless verbinden
 
@@ -61,7 +106,7 @@ Dokumente ruft die App direkt von Paperless ab. Der Push-Server benötigt eigene
 
 ## Push-Server installieren
 
-Du brauchst Docker mit Compose v2 und einen HTTPS-Endpunkt, den Paperless und die Geräte erreichen. Für ein privates GHCR-Paket zuerst mit `docker login ghcr.io -u DEIN_GITHUB_NAME` anmelden. Als Passwort dient ein [klassischer Token mit Paket-Leserechten](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry) (`read:packages`).
+Du brauchst Docker mit Compose v2 und einen HTTPS-Endpunkt, den Paperless und die Geräte erreichen. Ist das GHCR-Paket nicht öffentlich lesbar, zuerst mit `docker login ghcr.io -u DEIN_GITHUB_NAME` anmelden. Als Passwort dient ein [klassischer Token mit Paket-Leserechten](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry) (`read:packages`).
 
 In einem **neuen Verzeichnis** diese `compose.yaml` speichern. Das Beispiel bezieht das Image direkt aus GHCR und bindet Port 8080 an den lokalen Rechner. Adresse anpassen.
 
@@ -106,9 +151,11 @@ services:
 
 ## Benachrichtigungen
 
+> Die Weboberfläche des Push-Servers setzt ihr Sitzungs-Cookie mit dem Attribut `Secure`, sobald `PAPERDECK_PUBLIC_URL` mit `https://` beginnt. Die Anmeldung gelingt dann nur über HTTPS, also über den Reverse Proxy und nicht über `http://<host>:8080`. Für einen reinen Test lässt sich das Verhalten mit `PAPERDECK_SESSION_COOKIE_SECURE=false` ändern.
+
 1. In der Weboberfläche des Push-Servers eine Instanz mit Paperless-Adresse und eigenem Token anlegen. Erforderliche Header und CA separat hinterlegen, die Verbindung testen.
 2. Für zeitnahe Ereignisse den Paperless-Workflow mit Webhook einrichten. Das Webhook-Geheimnis vertraulich behandeln. Alternativ die regelmäßigen Abfragen nutzen.
-3. Einen persönlichen Push-Token im Bereich für Benutzer und Tokens erzeugen. In einer App-Version mit Push-Unterstützung unter **Einstellungen → Benachrichtigungen** den Kopplungs-QR-Code scannen oder Push-URL und Push-Token eingeben. Konto zuordnen und Benachrichtigungen erlauben.
+3. Einen persönlichen Push-Token im Bereich für Benutzer und Tokens erzeugen. In der App unter **Einstellungen → Benachrichtigungen** den Kopplungs-QR-Code scannen oder Push-URL und Push-Token eingeben. Konto zuordnen und Benachrichtigungen erlauben.
 4. Transport auswählen, Gerät registrieren, eine Testnachricht senden und anschließend Regeln und Ruhezeiten festlegen.
 
 | Transport | Voraussetzungen |
@@ -117,7 +164,7 @@ services:
 | FCM (Android) | Android-App `at.daschmidt.paperdeck` in Firebase anlegen, die vier Clientwerte beim Build übergeben und die [FCM HTTP v1 API](https://firebase.google.com/docs/cloud-messaging/send/v1-api) aktivieren. Auf dem Push-Server ein berechtigtes Dienstkonto desselben Projekts einrichten. |
 | APNs (iOS) | Push Notifications für die App-ID aktivieren. Dem Server einen [APNs-Schlüssel](https://developer.apple.com/documentation/usernotifications/establishing-a-token-based-connection-to-apns) (`.p8`), Key-ID, Team-ID und Topic `at.daschmidt.paperdeck` bereitstellen. Entwicklungsprofile verwenden Sandbox, TestFlight und App Store verwenden Produktion. |
 
-Die Serverversion in diesem Zweig unterstützt UnifiedPush und ntfy. Für APNs und FCM eine Serverversion mit dem jeweiligen Transport und die zugehörige App-Version verwenden. Die Betreiber-Zugangsdaten gehören ausschließlich in die geschützte Serverkonfiguration. Weder der Kopplungscode noch eine App darf den privaten APNs-Schlüssel oder das Firebase-Dienstkonto enthalten.
+Der Push-Server beherrscht UnifiedPush, ntfy, FCM und APNs. Die veröffentlichten Android-Release-APKs enthalten die FCM-Clientwerte des Projekts. Mit einem eigenen Push-Server ist FCM nur nutzbar, wenn dieser das Dienstkonto desselben Firebase-Projekts besitzt, andernfalls bleibt UnifiedPush. Die Betreiber-Zugangsdaten gehören ausschließlich in die geschützte Serverkonfiguration. Weder der Kopplungscode noch eine App darf den privaten APNs-Schlüssel oder das Firebase-Dienstkonto enthalten.
 
 ## Eigene Builds
 
@@ -169,7 +216,8 @@ Die Firebase-Werte werden als `--dart-define` ins Android-Paket eingebaut und si
 
 ## Updates
 
-- **App** — Dieselbe Bezugsquelle, APK-Variante und Signatur beibehalten. Die neue APK über die bisherige installieren oder TestFlight aktualisieren.
+- **App (Android)** — Paperdeck prüft höchstens alle 12 Stunden oder von Hand unter **Einstellungen → Hilfe & Info** auf neue GitHub-Releases. Bei einer neuen Version erscheint ein Hinweis auf der Startseite mit den Versionshinweisen. Die App lädt die APK für die Architektur des Geräts herunter, prüft sie gegen `SHA256SUMS` und startet die Installation. Dieselbe Signatur muss erhalten bleiben. Auch die Benachrichtigung „Update verfügbar“ des Push-Servers öffnet diese Ansicht.
+- **App (iOS)** — Über TestFlight aktualisieren oder neu über Xcode signieren.
 - **Server** — Zuerst Datenbank und Schlüssel sichern und die Versionshinweise lesen. Für reproduzierbare Updates in `.env` etwa `PAPERDECK_IMAGE_TAG=1.2.3` durch die gewünschte veröffentlichte Version ersetzen. Dann `docker compose pull`, `docker compose up -d` und den Test auf `/readyz` wiederholen. `latest` folgt stabilen Releases.
 
 ## Fehlersuche
@@ -187,6 +235,6 @@ Die Firebase-Werte werden als `--dart-define` ins Android-Paket eingebaut und si
 
 HTTPS verwenden. Token, zusätzliche Headerwerte und Client-Zertifikate liegen im plattformgestützten sicheren Speicher. Der lokale SQLite-Cache kann Dokumentmetadaten enthalten und besitzt keine eigene Datenbankverschlüsselung. Gerät und Sicherungen entsprechend schützen.
 
-Mit Push erhält der selbst betriebene Server Zugriff auf die freigegebenen Paperless-Daten. Der gewählte Zustelldienst verarbeitet Benachrichtigungen. Für vertrauliche Dokumente die verborgene oder minimale Detailstufe wählen und Vorschauen auf dem Sperrbildschirm begrenzen. Der optionale GitHub-Updatecheck ist im Compose-Beispiel deaktiviert. Bei Geräteverlust beide Token widerrufen und die Geräteregistrierung entfernen.
+Mit Push erhält der selbst betriebene Server Zugriff auf die freigegebenen Paperless-Daten. Der gewählte Zustelldienst verarbeitet Benachrichtigungen. Für vertrauliche Dokumente die verborgene oder minimale Detailstufe wählen und Vorschauen auf dem Sperrbildschirm begrenzen. Der optionale GitHub-Updatecheck ist im Compose-Beispiel deaktiviert. Die Android-App fragt nur für die Update-Prüfung GitHub ab. Die automatische Prüfung lässt sich unter **Einstellungen → Hilfe & Info** ausschalten. Paperdeck enthält keine Telemetrie und keine Werbung. Bei Geräteverlust beide Token widerrufen und die Geräteregistrierung entfernen.
 
 [Sicherheitsprobleme melden](SECURITY.md) · [Mitwirken](CONTRIBUTING.md) · [Technische Entscheidungen](docs/dev/decisions.md) · [GPL-3.0-only](LICENSE)
