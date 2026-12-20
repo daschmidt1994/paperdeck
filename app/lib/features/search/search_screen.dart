@@ -144,7 +144,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                       ),
                       onTap: (doc) {
                         remember(term);
-                        context.push(Routes.document(doc.id));
+                        context.push(Routes.document(doc.id), extra: doc.modified?.toIso8601String() ?? '');
                       },
                     )
                   : history.isEmpty

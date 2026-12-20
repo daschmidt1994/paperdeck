@@ -382,7 +382,7 @@ class _DocumentsScreenState extends ConsumerState<DocumentsScreen> {
                 if (selected.isNotEmpty) {
                   toggle(doc);
                 } else {
-                  context.push(Routes.document(doc.id));
+                  context.push(Routes.document(doc.id), extra: doc.modified?.toIso8601String() ?? '');
                 }
               },
             ),
