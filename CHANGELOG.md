@@ -21,15 +21,6 @@ and [Semantic Versioning](https://semver.org/). Dates indicate publication.
 - In-app update refused to install because `SHA256SUMS` listed `./name`; release notes now render wrapped list items
   correctly and hide HTML comments.
 
-### Changed
-
-- Scanner: pages are cleaned up like a scanner app: leftover desk/shadow borders are trimmed, shadows and uneven light
-  are removed, paper becomes white and text black (modes Document, Black & white, Colour, Original; default and
-  automatic trimming in Settings). Photos can be imported inside the scanner.
-- Scan review shows the enhanced pages, lets you pick the mode per page, toggle trimming, open a zoomable full-screen
-  page viewer and shows the estimated size.
-- Scanned PDFs now have real page sizes (A4/Letter or 300 dpi) instead of 72 dpi, up to 3508 px per page.
-
 ## [0.1.5] - 2026-12-20
 
 ### Changed
