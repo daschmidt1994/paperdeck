@@ -5,6 +5,17 @@ and [Semantic Versioning](https://semver.org/). Dates indicate publication.
 
 ## [Unreleased]
 
+## [0.1.3] - 2026-12-20
+
+### Added
+
+- Release APKs are built with Firebase Cloud Messaging: push notifications arrive directly in Paperdeck, no extra
+  distributor app needed (UnifiedPush stays available).
+
+### Fixed
+
+- Push server reports the release version in /healthz and the admin UI instead of always 0.1.0.
+
 ## [0.1.2] - 2026-12-20
 
 ### Fixed
