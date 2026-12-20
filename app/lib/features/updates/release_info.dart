@@ -90,7 +90,8 @@ class ReleaseInfo {
       tag: tag,
       notes: json['body'] is String ? json['body'] as String : '',
       publishedAt: DateTime.tryParse('${json['published_at']}'),
-      htmlUrl: Uri.tryParse(html is String ? html : '') ?? Uri.https('github.com', '/$updateRepository/releases/tag/$tag'),
+      htmlUrl:
+          Uri.tryParse(html is String ? html : '') ?? Uri.https('github.com', '/$updateRepository/releases/tag/$tag'),
       assets: assets,
     );
   }
@@ -133,7 +134,8 @@ class Sha256Sums {
     final line = RegExp(r'^([0-9a-fA-F]{64}) [ *](.+)$');
     for (final raw in const LineSplitter().convert(text)) {
       final m = line.firstMatch(raw.trimRight());
-      if (m != null) entries[m[2]!] = m[1]!.toLowerCase();
+      // Releases up to 0.1.5 listed `./name`; key entries by the bare file name.
+      if (m != null) entries[m[2]!.split('/').last] = m[1]!.toLowerCase();
     }
     return Sha256Sums(entries);
   }

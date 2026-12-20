@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:paperdeck/core/storage/app_settings.dart';
 import 'package:paperdeck/features/push/push_payload.dart';
 import 'package:paperdeck/features/updates/release_info.dart';
+import 'package:paperdeck/features/updates/simple_markdown.dart';
 import 'package:paperdeck/features/updates/update_installer.dart';
 import 'package:paperdeck/features/updates/update_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -34,7 +35,11 @@ Map<String, dynamic> releaseJson({
   'html_url': 'https://github.com/daschmidt1994/paperdeck/releases/tag/$tag',
   'assets': [
     for (final n in names)
-      {'name': n, 'size': 1000, 'browser_download_url': 'https://github.com/daschmidt1994/paperdeck/releases/download/$tag/$n'},
+      {
+        'name': n,
+        'size': 1000,
+        'browser_download_url': 'https://github.com/daschmidt1994/paperdeck/releases/download/$tag/$n',
+      },
   ],
 };
 
@@ -96,10 +101,33 @@ void main() {
   group('SHA256SUMS', () {
     test('parses sha256sum output', () {
       final hex = 'a' * 64;
-      final sums = Sha256Sums.parse('${hex.toUpperCase()}  paperdeck.aab\n${'b' * 64} *paperdeck-universal.apk\nnonsense\n');
+      final sums = Sha256Sums.parse(
+        '${hex.toUpperCase()}  paperdeck.aab\n${'b' * 64} *paperdeck-universal.apk\nnonsense\n',
+      );
       expect(sums['paperdeck.aab'], hex);
       expect(sums['paperdeck-universal.apk'], 'b' * 64);
       expect(sums['missing'], isNull);
+    });
+
+    test('accepts the ./name entries written by releases up to 0.1.5', () {
+      final sums = Sha256Sums.parse('${'c' * 64}  ./paperdeck-arm64-v8a.apk\n');
+      expect(sums['paperdeck-arm64-v8a.apk'], 'c' * 64);
+    });
+  });
+
+  group('release notes markdown', () {
+    test('joins wrapped bullet lines, drops HTML comments and keeps headings', () {
+      const notes =
+          '## [0.1.5] - 2026-12-20\n\n### Changed\n\n- Notification centre shows titles (looked up live;\n'
+          '  falls back to the number when offline).\n- README\n  and guide.\n\nPush image: `x`\n\n'
+          '<!-- Release notes generated using configuration in .github/release.yml -->\n';
+      expect(SimpleMarkdown.blocks(notes), [
+        ('h', 2, '[0.1.5] - 2026-12-20'),
+        ('h', 3, 'Changed'),
+        ('li', 0, 'Notification centre shows titles (looked up live; falls back to the number when offline).'),
+        ('li', 0, 'README and guide.'),
+        ('p', 0, 'Push image: `x`'),
+      ]);
     });
   });
 
@@ -115,12 +143,20 @@ void main() {
     setUp(() {
       tmp = Directory.systemTemp.createTempSync('updates_test');
       adapter = FakeAdapter();
-      adapter.on('GET', '/daschmidt1994/paperdeck/releases/download/v0.1.4/paperdeck-universal.apk', (_) => FakeResponse(200, bytes: bytes));
+      adapter.on(
+        'GET',
+        '/daschmidt1994/paperdeck/releases/download/v0.1.4/paperdeck-universal.apk',
+        (_) => FakeResponse(200, bytes: bytes),
+      );
       downloader = UpdateDownloader(dio: Dio()..httpClientAdapter = adapter, cacheDir: () async => tmp);
     });
     tearDown(() => tmp.deleteSync(recursive: true));
 
-    void sums(String body) => adapter.on('GET', '/daschmidt1994/paperdeck/releases/download/v0.1.4/SHA256SUMS', (_) => FakeResponse(200, bytes: utf8.encode(body)));
+    void sums(String body) => adapter.on(
+      'GET',
+      '/daschmidt1994/paperdeck/releases/download/v0.1.4/SHA256SUMS',
+      (_) => FakeResponse(200, bytes: utf8.encode(body)),
+    );
 
     test('verifies and keeps the file', () async {
       sums('$good  paperdeck-universal.apk\n');
@@ -246,8 +282,13 @@ void main() {
           return FakeResponse(status, json: json ?? {});
         });
       return GithubReleaseSource(
-        dio: Dio(BaseOptions(baseUrl: 'https://api.github.com', validateStatus: (_) => true, headers: {'Accept': 'application/vnd.github+json'}))
-          ..httpClientAdapter = adapter,
+        dio: Dio(
+          BaseOptions(
+            baseUrl: 'https://api.github.com',
+            validateStatus: (_) => true,
+            headers: {'Accept': 'application/vnd.github+json'},
+          ),
+        )..httpClientAdapter = adapter,
       );
     }
 
