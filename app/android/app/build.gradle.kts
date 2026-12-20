@@ -1,41 +1,92 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
-    // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
+}
+
+val keyProperties = Properties()
+val keyFile = rootProject.file("key.properties")
+if (keyFile.isFile) keyFile.inputStream().use { keyProperties.load(it) }
+
+fun signingValue(variable: String, property: String): String? =
+    (System.getenv(variable) ?: keyProperties.getProperty(property))?.takeIf { it.isNotBlank() }
+
+val releaseStore = signingValue("PAPERDECK_KEYSTORE_FILE", "storeFile")?.let { rootProject.file(it) }
+val releaseStorePassword = signingValue("PAPERDECK_KEYSTORE_PASSWORD", "storePassword")
+val releaseAlias = signingValue("PAPERDECK_KEY_ALIAS", "keyAlias")
+val releaseKeyPassword = signingValue("PAPERDECK_KEY_PASSWORD", "keyPassword")
+val signingReady = releaseStore != null && releaseStorePassword != null &&
+    releaseAlias != null && releaseKeyPassword != null
+val allowDebugSigning = System.getenv("PAPERDECK_ALLOW_DEBUG_SIGNING") == "true" &&
+    System.getenv("CI") != "true"
+
+// Keep IDE sync, debug and profile tasks usable without distribution credentials.
+if (!signingReady && !allowDebugSigning) {
+    val requireReleaseKey = tasks.register("requireReleaseKey") {
+        doLast {
+            throw GradleException(
+                "Missing release credentials. Set PAPERDECK_KEYSTORE_FILE, PAPERDECK_KEYSTORE_PASSWORD, " +
+                    "PAPERDECK_KEY_ALIAS and PAPERDECK_KEY_PASSWORD or complete android/key.properties."
+            )
+        }
+    }
+    tasks.matching { it.name == "preReleaseBuild" }.configureEach {
+        dependsOn(requireReleaseKey)
+    }
 }
 
 android {
     namespace = "at.daschmidt.paperdeck"
-    compileSdk = flutter.compileSdkVersion
+    // flutter_local_notifications requires SDK 37 and core library desugaring.
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+        isCoreLibraryDesugaringEnabled = true
     }
 
     defaultConfig {
-        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
         applicationId = "at.daschmidt.paperdeck"
-        // You can update the following values to match your application needs.
-        // For more information, see: https://flutter.dev/to/review-gradle-config.
-        minSdk = flutter.minSdkVersion
+        minSdk = 24
         targetSdk = flutter.targetSdkVersion
-        // Uses the version code from pubspec.yaml. When using split APKs, 1000 * ABI_VERSION
-        // is added automatically by Flutter. (https://developer.android.com/studio/build/configure-apk-splits#configure-APK-versions)
-        // You can force using the value of versionCode by specifying the `-P force-version-code-ignoring-abi=true`
-        // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
     }
 
-    buildTypes {
-        release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+    dependenciesInfo {
+        includeInApk = false
+        includeInBundle = false
+    }
+
+    signingConfigs {
+        if (signingReady) {
+            create("release") {
+                storeFile = releaseStore
+                storePassword = releaseStorePassword
+                keyAlias = releaseAlias
+                keyPassword = releaseKeyPassword
+            }
         }
     }
+
+    buildTypes {
+        release {
+            when {
+                signingReady -> signingConfig = signingConfigs.getByName("release")
+                allowDebugSigning -> signingConfig = signingConfigs.getByName("debug")
+            }
+            // Revisit after release-mode plugin testing (docs/dev/decisions.md).
+            isShrinkResources = false
+            isMinifyEnabled = false
+        }
+    }
+}
+
+dependencies {
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
 }
 
 kotlin {

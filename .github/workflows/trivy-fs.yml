@@ -1,0 +1,36 @@
+name: Trivy filesystem scan
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          format: sarif
+          output: trivy-fs.sarif
+          severity: HIGH,CRITICAL
+          limit-severities-for-sarif: 'true'
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: trivy-fs
+          path: trivy-fs.sarif
+          if-no-files-found: error
+      - uses: github/codeql-action/upload-sarif@v4.39.7
+        if: github.event.repository.private == false || vars.CODE_SECURITY_ENABLED == 'true'
+        with:
+          sarif_file: trivy-fs.sarif
+          category: trivy-fs

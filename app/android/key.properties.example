@@ -1,0 +1,5 @@
+# Copy to app/android/key.properties. Resolve relative paths from app/android.
+storeFile=/absolute/path/to/release.jks
+storePassword=
+keyAlias=release
+keyPassword=
