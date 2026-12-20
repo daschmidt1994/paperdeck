@@ -21,6 +21,10 @@ final wifiProvider = Provider<Future<bool> Function()>(
       () async => (await Connectivity().checkConnectivity()).contains(ConnectivityResult.wifi),
 );
 
+final wifiChangesProvider = Provider<Stream<bool>>(
+  (ref) => Connectivity().onConnectivityChanged.map((results) => results.contains(ConnectivityResult.wifi)),
+);
+
 final syncServiceProvider = NotifierProvider<SyncService, SyncProgress>(SyncService.new);
 
 enum SyncPhase { idle, running, complete, wifiRequired, failed, maintenance }
@@ -65,6 +69,7 @@ class SyncService extends Notifier<SyncProgress> {
     final token = CancelToken();
     final unregister = run.onDispose(token.cancel);
     state = const SyncProgress(SyncPhase.running);
+    StreamSubscription<bool>? wifiSubscription;
     var phase = SyncPhase.complete;
     Object? error;
     try {
@@ -80,13 +85,30 @@ class SyncService extends Notifier<SyncProgress> {
       if (!run.mounted) return;
       final settings = ref.read(appSettingsProvider);
       if (settings.offlineEnabled) {
+        // Stop an in-flight transfer if a device roams from Wi-Fi to cellular.
+        // On cellular at startup we can still reconcile metadata and deletions.
+        if (settings.offlineWifiOnly) {
+          var connected = await ref.read(wifiProvider)();
+          if (!run.mounted) return;
+          wifiSubscription = ref.read(wifiChangesProvider).listen((wifi) {
+            if (connected && !wifi && run.mounted && ref.read(appSettingsProvider).offlineWifiOnly) {
+              token.cancel(SyncPhase.wifiRequired);
+            }
+            connected = wifi;
+          }, onError: token.cancel);
+        }
         phase = await _syncFiles(session.client!, id, db, token, repair);
       }
     } catch (e) {
       phase = SyncPhase.failed;
       error = e;
     } finally {
+      await wifiSubscription?.cancel();
       if (run.mounted) {
+        if (token.cancelError?.error == SyncPhase.wifiRequired) {
+          phase = SyncPhase.wifiRequired;
+          error = null;
+        }
         try {
           // Store only stable event codes. The log viewer localizes them.
           await db.log(id, error == null ? 'info' : 'error', phase.name);
@@ -116,6 +138,7 @@ class SyncService extends Notifier<SyncProgress> {
     final root = await ref.read(offlineRootProvider)();
     final dir = offlineDirectory(root, id);
     final existing = {for (final item in await db.offlineDocs(id)) item.docId: item};
+    if (token.isCancelled) return SyncPhase.idle;
     if (!repair && !ref.read(appSettingsProvider).offlineAutoDownload && existing.isEmpty) return SyncPhase.complete;
     await dir.create(recursive: true);
     final seen = <int>{};
@@ -164,6 +187,7 @@ class SyncService extends Notifier<SyncProgress> {
       }
       if (result.results.isEmpty) throw ApiException(ApiErrorKind.server);
     }
+    if (token.isCancelled || !ref.read(appSettingsProvider).offlineEnabled) return SyncPhase.idle;
     for (final old in existing.values) {
       if (token.isCancelled) return SyncPhase.idle;
       await _removeFile(dir, old.path);

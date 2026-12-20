@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -38,12 +39,14 @@ void main() {
   late ProviderContainer container;
   late SyncService sync;
   late bool wifi;
+  late StreamController<bool> connection;
   late List<int> ids;
   late String modified;
   late int downloads;
 
   setUp(() async {
     wifi = true;
+    connection = StreamController<bool>.broadcast(sync: true);
     ids = [1, 2];
     modified = '2026-01-01T10:00:00Z';
     downloads = 0;
@@ -96,6 +99,7 @@ void main() {
         cacheDbProvider.overrideWithValue(db),
         sharedPreferencesProvider.overrideWithValue(prefs),
         offlineRootProvider.overrideWithValue(() async => root),
+        wifiChangesProvider.overrideWithValue(connection.stream),
         wifiProvider.overrideWithValue(() async => wifi),
       ],
       retry: (_, _) => null,
@@ -105,6 +109,7 @@ void main() {
   });
   tearDown(() async {
     container.dispose();
+    await connection.close();
     await db.close();
     await root.delete(recursive: true);
   });
@@ -147,6 +152,22 @@ void main() {
     expect(downloads, 0);
     await sync.syncNow(repair: true);
     expect(downloads, 2);
+  });
+
+  test('leaving Wi-Fi cancels an active download without replacing the good copy', () async {
+    await sync.syncNow();
+    final one = (await db.offline('a', 1))!;
+    modified = '2026-03-01T10:00:00Z';
+    adapter.on('GET', '/api/documents/1/download/', (r) {
+      wifi = false;
+      connection.add(false);
+      return FakeResponse(200, bytes: [9, 9]);
+    });
+    await sync.syncNow();
+    expect(container.read(syncServiceProvider).phase, SyncPhase.wifiRequired);
+    expect(await File(one.path).readAsBytes(), [1, 1]);
+    expect((await db.offline('a', 1))!.modified, one.modified);
+    expect(connection.hasListener, isFalse);
   });
 
   test('failed replacements and incomplete listings preserve the last good copy', () async {
