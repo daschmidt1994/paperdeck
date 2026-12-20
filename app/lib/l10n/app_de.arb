@@ -83,5 +83,124 @@
   "homeFileTypes": "Dateitypen",
   "emptyTitle": "Hier ist noch nichts",
   "noResults": "Keine Ergebnisse",
-  "unknownValue": "Unbekannt"
+  "unknownValue": "Unbekannt",
+  "inboxTitle": "Posteingang",
+  "inboxCount": "{count} Dokumente",
+  "@inboxCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "inboxMarkAllDone": "Alle als erledigt markieren",
+  "inboxMarkAllDoneConfirm": "{count} Dokument(e) als erledigt markieren? Das Posteingangs-Tag wird entfernt.",
+  "@inboxMarkAllDoneConfirm": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "inboxEmptyTitle": "Alles erledigt",
+  "inboxEmptyMessage": "Neue Dokumente mit dem Posteingangs-Tag landen hier.",
+  "inboxEmptyNoInboxTag": "Kein Posteingangs-Tag konfiguriert. Dokumente erscheinen hier erst, nachdem du einen angelegt hast.",
+  "inboxSwipeRight": "Als erledigt markieren",
+  "inboxSwipeLeft": "Löschen",
+  "inboxDeleteConfirm": "Dieses Dokument löschen?",
+  "inboxUndo": "Rückgängig",
+  "inboxOfflineBanner": "Offline – Daten vom {time}",
+  "@inboxOfflineBanner": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "labelsTitle": "Labels",
+  "labelsTabsTags": "Tags",
+  "labelsTabsCorrespondents": "Korrespondenten",
+  "labelsTabsDocumentTypes": "Dokumenttypen",
+  "labelsTabsStoragePaths": "Speicherpfade",
+  "labelsTabsCustomFields": "Felder",
+  "labelsSearch": "Suche",
+  "labelsCreate": "Erstellen",
+  "labelsEdit": "Bearbeiten",
+  "labelsDelete": "Löschen",
+  "labelsFilter": "Filter",
+  "labelsInboxTag": "Posteingangs-Tag",
+  "labelsColor": "Farbe",
+  "labelsMatchingAlgorithm": "Zuordnungsalgorithmus",
+  "labelsMatchText": "Zuordnungstext",
+  "labelsInsensitive": "Groß-/Kleinschreibung ignorieren",
+  "labelsParent": "Übergeordnet",
+  "labelsPathTemplate": "Pfadvorlage",
+  "labelsPathHelp": "Verwende {correspondent}, {document_type}, {storage_path}, {year}, {month}, {day} Platzhalter.",
+  "labelsTestPath": "Testen",
+  "labelsDocumentCount": "{count} Dokumente",
+  "@labelsDocumentCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "labelsDeleteConfirm": "\"{name}\" löschen? {count} Dokument(e) werden enttaggt.",
+  "@labelsDeleteConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "labelsNoPermission": "Du kannst keine Labels erstellen oder bearbeiten.",
+  "labelsAlgorithmNone": "Keine",
+  "labelsAlgorithmAny": "Beliebiges Wort",
+  "labelsAlgorithmAll": "Alle Wörter",
+  "labelsAlgorithmLiteral": "Exakte Übereinstimmung",
+  "labelsAlgorithmRegex": "Regulärer Ausdruck",
+  "labelsAlgorithmFuzzy": "Fuzzy",
+  "labelsAlgorithmAuto": "Automatisch",
+  "labelsAlgorithmNoneHelp": "Keine automatische Zuordnung.",
+  "labelsAlgorithmAnyHelp": "Dokument wird zugeordnet, wenn ein beliebiges Wort im Text gefunden wird.",
+  "labelsAlgorithmAllHelp": "Dokument wird zugeordnet, wenn alle Wörter im Text gefunden werden.",
+  "labelsAlgorithmLiteralHelp": "Dokument wird zugeordnet, wenn der exakte Text gefunden wird.",
+  "labelsAlgorithmRegexHelp": "Dokument wird zugeordnet, wenn der Text dem regulären Ausdruck entspricht.",
+  "labelsAlgorithmFuzzyHelp": "Dokument wird zugeordnet, wenn der Text ähnlich ist (Fuzzy-Matching).",
+  "labelsAlgorithmAutoHelp": "Paperless entscheidet automatisch den besten Zuordnungsalgorithmus.",
+  "labelsCustomFieldString": "Text",
+  "labelsCustomFieldUrl": "URL",
+  "labelsCustomFieldDate": "Datum",
+  "labelsCustomFieldBoolean": "Boolean",
+  "labelsCustomFieldInteger": "Ganzzahl",
+  "labelsCustomFieldFloat": "Zahl",
+  "labelsCustomFieldMonetary": "Betrag",
+  "labelsCustomFieldDocumentLink": "Dokument-Link",
+  "labelsCustomFieldSelect": "Auswahl",
+  "labelsCustomFieldLongText": "Langtext",
+  "labelsCustomFieldOptions": "Optionen",
+  "labelsCustomFieldDefaultCurrency": "Standardwährung",
+  "labelsCustomFieldAddOption": "Option hinzufügen",
+  "labelsCustomFieldRename": "Umbenennen",
+  "labelsCustomFieldDeleteConfirm": "Feld \"{name}\" löschen?",
+  "@labelsCustomFieldDeleteConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "labelsColorHex": "Hex-Farbe",
+  "labelsColorHexHelp": "Gib eine 6-stellige Hex-Farbe wie #ff0000 ein.",
+  "labelsValidationNameRequired": "Name ist erforderlich.",
+  "labelsValidationPathRequired": "Pfad ist erforderlich.",
+  "labelsValidationColorInvalid": "Ungültige Farbe.",
+  "labelsValidationMatchRequired": "Zuordnungstext ist für diesen Algorithmus erforderlich.",
+  "labelsValidationNameTooLong": "Name ist zu lang.",
+  "labelsValidationPathTooLong": "Pfad ist zu lang.",
+  "labelsValidationMatchTooLong": "Zuordnungstext ist zu lang.",
+  "labelsValidationPathInvalid": "Ungültige Pfadvorlage."
 }

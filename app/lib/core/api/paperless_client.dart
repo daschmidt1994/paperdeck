@@ -397,6 +397,15 @@ class PaperlessClient {
     await _dio.delete<void>('/api/custom_fields/$id/');
   });
 
+  /// `POST /api/storage_paths/test/` — resolves a storage-path template against a document.
+  Future<String> testStoragePath(String pathTemplate, int documentId) => _wrap(() async {
+    final r = await _dio.post<Map<String, dynamic>>(
+      '/api/storage_paths/test/',
+      data: {'path': pathTemplate, 'document': documentId},
+    );
+    return r.data?.toString().trim() ?? '';
+  });
+
   // ---------------------------------------------------------------- saved views
 
   Future<List<SavedView>> savedViews() => _wrap(() async {
