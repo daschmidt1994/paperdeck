@@ -449,6 +449,81 @@
   "pushServerError": "Push server error",
   "pushDocumentTypes": "Document types",
   "pushMarkAllRead": "Mark all as read",
+  "receiptsRow": "Receipt (QR code)",
+  "receiptsRowHint": "Scan the QR code on a receipt: digital receipt link or Austrian RKSV code",
+  "receiptsScan": "Scan receipt QR code",
+  "receiptsCamera": "Camera unavailable. Check the camera permission.",
+  "receiptsUnsupported": "Unsupported receipt code",
+  "receiptsUnsupportedBody": "Not a receipt link or an RKSV code:\n{preview}",
+  "@receiptsUnsupportedBody": {
+    "placeholders": {
+      "preview": {
+        "type": "String"
+      }
+    }
+  },
+  "receiptsConfirmTitle": "Download receipt?",
+  "receiptsConfirmBody": "The file will be downloaded from {host}. Your Paperless login is not sent there.",
+  "@receiptsConfirmBody": {
+    "placeholders": {
+      "host": {
+        "type": "String"
+      }
+    }
+  },
+  "receiptsInsecure": "This link is not encrypted (HTTP).",
+  "receiptsDownload": "Download",
+  "receiptsDownloading": "Downloading receipt…",
+  "receiptsOpenBrowser": "Open in browser",
+  "receiptsErrorNetwork": "The receipt could not be downloaded. Check your connection.",
+  "receiptsErrorStatus": "The server answered with an error (HTTP {code}).",
+  "@receiptsErrorStatus": {
+    "placeholders": {
+      "code": {
+        "type": "int"
+      }
+    }
+  },
+  "receiptsErrorTooLarge": "The file is larger than 25 MB.",
+  "receiptsErrorUnsupported": "The link does not lead to a PDF or an image (probably a web page).",
+  "receiptsErrorTimeout": "The download took too long.",
+  "receiptsReview": "Save receipt",
+  "receiptsTitleRksv": "Kassenbon {date} {total} €",
+  "@receiptsTitleRksv": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "receiptsTitleLink": "Kassenbon {host} {date}",
+  "@receiptsTitleLink": {
+    "placeholders": {
+      "host": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "receiptsFileInfo": "{type} · {size}",
+  "@receiptsFileInfo": {
+    "placeholders": {
+      "type": {
+        "type": "String"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "receiptsSettings": "Receipts",
+  "receiptsSettingsHint": "Default tags, correspondent and document type for scanned receipts",
+  "receiptsPdfFailed": "The PDF could not be created.",
   "settingsAuthReason": "Verify your identity to access Paperdeck.",
   "settingsUnlock": "Unlock",
   "settingsPasscode": "Use passcode",

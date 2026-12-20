@@ -314,15 +314,16 @@ void main() {
     expect(find.text('pending.pdf'), findsNothing);
   });
 
-  testWidgets('German add sheet offers exactly the scanner and the file picker', (tester) async {
+  testWidgets('German add sheet offers the scanner, the file picker and the receipt scanner', (tester) async {
     await tester.pumpWidget(_app(_addButton(), locale: 'de'));
     await tester.pumpAndSettle();
     await tester.tap(find.byIcon(Icons.add));
     await tester.pumpAndSettle();
     expect(find.text('Dokument hinzufügen'), findsOneWidget);
-    expect(find.byType(ListTile), findsNWidgets(2));
+    expect(find.byType(ListTile), findsNWidgets(3));
     expect(find.text('Scanner'), findsOneWidget);
     expect(find.text('Datei hochladen'), findsOneWidget);
+    expect(find.text('Kassenbon (QR-Code)'), findsOneWidget);
   });
 
   testWidgets('form returns title, inbox tag, suggested ASN and typed values', (tester) async {

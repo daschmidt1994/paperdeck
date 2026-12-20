@@ -15,6 +15,7 @@ import '../security/app_lock.dart';
 import 'account_card.dart';
 import 'settings_rows.dart';
 import 'sync_card.dart';
+import '../receipts/receipt_defaults_screen.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -147,6 +148,16 @@ class SettingsScreen extends ConsumerWidget {
                         s.removeInboxTagsOnSave,
                         (v) => update((s) => s.copyWith(removeInboxTagsOnSave: v)),
                         hint: l.settingsInboxHint,
+                      ),
+                      // Receipt scanner defaults.
+                      setting(
+                        Icons.receipt_long_outlined,
+                        l.receiptsSettings,
+                        hint: l.receiptsSettingsHint,
+                        tap: () => Navigator.push<void>(
+                          context,
+                          MaterialPageRoute(builder: (_) => const ReceiptDefaultsScreen()),
+                        ),
                       ),
                     ]),
                   ),
