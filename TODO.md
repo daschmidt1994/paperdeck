@@ -1,47 +1,20 @@
-# TODO / progress
+# Integration and release checklist
 
-Legend: ✅ done and verified (build/test actually ran) · 🟡 implemented, not yet verified on a device/server · ⬜ open · ❌ not implemented (with reason)
+## Checked in this worktree
 
-## Core Infrastructure
+- [x] Run Flutter localization generation, analysis, unit tests and read-only Paperless smoke tests.
+- [x] Run the push service test suite and Ruff against the locked environment.
+- [x] Check native minimums against resolved plugin declarations and parse the Runner signing configuration.
+- [x] Parse workflow YAML, check action metadata, lint workflows and exercise version, changelog and profile handling.
+- [x] Document the signing inputs, setup, contribution and private reporting paths.
 
-- ✅ Paperless-ngx API captured from a live 3.6.2 server (API v10): `docs/research/paperless-ngx-3.6.2-openapi.json`
-- ✅ Architecture, compatibility matrix, security concept: `docs/dev/app-architecture.md`, `docs/dev/security.md`
-- ✅ Flutter 3.50.3 stable (Dart 3.14.3) base established
-- ✅ GitHub Actions CI/CD pipeline: analyze+test, Android debug build, iOS build
+## Before the first public release
 
-## App Signing & Release
-
-- ✅ Android Gradle signing config (`key.properties` + env var keystore)
-- ✅ iOS Podfile with deployment target iOS 15.0; ExportOptions plists
-- ✅ iOS entitlements file with APNs configuration
-- ✅ CI release workflow (Android APK/AAB + IPA/XCArchive + GHCR push-server image)
-- 🟡 First real signed release — needs keystore + iOS certificates set as secrets
-
-## Push Server (`push-server/`)
-
-- ✅ Core, REST API, admin UI, sync/webhook/reminders/delivery, CLI
-- ✅ Alembic migration on empty SQLite
-- ✅ ruff + pytest in CI
-- ✅ Docker multi-arch build in CI
-- 🟡 Integration tests marked `@pytest.mark.paperless` against a real Paperless-ngx (no such tests written yet)
-- ❌ Backup/restore of PostgreSQL via the CLI (documented `pg_dump`/`pg_restore` instead)
-- ❌ App-side registration flow (Android app not part of this branch)
-
-## Documentation
-
-- ✅ README.md (comprehensive, bilingual)
-- ✅ docs/dev/ci.md (workflow documentation)
-- ✅ docs/dev/decisions.md (ADRs for all major tech choices)
-- ✅ CHANGELOG.md (Keep a Changelog format)
-- ⬜ User-facing docs for push server setup (extend existing selfhosting/*.md)
-- ⬜ Contribution guide (CONTRIBUTING.md)
-- ⬜ Security advisory template (.github/SECURITY.md)
-
-## Remaining Tasks
-
-- [ ] Add CONTRIBUTING.md with development setup instructions
-- [ ] Add .github/SECURITY.md with security policy
-- [ ] Run first end-to-end TestFlight build (requires iOS certificates)
-- [ ] Configure Apple Developer team provisioning for TestFlight
-- [ ] Generate Android keystore and upload secrets to GitHub
-- [ ] Verify ProGuard keep-rules are sufficient when minify is enabled
+- [ ] Integrate document browsing, search, labels, inbox, uploads, settings and push registration. Retest the combined app, account isolation and offline paths.
+- [ ] Verify the push worker's server configuration, APNs and FCM registration and Android notification permission handling. Align the root Compose image and update repository with the new package name.
+- [ ] Run hosted Android debug, iOS unsigned and server container builds. Confirm release builds reject absent keys and local debug signing remains opt-in.
+- [ ] Verify signed APKs and bundle on CI with the existing Android secrets. Test installation and upgrade using the same APK variant.
+- [ ] Test an unsigned iOS archive, then provision Apple signing and App Store Connect credentials for the signed route. Confirm TestFlight processing and APNs production delivery.
+- [ ] Check GHCR package permissions, both architecture scans, attestations and release assets after publication. Exercise backup and restore on a disposable deployment.
+- [ ] Capture original, anonymized app screenshots for `docs/screenshots/` and date the first changelog entry at release.
+- [ ] Evaluate release shrinking on physical devices once scanner, PDF, notifications and authentication are integrated.
