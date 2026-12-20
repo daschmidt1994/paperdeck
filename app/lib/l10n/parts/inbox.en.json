@@ -1,0 +1,35 @@
+{
+  "inboxTitle": "Inbox",
+  "inboxCount": "{count} documents",
+  "@inboxCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "inboxMarkAllDone": "Mark all as done",
+  "inboxMarkAllDoneConfirm": "Mark {count} document(s) as done? This removes the inbox tag from all of them.",
+  "@inboxMarkAllDoneConfirm": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "inboxEmptyTitle": "All done",
+  "inboxEmptyMessage": "New documents with the inbox tag will land here.",
+  "inboxEmptyNoInboxTag": "No inbox tag configured. Documents will not appear here until you create one.",
+  "inboxSwipeRight": "Mark as done",
+  "inboxSwipeLeft": "Delete",
+  "inboxDeleteConfirm": "Delete this document?",
+  "inboxUndo": "Undo",
+  "inboxOfflineBanner": "Offline – showing data from {time}",
+  "@inboxOfflineBanner": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  }
+}
