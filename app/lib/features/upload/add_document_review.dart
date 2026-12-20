@@ -1,302 +1,171 @@
-// Review screen for scanned pages: thumbnails, reorder by drag, delete, rotate, add more.
-//
-// After the scanner returns page images, this screen lets the user:
-// - View thumbnails in order
-// - Reorder pages by drag-and-drop
-// - Delete pages
-// - Rotate pages 90°
-// - Add more pages by scanning again
-// Then continue to the upload form.
-
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:cunning_document_scanner/cunning_document_scanner.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:path/path.dart' as p;
-import 'package:path_provider/path_provider.dart';
-import 'package:uuid/uuid.dart';
 
 import '../../core/widgets/common.dart';
+import 'scan_assembly.dart';
+import 'upload_queue.dart';
 
-/// State of a scanned page in the review screen.
-class ReviewPage {
-  ReviewPage({
-    required this.path,
-    this.rotation = 0,
-  });
-
-  final String path;
-  int rotation; // 0, 90, 180, 270
-
-  ReviewPage copyWith({String? path, int? rotation}) => ReviewPage(
-        path: path ?? this.path,
-        rotation: rotation ?? this.rotation,
-      );
-
-  int get rotatedRotation => (rotation ~/ 90) % 4 * 90;
+Future<List<ScanPage>> scanPages(BuildContext context) async {
+  final l = context.l10n;
+  try {
+    final result = await CunningDocumentScanner.scanDocuments(
+      scannerSource: ScannerSource.camera,
+      androidScannerMode: AndroidScannerMode.full,
+      output: ScanOutput.images,
+    );
+    if (result == null) return [];
+    if (result.discardedPages > 0 && context.mounted) showSnack(context, l.uploadLimit);
+    return result.images.map(ScanPage.new).toList();
+  } on CunningDocumentScannerException catch (e) {
+    if (context.mounted) {
+      showSnack(context, e.code?.toLowerCase() == 'permission_denied' ? l.uploadScanDenied : l.uploadScanError);
+    }
+  } catch (_) {
+    if (context.mounted) showSnack(context, l.uploadScanError);
+  }
+  return [];
 }
 
-/// Shows the review screen for scanned pages. Returns the final list of paths
-/// (in order) when the user taps "Continue".
-Future<List<String>> showReviewScreen(
-  BuildContext context, {
-  required List<String> initialPaths,
-  required Map<String, dynamic> metadata,
-}) async {
-  final pages = initialPaths
-      .map((path) => ReviewPage(path: path))
-      .toList();
-
-  final result = await showModalBottomSheet<List<String>>(
-    context: context,
-    isScrollControlled: true,
-    builder: (ctx) => _ReviewScreen(pages: pages),
-  );
-
-  return result ?? const [];
-}
-
-class _ReviewScreen extends StatefulWidget {
-  const _ReviewScreen({required this.pages});
-
-  final List<ReviewPage> pages;
+class ScanReview extends StatefulWidget {
+  const ScanReview({super.key, required this.pages, required this.asPdf});
+  final List<ScanPage> pages;
+  final bool asPdf;
 
   @override
-  State<_ReviewScreen> createState() => _ReviewScreenState();
+  State<ScanReview> createState() => _ScanReviewState();
 }
 
-class _ReviewScreenState extends State<_ReviewScreen> {
-  late List<ReviewPage> _pages = List.from(widget.pages);
+class _ScanReviewState extends State<ScanReview> {
+  late final _pages = [...widget.pages];
+  bool _busy = false;
+
+  Future<void> _add() async {
+    setState(() => _busy = true);
+    final pages = await scanPages(context);
+    if (mounted) {
+      setState(() {
+        _pages.addAll(pages);
+        _busy = false;
+      });
+    }
+  }
+
+  UploadFile _file(String name, Uint8List bytes) => UploadFile(name, () async => bytes);
+
+  Future<void> _finish() async {
+    setState(() => _busy = true);
+    try {
+      final data = await assembleScan(_pages, asPdf: widget.asPdf);
+      if (!mounted) return;
+      final name = '${context.l10n.uploadScanName} ${DateFormat('yyyy-MM-dd HH-mm-ss').format(DateTime.now())}';
+      Navigator.pop(context, <UploadFile>[
+        if (widget.asPdf)
+          _file('$name.pdf', data.single)
+        else
+          for (final (index, bytes) in data.indexed) _file('$name-${index + 1}.jpg', bytes),
+      ]);
+    } catch (_) {
+      if (mounted) {
+        setState(() => _busy = false);
+        showSnack(context, context.l10n.uploadScanError);
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    final colors = context.colors;
-
-    return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            // Header
-            Row(
-              children: [
-                Text(l.reviewTitle, style: context.text.titleLarge?.copyWith(fontWeight: FontWeight.w600)),
-                const Spacer(),
-                TextButton(
-                  onPressed: _addMorePages,
-                  child: Text(l.reviewAddPages),
+    return PopScope(
+      canPop: !_busy,
+      child: Scaffold(
+        appBar: AppBar(title: Text(l.uploadReview)),
+        body: _busy
+            ? Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [const CircularProgressIndicator(), const SizedBox(height: 12), Text(l.uploadPrepare)],
                 ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            // Thumbnails grid
-            Flexible(
-              child: _pages.isEmpty
-                  ? Center(
-                      child: Text(
-                        'No pages',
-                        style: context.text.bodyMedium?.copyWith(color: colors.onSurfaceVariant),
-                      ),
-                    )
-                  : GridView.builder(
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: 3,
-                        crossAxisSpacing: 8,
-                        mainAxisSpacing: 8,
-                        childAspectRatio: 0.75,
-                      ),
-                      itemCount: _pages.length,
-                      itemBuilder: (ctx, i) => _PageThumbnail(
-                        page: _pages[i],
-                        index: i,
-                        onDelete: () => _deletePage(i),
-                        onRotate: () => _rotatePage(i),
-                        onTap: () => _showPageDetails(i),
+              )
+            : _pages.isEmpty
+            ? EmptyState(icon: Icons.document_scanner_outlined, title: l.uploadNoPages)
+            : ReorderableListView.builder(
+                buildDefaultDragHandles: false,
+                padding: const EdgeInsets.all(12),
+                itemCount: _pages.length,
+                onReorderItem: (from, to) => setState(() => _pages.insert(to, _pages.removeAt(from))),
+                itemBuilder: (context, index) {
+                  final page = _pages[index];
+                  return Card(
+                    key: ValueKey(page.path),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 10),
+                      child: Row(
+                        children: [
+                          ReorderableDragStartListener(
+                            index: index,
+                            child: Tooltip(
+                              message: l.uploadReorder,
+                              child: const Padding(padding: EdgeInsets.all(12), child: Icon(Icons.drag_handle)),
+                            ),
+                          ),
+                          Expanded(
+                            child: SizedBox(
+                              height: 132,
+                              child: RotatedBox(
+                                quarterTurns: page.turns,
+                                child: Image.file(
+                                  File(page.path),
+                                  cacheWidth: 400,
+                                  fit: BoxFit.contain,
+                                  errorBuilder: (_, _, _) => const Icon(Icons.broken_image_outlined),
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Flexible(child: Text(l.uploadPage(index + 1))),
+                          Column(
+                            children: [
+                              IconButton(
+                                tooltip: l.uploadRotate,
+                                icon: const Icon(Icons.rotate_right),
+                                onPressed: () => setState(() => _pages[index] = page.rotate()),
+                              ),
+                              IconButton(
+                                tooltip: l.actionDelete,
+                                color: context.colors.error,
+                                icon: const Icon(Icons.delete_outline),
+                                onPressed: () => setState(() => _pages.removeAt(index)),
+                              ),
+                            ],
+                          ),
+                        ],
                       ),
                     ),
-            ),
-            const SizedBox(height: 16),
-            // Continue button
-            FilledButton(
-              onPressed: _pages.isEmpty ? null : _continue,
-              child: Text(l.reviewContinue),
-            ),
-            const SizedBox(height: 8),
-          ],
-        ),
-      ),
-    );
-  }
-
-  void _deletePage(int index) {
-    if (_pages.length <= 1) return;
-    setState(() => _pages.removeAt(index));
-  }
-
-  void _rotatePage(int index) {
-    setState(() {
-      _pages[index] = _pages[index].copyWith(
-        rotation: (_pages[index].rotation + 90) % 360,
-      );
-    });
-  }
-
-  Future<void> _addMorePages() async {
-    try {
-      final result = await CunningDocumentScanner.scanDocuments(
-        noOfPages: 10,
-        scannerSource: ScannerSource.camera,
-        output: ScanOutput.images,
-        androidScannerMode: AndroidScannerMode.full,
-      );
-      if (result != null && result.images.isNotEmpty) {
-        final supportDir = await getApplicationSupportDirectory();
-        final newPages = <ReviewPage>[];
-        for (final path in result.images) {
-          final dest = '${supportDir.path}/paperdeck/upload/${Uuid().v4()}.jpg';
-          await File(path).copy(dest);
-          newPages.add(ReviewPage(path: dest));
-        }
-        await CunningDocumentScanner.cleanCache();
-        setState(() => _pages.addAll(newPages));
-      }
-    } on CunningDocumentScannerException catch (e) {
-      if (e.code != 'permission_denied') {
-        ScaffoldMessenger.of(context)
-          ..hideCurrentSnackBar()
-          ..showSnackBar(SnackBar(content: Text('Scan failed: ${e.message}')));
-      }
-    }
-  }
-
-  Future<void> _showPageDetails(int index) async {
-    final page = _pages[index];
-    final result = await showDialog<int>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text('Page ${index + 1}'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text('Rotation: ${page.rotation}°'),
-            const SizedBox(height: 8),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  );
+                },
+              ),
+        bottomNavigationBar: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Wrap(
+              alignment: WrapAlignment.spaceAround,
+              spacing: 8,
               children: [
-                TextButton(
-                  onPressed: () => Navigator.pop(ctx, 90),
-                  child: const Text('Rotate 90°'),
+                TextButton.icon(
+                  onPressed: _busy ? null : _add,
+                  icon: const Icon(Icons.add),
+                  label: Text(l.uploadAddPages),
                 ),
-                TextButton(
-                  onPressed: () => Navigator.pop(ctx, -1),
-                  child: Text('Delete'),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-
-    if (result == 90) {
-      setState(() {
-        _pages[index] = _pages[index].copyWith(
-          rotation: (page.rotation + 90) % 360,
-        );
-      });
-    } else if (result == -1 && _pages.length > 1) {
-      setState(() => _pages.removeAt(index));
-    }
-  }
-
-  void _continue() {
-    Navigator.pop(context, _pages.map((p) => p.path).toList());
-  }
-}
-
-class _PageThumbnail extends StatelessWidget {
-  const _PageThumbnail({
-    required this.page,
-    required this.index,
-    required this.onDelete,
-    required this.onRotate,
-    required this.onTap,
-  });
-
-  final ReviewPage page;
-  final int index;
-  final VoidCallback onDelete;
-  final VoidCallback onRotate;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-
-    return GestureDetector(
-      onTap: onTap,
-      child: Stack(
-        children: [
-          // Thumbnail
-          ClipRRect(
-            borderRadius: BorderRadius.circular(8),
-            child: Image.file(
-              File(page.path),
-              fit: BoxFit.cover,
-              width: double.infinity,
-              height: double.infinity,
-              errorBuilder: (ctx, error, stackTrace) => Container(
-                color: colors.surfaceVariant,
-                child: const Icon(Icons.image_not_supported_outlined),
-              ),
-            ),
-          ),
-          // Index badge
-          Positioned(
-            top: 4,
-            left: 4,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-              decoration: BoxDecoration(
-                color: colors.surfaceVariant.withValues(alpha: 0.8),
-                borderRadius: BorderRadius.circular(4),
-              ),
-              child: Text(
-                '${index + 1}',
-                style: context.text.labelSmall?.copyWith(color: colors.onSurfaceVariant),
-              ),
-            ),
-          ),
-          // Action buttons
-          Positioned(
-            top: 4,
-            right: 4,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                IconButton(
-                  icon: const Icon(Icons.rotate_right, size: 16),
-                  onPressed: onRotate,
-                  padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(),
-                  visualDensity: VisualDensity.compact,
-                ),
-                IconButton(
-                  icon: const Icon(Icons.delete_outline, size: 16),
-                  onPressed: onDelete,
-                  padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(),
-                  visualDensity: VisualDensity.compact,
-                ),
+                FilledButton(onPressed: _busy || _pages.isEmpty ? null : _finish, child: Text(l.actionContinue)),
               ],
             ),
           ),
-        ],
+        ),
       ),
     );
   }
