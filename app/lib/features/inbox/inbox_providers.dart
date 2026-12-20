@@ -1,51 +1,54 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/accounts/session.dart';
+import '../../core/api/api_exception.dart';
 import '../../core/api/document_query.dart';
 import '../../core/api/models.dart';
+import '../../core/api/paperless_client.dart';
 import '../../core/data/repository.dart';
-import '../../core/accounts/session.dart';
 
-/// Documents in inbox, paginated. Sorted by added desc.
-final inboxProvider = FutureProvider.family<Cached<List<Document>>, int>((ref, page) {
-  final client = ref.watch(clientProvider);
-  final stats = ref.watch(statisticsProvider);
-  final inboxTags = switch (stats) {
-    AsyncData(:final value) => value.data.inboxTags,
-    _ => const [],
-  };
-  if (inboxTags.isEmpty) {
-    return const Cached(<Document>[], fromCache: false);
-  }
-  return cachedFetch(
-    ref,
-    key: 'inbox.page$page',
-    fetch: () async {
-      final result = await client.documents(
-        DocumentQuery(
-          tagIds: inboxTags.cast<int>().toSet(),
-          sortField: SortField.added,
-          sortReverse: true,
-        ),
-        page: page,
-        pageSize: 25,
-      );
-      return result.results;
-    },
-    encode: (list) => list.map((d) => d.toJson()).toList(),
-    decode: (v) => _maps(v).map(Document.fromJson).toList(),
-  );
-});
-
-/// Total inbox document count.
-final inboxTotalProvider = FutureProvider<int>((ref) async {
+final inboxCountProvider = FutureProvider<int>((ref) async {
   final stats = await ref.watch(statisticsProvider.future);
   return stats.data.documentsInbox ?? 0;
 });
 
-/// Whether the server has any inbox tag configured.
-final hasInboxTagProvider = FutureProvider<bool>((ref) async {
-  final stats = await ref.watch(statisticsProvider.future);
-  return stats.data.inboxTags.isNotEmpty;
+const inboxQuery = DocumentQuery(inInbox: true, sortField: SortField.added, sortReverse: true);
+
+final inboxProvider = FutureProvider.autoDispose<Cached<Paginated<Document>>>((ref) {
+  final client = ref.watch(clientProvider);
+  return cachedFetch(
+    ref,
+    key: 'inbox.page1',
+    fetch: () => client.documents(inboxQuery),
+    encode: (page) => {
+      'count': page.count,
+      'results': [for (final doc in page.results) doc.toJson()],
+    },
+    decode: (json) => Paginated.fromJson(json! as Map<String, dynamic>, Document.fromJson),
+  );
 });
 
-List<Map<String, dynamic>> _maps(Object? v) => (v as List).cast<Map<String, dynamic>>();
+/// An accepted bulk edit can still be queued. Check completion before offering
+/// Undo so the two jobs cannot run in reverse order.
+Future<TaskStatus> editInboxTags(PaperlessClient client, List<int>? ids, List<int> tags, {bool undo = false}) async {
+  final task = ids == null
+      ? await client.clearInboxTags(tags)
+      : await client.bulkEdit(ids, 'modify_tags', {
+          'add_tags': undo ? tags : <int>[],
+          'remove_tags': undo ? <int>[] : tags,
+        });
+  if (task == null || task.isEmpty) return TaskStatus.success;
+  for (var attempt = 0; attempt < 6; attempt++) {
+    if (attempt > 0) {
+      await Future<void>.delayed(Duration(milliseconds: 300 * attempt));
+    }
+    try {
+      final result = (await client.tasks(taskId: task)).where((t) => t.taskId == task).firstOrNull;
+      if (result != null && result.isFinished) return result.status;
+    } on ApiException {
+      // The write was accepted even if the user cannot read task status.
+      break;
+    }
+  }
+  return TaskStatus.pending;
+}

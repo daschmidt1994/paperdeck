@@ -31,6 +31,24 @@ void main() {
     await client.savedViews();
   }, skip: skip);
 
+  test('inbox tags, newest-first inbox page and custom field options', () async {
+    final stats = await client.statistics();
+    final tags = await client.labels(LabelKind.tag);
+    expect(tags.where((t) => t.isInboxTag).map((t) => t.id), unorderedEquals(stats.inboxTags));
+    final page = await client.documents(const DocumentQuery(inInbox: true, sortField: SortField.added), pageSize: 5);
+    DateTime? previous;
+    for (final doc in page.results) {
+      expect(doc.tags.any(stats.inboxTags.contains), isTrue);
+      if (previous != null && doc.added != null) expect(doc.added!.isAfter(previous), isFalse);
+      previous = doc.added;
+    }
+    for (final field in await client.customFields()) {
+      if (field.dataType == CustomFieldType.select) {
+        expect(field.selectOptions.map((o) => o.id).toSet().length, field.selectOptions.length);
+      }
+    }
+  }, skip: skip);
+
   test('document list, detail, thumbnail, full text search', () async {
     final page = await client.documents(DocumentQuery.empty, pageSize: 5);
     if (page.results.isEmpty) return;

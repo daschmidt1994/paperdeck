@@ -1,35 +1,16 @@
 {
-  "inboxTitle": "Inbox",
-  "inboxCount": "{count} documents",
-  "@inboxCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "inboxMarkAllDone": "Mark all as done",
-  "inboxMarkAllDoneConfirm": "Mark {count} document(s) as done? This removes the inbox tag from all of them.",
-  "@inboxMarkAllDoneConfirm": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
+  "inboxMarkAllDoneConfirm": "{count, plural, =1{Remove the inbox tags from this document?} other{Remove the inbox tags from all {count} documents?}}",
+  "@inboxMarkAllDoneConfirm": {"placeholders": {"count": {"type": "int"}}},
   "inboxEmptyTitle": "All done",
-  "inboxEmptyMessage": "New documents with the inbox tag will land here.",
-  "inboxEmptyNoInboxTag": "No inbox tag configured. Documents will not appear here until you create one.",
-  "inboxSwipeRight": "Mark as done",
-  "inboxSwipeLeft": "Delete",
-  "inboxDeleteConfirm": "Delete this document?",
-  "inboxUndo": "Undo",
-  "inboxOfflineBanner": "Offline – showing data from {time}",
-  "@inboxOfflineBanner": {
-    "placeholders": {
-      "time": {
-        "type": "String"
-      }
-    }
-  }
+  "inboxEmptyMessage": "New documents with an inbox tag will appear here.",
+  "inboxNoTagTitle": "No inbox tag",
+  "inboxNoTagMessage": "Create or edit a tag under Labels and turn on Inbox tag. New documents will then appear here.",
+  "inboxDone": "Marked as done",
+  "inboxMarkDone": "Mark as done",
+  "inboxDeleteConfirm": "Move “{title}” to the trash?",
+  "@inboxDeleteConfirm": {"placeholders": {"title": {"type": "String"}}},
+  "inboxQueued": "The server is processing the change. Refresh to check the result.",
+  "inboxFailed": "The server could not update the inbox tags.",
+  "inboxLoadMore": "Load more"
 }

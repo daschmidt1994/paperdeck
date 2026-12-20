@@ -39,7 +39,7 @@ void main() {
     await client.clearInboxTags([3, 5]);
     expect(jsonDecode(adapter.requests.single.body!), {
       'all': true,
-      'filters': {'is_in_inbox': 1},
+      'filters': {'is_in_inbox': 'true'},
       'method': 'modify_tags',
       'parameters': {
         'add_tags': [],

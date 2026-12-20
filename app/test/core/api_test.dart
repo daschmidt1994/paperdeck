@@ -39,7 +39,8 @@ void main() {
       expect(p['tags__id__all'], '1,2');
       expect(p['correspondent__id__in'], '5');
       expect(p['document_type__isnull'], 1);
-      expect(p['is_in_inbox'], 1);
+      expect(p['is_in_inbox'], 'true');
+      expect(q.copyWith(inInbox: false).toQueryParameters()['is_in_inbox'], 'false');
       expect(p['created__date__gte'], '2026-01-02');
       expect(p['ordering'], 'title');
     });

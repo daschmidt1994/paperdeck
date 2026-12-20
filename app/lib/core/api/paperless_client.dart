@@ -251,25 +251,28 @@ class PaperlessClient {
 
   /// `POST /api/documents/bulk_edit/` with a documented method, e.g. `add_tag`, `remove_tag`, `modify_tags`,
   /// `set_correspondent`, `set_document_type`, `set_storage_path`, `delete`, `reprocess`.
-  Future<void> bulkEdit(List<int> documents, String method, Map<String, dynamic> parameters) => _wrap(() async {
-    await _dio.post<dynamic>(
+  /// Returns the queued task ID when supplied by the server.
+  Future<String?> bulkEdit(List<int> documents, String method, Map<String, dynamic> parameters) => _wrap(() async {
+    final r = await _dio.post<dynamic>(
       '/api/documents/bulk_edit/',
       data: {'documents': documents, 'method': method, 'parameters': parameters},
     );
+    return r.data is Map ? r.data['task_id'] as String? : null;
   });
 
   /// BulkEditRequest for servers that omit the list of all matching document IDs.
   /// Keep the inbox filter fixed so an empty query can never target the entire archive.
-  Future<void> clearInboxTags(List<int> tags) => _wrap(() async {
-    await _dio.post<dynamic>(
+  Future<String?> clearInboxTags(List<int> tags) => _wrap(() async {
+    final r = await _dio.post<dynamic>(
       '/api/documents/bulk_edit/',
       data: {
         'all': true,
-        'filters': {'is_in_inbox': 1},
+        'filters': {'is_in_inbox': 'true'},
         'method': 'modify_tags',
         'parameters': {'add_tags': <int>[], 'remove_tags': tags},
       },
     );
+    return r.data is Map ? r.data['task_id'] as String? : null;
   });
 
   /// Uploads a file (`POST /api/documents/post_document/`). Returns the consumption task UUID.
