@@ -20,7 +20,8 @@ runs:
       if: inputs.android == 'true'
       with:
         distribution: temurin
-        java-version: '17'
+        # Android lint (lintVitalAnalyzeRelease) in the current AGP needs JDK 21 (List.removeLast).
+        java-version: '21'
     - if: inputs.android == 'true'
       shell: bash
       # sdkmanager is not on PATH on ubuntu runners; use the preinstalled cmdline-tools.
