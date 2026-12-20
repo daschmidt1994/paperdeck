@@ -60,8 +60,8 @@ Den Push-Endpunkt stellt der Server des Distributors bereit: entweder das öffen
 ## 3. Schnellstart (Docker Compose)
 
 ```sh
-git clone https://github.com/daschmidt1994/PaperNext-Selfhosted.git
-cd PaperNext-Selfhosted
+git clone https://github.com/daschmidt1994/paperdeck.git
+cd paperdeck
 cp .env.example .env
 $EDITOR .env                # mindestens PAPERDECK_PUBLIC_URL setzen
 docker compose up -d
@@ -75,8 +75,8 @@ docker compose logs push
 - Datenbankmigrationen laufen bei jedem Containerstart automatisch.
 
 `docker/compose.yml` ist derselbe Dienst für die Verwendung mit `-f`; `docker/compose-ntfy.yml` ergänzt einen eigenen
-ntfy-Server (Abschnitt 8). Image: `ghcr.io/daschmidt1994/papernext-push` (Tags `latest` und Release-Versionen, wie vom
-CI des Projekts veröffentlicht). Selbst bauen: `docker build -t papernext-push push-server`; diesen Namen dann in der
+ntfy-Server (Abschnitt 8). Image: `ghcr.io/daschmidt1994/paperdeck-push` (Tags `latest` und Release-Versionen, wie vom
+CI des Projekts veröffentlicht). Selbst bauen: `docker build -t paperdeck-push push-server`; diesen Namen dann in der
 Compose-Datei eintragen.
 
 ### Konfiguration

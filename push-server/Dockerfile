@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-# Paperdeck push server. Build context: ./push-server  (docker build -t papernext-push push-server)
+# Paperdeck push server. Build context: ./push-server  (docker build -t paperdeck-push push-server)
 
 FROM python:3.13-slim AS builder
 ENV PIP_DISABLE_PIP_VERSION_CHECK=1 PIP_NO_CACHE_DIR=1
@@ -13,8 +13,8 @@ ARG VCS_REF=unknown
 ARG BUILD_DATE=unknown
 LABEL org.opencontainers.image.title="Paperdeck push server" \
       org.opencontainers.image.description="Optional self-hosted push server for the Paperdeck Android client (Paperless-ngx)" \
-      org.opencontainers.image.source="https://github.com/daschmidt1994/PaperNext-Selfhosted" \
-      org.opencontainers.image.url="https://github.com/daschmidt1994/PaperNext-Selfhosted" \
+      org.opencontainers.image.source="https://github.com/daschmidt1994/paperdeck" \
+      org.opencontainers.image.url="https://github.com/daschmidt1994/paperdeck" \
       org.opencontainers.image.licenses="GPL-3.0-only" \
       org.opencontainers.image.version="${VERSION}" \
       org.opencontainers.image.revision="${VCS_REF}" \

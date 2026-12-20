@@ -34,6 +34,18 @@ class Settings(BaseSettings):
     trusted_proxies: str = ""
     session_cookie_secure: bool | None = None
 
+    # --- APNs -----------------------------------------------------------------------
+    apns_key_file: str | None = None  # path to .p8 key file
+    apns_key: str | None = None       # inline PEM content
+    apns_key_id: str | None = None
+    apns_team_id: str | None = None
+    apns_topic: str = "at.daschmidt.paperdeck"
+    apns_environment: str = "production"  # production | sandbox
+
+    # --- FCM ------------------------------------------------------------------------
+    fcm_service_account_file: str | None = None
+    fcm_service_account_json: str | None = None
+
     # Tunables that are not part of the documented minimum configuration.
     max_delivery_attempts: int = Field(default=8, ge=1)
     scheduler_seconds: int = Field(default=60, ge=5)

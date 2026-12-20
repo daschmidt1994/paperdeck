@@ -21,7 +21,7 @@ generated once into `$DATA_DIR/secret.key`, 0600 – never hard-code), `PAPERDEC
 `$DATA_DIR/initial-admin-password.txt` 0600 and log only the file path), `PAPERDECK_PUBLIC_URL` (used for webhook
 URLs and pairing QR), `PAPERDECK_LOG_LEVEL`, `PAPERDECK_LOG_JSON` (true), `PAPERDECK_DEFAULT_POLL_SECONDS` (300),
 `PAPERDECK_NTFY_URL` / `PAPERDECK_NTFY_TOKEN` (optional default ntfy server), `PAPERDECK_UPDATE_REPO`
-(`daschmidt1994/PaperNext-Selfhosted`), `PAPERDECK_UPDATE_TOKEN` (optional, for private repos),
+(`daschmidt1994/paperdeck`), `PAPERDECK_UPDATE_TOKEN` (optional, for private repos),
 `PAPERDECK_TRUSTED_PROXIES`, `PAPERDECK_SESSION_COOKIE_SECURE` (auto from public URL scheme).
 
 ## Data model (keep it small)

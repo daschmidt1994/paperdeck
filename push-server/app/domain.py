@@ -55,7 +55,7 @@ PRIORITIES = ["low", "default", "high", "urgent"]
 PRIORITY_RANK = {name: i for i, name in enumerate(PRIORITIES)}
 NTFY_PRIORITY = {"low": 2, "default": 3, "high": 4, "urgent": 5}
 PRIVACY_LEVELS = ["hidden", "minimal", "full"]
-TRANSPORTS = ["unifiedpush", "ntfy"]
+TRANSPORTS = ["unifiedpush", "ntfy", "apns", "fcm"]
 DEFAULT_RULE_EVENTS = [
     EventType.document_added,
     EventType.document_failed,

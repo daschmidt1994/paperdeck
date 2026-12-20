@@ -56,8 +56,8 @@ server) or your own ntfy server (section 8).
 ## 3. Quick start (Docker Compose)
 
 ```sh
-git clone https://github.com/daschmidt1994/PaperNext-Selfhosted.git
-cd PaperNext-Selfhosted
+git clone https://github.com/daschmidt1994/paperdeck.git
+cd paperdeck
 cp .env.example .env
 $EDITOR .env                # set at least PAPERDECK_PUBLIC_URL
 docker compose up -d
@@ -71,7 +71,7 @@ docker compose logs push
 - Database migrations run automatically on every container start.
 
 `docker/compose.yml` is the same service for use with `-f`; `docker/compose-ntfy.yml` adds a self-hosted ntfy server
-(section 8). Image: `ghcr.io/daschmidt1994/papernext-push` (tags `latest` and release versions as published by the project's CI). To build it yourself: `docker build -t papernext-push push-server`; then use that name in the compose file.
+(section 8). Image: `ghcr.io/daschmidt1994/paperdeck-push` (tags `latest` and release versions as published by the project's CI). To build it yourself: `docker build -t paperdeck-push push-server`; then use that name in the compose file.
 
 ### Configuration
 
