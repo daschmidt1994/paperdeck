@@ -1,14 +1,14 @@
 <?xml version="1.0"?>
 <Container version="2">
   <Name>paperdeck-push</Name>
-  <Repository>ghcr.io/daschmidt1994/papernext-push:latest</Repository>
-  <Registry>https://github.com/daschmidt1994/PaperNext-Selfhosted/pkgs/container/papernext-push</Registry>
+  <Repository>ghcr.io/daschmidt1994/paperdeck-push:latest</Repository>
+  <Registry>https://github.com/daschmidt1994/paperdeck/pkgs/container/paperdeck-push</Registry>
   <Network>bridge</Network>
   <Shell>sh</Shell>
   <Privileged>false</Privileged>
-  <Support>https://github.com/daschmidt1994/PaperNext-Selfhosted/issues</Support>
-  <Project>https://github.com/daschmidt1994/PaperNext-Selfhosted</Project>
-  <Overview>Optional self-hosted push server for the Paperdeck Android client. Watches your Paperless-ngx server, evaluates notification rules and reminders and sends privacy-preserving push messages via UnifiedPush or ntfy. It never stores copies of your documents.</Overview>
+  <Support>https://github.com/daschmidt1994/paperdeck/issues</Support>
+  <Project>https://github.com/daschmidt1994/paperdeck</Project>
+  <Overview>Optional self-hosted push server for the Paperdeck app (Android and iOS). Watches your Paperless-ngx server, evaluates notification rules and reminders and sends privacy-preserving push messages via APNs, FCM, UnifiedPush or ntfy. It never stores copies of your documents.</Overview>
   <Category>Productivity: Tools:</Category>
   <WebUI>http://[IP]:[PORT:8080]/</WebUI>
   <ExtraParams>--security-opt=no-new-privileges:true</ExtraParams>
