@@ -59,7 +59,9 @@ const updatesCacheDir = 'updates';
 /// Downloads a release APK and verifies it against the release's `SHA256SUMS`.
 class UpdateDownloader {
   UpdateDownloader({Dio? dio, Future<Directory> Function()? cacheDir})
-    : _dio = dio ?? Dio(BaseOptions(connectTimeout: const Duration(seconds: 15), receiveTimeout: const Duration(minutes: 2))),
+    : _dio =
+          dio ??
+          Dio(BaseOptions(connectTimeout: const Duration(seconds: 15), receiveTimeout: const Duration(minutes: 2))),
       _cacheDir = cacheDir ?? getTemporaryDirectory;
 
   final Dio _dio;
@@ -170,18 +172,22 @@ class InstallController extends Notifier<InstallState> {
       final asset = release.apkFor(await installer.abis());
       if (asset == null) throw const UpdateException(UpdateErrorKind.noAsset);
       final cancel = _cancel = CancelToken();
-      final file = await ref.read(updateDownloaderProvider).download(
-        release,
-        asset,
-        cancelToken: cancel,
-        onProgress: (received, total) =>
-            state = InstallState(phase: InstallPhase.downloading, progress: total > 0 ? received / total : null),
-      );
+      final file = await ref
+          .read(updateDownloaderProvider)
+          .download(
+            release,
+            asset,
+            cancelToken: cancel,
+            onProgress: (received, total) =>
+                state = InstallState(phase: InstallPhase.downloading, progress: total > 0 ? received / total : null),
+          );
       await _install(file);
     } on UpdateException catch (e) {
       state = InstallState(phase: InstallPhase.error, error: e.kind);
     } on DioException catch (e) {
-      state = CancelToken.isCancel(e) ? const InstallState() : const InstallState(phase: InstallPhase.error, error: UpdateErrorKind.network);
+      state = CancelToken.isCancel(e)
+          ? const InstallState()
+          : const InstallState(phase: InstallPhase.error, error: UpdateErrorKind.network);
     } on PlatformException {
       state = const InstallState(phase: InstallPhase.error, error: UpdateErrorKind.installFailed);
     }

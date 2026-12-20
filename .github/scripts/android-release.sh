@@ -32,4 +32,5 @@ for apk in *.apk; do
 done
 # Bundles use JAR signatures. jarsigner can exit successfully for unsigned inputs.
 jarsigner -J-Duser.language=en -verify paperdeck.aab | grep -F 'jar verified.'
-sha256sum ./*.apk ./*.aab > SHA256SUMS
+# Plain file names: the in-app updater looks entries up by asset name.
+sha256sum -- *.apk *.aab > SHA256SUMS

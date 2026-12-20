@@ -66,7 +66,8 @@ class _UpdateScreenState extends ConsumerState<UpdateScreen> with WidgetsBinding
                   const SizedBox(height: 4),
                   Text(
                     [
-                      if (release.publishedAt != null) l.updateReleased(formatDate(context, release.publishedAt!.toLocal())),
+                      if (release.publishedAt != null)
+                        l.updateReleased(formatDate(context, release.publishedAt!.toLocal())),
                       if (asset != null && asset.size > 0) l.updateSize(formatBytes(asset.size)),
                     ].join(' · '),
                     style: context.text.bodyMedium?.copyWith(color: context.colors.onSurfaceVariant),

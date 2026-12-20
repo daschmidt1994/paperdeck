@@ -33,7 +33,12 @@ class FakeDownloader extends UpdateDownloader {
   final File file;
   ReleaseAsset? requested;
   @override
-  Future<File> download(ReleaseInfo release, ReleaseAsset asset, {required void Function(int, int) onProgress, cancelToken}) async {
+  Future<File> download(
+    ReleaseInfo release,
+    ReleaseAsset asset, {
+    required void Function(int, int) onProgress,
+    cancelToken,
+  }) async {
     requested = asset;
     onProgress(1, 2);
     return file;

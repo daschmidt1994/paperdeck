@@ -34,14 +34,11 @@ List<Widget> updateSettingsRows(BuildContext context, WidgetRef ref) {
       }
     } on UpdateCheckException catch (e) {
       if (!context.mounted) return;
-      showSnack(
-        context,
-        switch (e.kind) {
-          UpdateCheckError.rateLimited => l.updateCheckRateLimited,
-          UpdateCheckError.network => l.updateCheckNetwork,
-          UpdateCheckError.invalidResponse => l.updateCheckInvalid,
-        },
-      );
+      showSnack(context, switch (e.kind) {
+        UpdateCheckError.rateLimited => l.updateCheckRateLimited,
+        UpdateCheckError.network => l.updateCheckNetwork,
+        UpdateCheckError.invalidResponse => l.updateCheckInvalid,
+      });
     }
   }
 

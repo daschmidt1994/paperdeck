@@ -143,12 +143,7 @@ class UpdateController extends Notifier<UpdateState> {
       } else {
         await _prefs.remove(_kLatest);
       }
-      state = UpdateState(
-        latest: release,
-        lastCheck: now,
-        dismissed: state.dismissed,
-        autoCheck: state.autoCheck,
-      );
+      state = UpdateState(latest: release, lastCheck: now, dismissed: state.dismissed, autoCheck: state.autoCheck);
     } finally {
       state = state.copyWith(checking: false);
     }
