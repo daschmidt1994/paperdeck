@@ -1,0 +1,5 @@
+{
+  "widgetSettingsHeading": "Home-screen widget",
+  "widgetShowTitles": "Show document titles in widget",
+  "widgetShowTitlesHint": "Off: the widget only shows counts. Titles are never stored for it then."
+}

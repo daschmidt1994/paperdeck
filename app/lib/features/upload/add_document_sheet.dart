@@ -14,11 +14,11 @@ import 'upload_controller.dart';
 import 'upload_form.dart';
 import 'upload_queue.dart';
 
-enum _Source { scanner, picker, receipt }
+enum AddSource { scanner, picker, receipt }
 
 Future<void> showAddDocumentSheet(BuildContext context) async {
   final l = context.l10n;
-  final source = await showModalBottomSheet<_Source>(
+  final source = await showModalBottomSheet<AddSource>(
     context: context,
     showDragHandle: true,
     useSafeArea: true,
@@ -38,21 +38,21 @@ Future<void> showAddDocumentSheet(BuildContext context) async {
               leading: const IconTile(icon: Icons.document_scanner_outlined),
               title: Text(l.uploadScanner),
               subtitle: Text(l.uploadScanHint),
-              onTap: () => Navigator.pop(sheet, _Source.scanner),
+              onTap: () => Navigator.pop(sheet, AddSource.scanner),
             ),
             ListTile(
               contentPadding: const EdgeInsets.symmetric(horizontal: 20),
               leading: const IconTile(icon: Icons.upload_file_outlined),
               title: Text(l.uploadFile),
               subtitle: Text(l.uploadFileHint),
-              onTap: () => Navigator.pop(sheet, _Source.picker),
+              onTap: () => Navigator.pop(sheet, AddSource.picker),
             ),
             ListTile(
               contentPadding: const EdgeInsets.symmetric(horizontal: 20),
               leading: const IconTile(icon: Icons.receipt_long),
               title: Text(l.receiptsRow),
               subtitle: Text(l.receiptsRowHint),
-              onTap: () => Navigator.pop(sheet, _Source.receipt),
+              onTap: () => Navigator.pop(sheet, AddSource.receipt),
             ),
             const SizedBox(height: 16),
           ],
@@ -61,12 +61,18 @@ Future<void> showAddDocumentSheet(BuildContext context) async {
     ),
   );
   if (source == null || !context.mounted) return;
-  if (source == _Source.receipt) return startReceiptFlow(context);
+  return addDocumentFrom(context, source);
+}
+
+/// Runs the add-document flow for one source (also started directly by the home-screen widget).
+Future<void> addDocumentFrom(BuildContext context, AddSource source) async {
+  final l = context.l10n;
+  if (source == AddSource.receipt) return startReceiptFlow(context);
   final scope = ProviderScope.containerOf(context, listen: false);
   final account = scope.read(activeAccountProvider).id;
   final settings = scope.read(appSettingsProvider);
   final List<UploadFile> files;
-  if (source == _Source.scanner) {
+  if (source == AddSource.scanner) {
     try {
       final pages = await scanPages(context);
       if (!context.mounted || pages.isEmpty) return;

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name_widget" translatable="false">Paperdeck</string>
+    <string name="widget_description">Inbox and document counts with shortcuts to scan and upload</string>
+    <string name="widget_inbox">Inbox</string>
+    <string name="widget_documents">Documents</string>
+    <string name="widget_scan">Scan</string>
+    <string name="widget_upload">Upload</string>
+    <string name="widget_updated">Updated %1$s</string>
+    <string name="widget_new">New</string>
+    <string name="widget_inbox_empty">Inbox is empty</string>
+    <string name="widget_signed_out">Not signed in</string>
+    <string name="widget_signed_out_hint">Tap to open Paperdeck</string>
+</resources>

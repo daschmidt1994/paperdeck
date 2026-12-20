@@ -911,5 +911,8 @@
   },
   "uploadMore": "Load more",
   "uploadAck": "Acknowledge",
-  "uploadAckAll": "Acknowledge all completed tasks"
+  "uploadAckAll": "Acknowledge all completed tasks",
+  "widgetSettingsHeading": "Home-screen widget",
+  "widgetShowTitles": "Show document titles in widget",
+  "widgetShowTitlesHint": "Off: the widget only shows counts. Titles are never stored for it then."
 }

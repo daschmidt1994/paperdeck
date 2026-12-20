@@ -13,6 +13,8 @@ import '../l10n/gen/app_localizations.dart';
 import '../features/push/push_bootstrap.dart';
 import '../features/security/app_lock.dart';
 import '../features/updates/update_bootstrap.dart';
+import '../features/widget/widget_launch.dart';
+import '../features/widget/widget_sync.dart';
 import 'router.dart';
 
 class PaperdeckApp extends ConsumerWidget {
@@ -26,6 +28,8 @@ class PaperdeckApp extends ConsumerWidget {
       pushBootstrapProvider,
     ); // Install tap handlers once, after the router exists.
     ref.watch(updateBootstrapProvider); // Cleanup + throttled update check (Android).
+    ref.watch(widgetSyncProvider); // Keep the home-screen widget in step with statistics/inbox (Android).
+    ref.watch(widgetLaunchProvider); // Widget taps: scan, upload, inbox, document.
     final session = ref.watch(sessionProvider);
     return MaterialApp.router(
       onGenerateTitle: (context) => AppLocalizations.of(context).appName,
@@ -53,6 +57,7 @@ class PaperdeckApp extends ConsumerWidget {
         return AppLock(
           enabled: settings.biometricLock,
           protectScreen: settings.screenshotProtection,
+          covered: ref.read(appLockCoverProvider),
           child: Column(
             children: [
               Expanded(child: child ?? const SizedBox.shrink()),

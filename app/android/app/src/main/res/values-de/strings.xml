@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_description">Zähler für Posteingang und Dokumente mit Schnellzugriff auf Scannen und Hochladen</string>
+    <string name="widget_inbox">Posteingang</string>
+    <string name="widget_documents">Dokumente</string>
+    <string name="widget_scan">Scannen</string>
+    <string name="widget_upload">Hochladen</string>
+    <string name="widget_updated">Stand %1$s</string>
+    <string name="widget_new">Neu</string>
+    <string name="widget_inbox_empty">Posteingang ist leer</string>
+    <string name="widget_signed_out">Nicht angemeldet</string>
+    <string name="widget_signed_out_hint">Tippen, um Paperdeck zu öffnen</string>
+</resources>
