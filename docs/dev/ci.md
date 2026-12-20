@@ -1,122 +1,102 @@
-# CI/CD Overview
+# Continuous integration and releases
 
-This document describes all GitHub Actions workflows in `.github/workflows/`.
+## Checks
 
-## Quick Reference
+| Workflow | Trigger | Behaviour |
+| --- | --- | --- |
+| [App CI](../../.github/workflows/app-ci.yml) | PR, main push with app, automation, changelog or version-script changes, manual run | Release-tool unit tests, Flutter analysis and tests, Android debug APK artifact, unsigned iOS build on macOS |
+| [Push server CI](../../.github/workflows/push-server-ci.yml) | PR, main push with server, container, environment, schema or workflow changes, manual run | Python 3.13, locked uv environment, Ruff, pytest and Docker build in `push-server/` |
+| [CodeQL](../../.github/workflows/codeql.yml) | PR, main, weekly, manual | Python and Actions analysis with no native build |
+| [Dependency review](../../.github/workflows/dependency-review.yml) | Public PRs | Fails on new moderate or higher vulnerabilities. Private repositories skip this job. |
+| [Trivy FS](../../.github/workflows/trivy-fs.yml) | PR, main, weekly, manual | Reports HIGH and CRITICAL findings as a SARIF artifact |
+| [Release](../../.github/workflows/release.yml) | Tag push matching `v*.*.*` or manual dispatch with `tag` | Signed Android, iOS distribution or archive, gated GHCR image and GitHub Release |
 
-| Workflow       | Trigger                                  | Jobs                                    |
-|----------------|------------------------------------------|-----------------------------------------|
-| `app-ci.yml`   | PR / push main / dispatch                | analyze+test, build-android-debug, build-ios |
-| `push-server-ci.yml` | PR/push on `push-server/**`        | ruff + pytest, Docker multi-arch build  |
-| `release.yml`  | Tag `v*.*.*` or manual dispatch          | Android APK/AAB, iOS IPA/XCArchive, push-server image, GH Release |
-| `codeql.yml`   | PR/push main / weekly cron               | Python + Actions security analysis      |
-| `trivy-fs.yml` | PR/push main / Monday cron               | Workspace filesystem scan → SARIF       |
-| `dependency-review.yml` | PR only (public repos)          | Dependabot-style dependency auditing    |
+In private repositories set the Actions **variable** `CODE_SECURITY_ENABLED=true`
+only when GitHub Code Security and code scanning are available. This enables
+CodeQL and SARIF uploads to the Security tab. Trivy still runs and retains
+SARIF artifacts without that access. Public repositories enable the integrations by default.
 
-## app-ci.yml (Flutter App)
+[Dependabot](../../.github/dependabot.yml) checks `pub`, `uv`, `docker`,
+`github-actions` and `gradle` weekly. When changing actions, check the repository's
+latest release and the action metadata at the chosen tag. For `github/codeql-action`,
+the latest release can represent a CLI bundle. Select a versioned action release
+that contains the intended subdirectory.
 
-**Triggers:** pull_request (main), push main, workflow_dispatch  
-**Filtering:** paths `app/**`, `.github/workflows/app-ci.yml`, `pubspec.lock`
+All app jobs use [prepare-app](../../.github/actions/prepare-app/action.yml).
+Flutter 3.50.3 resolves packages and then runs `dart run tool/merge_arb.dart`
+and `flutter gen-l10n` in `app/`. The `app/**` filter includes `app/pubspec.lock`.
+The Android setup adds Temurin 17, SDK platform 37.0 and Build Tools 37.0.0.
+iOS CI runs `flutter build ios --no-codesign`. No CI jobs need live Paperless credentials.
 
-### Jobs
+The current tree differs from Dart's default 80-column formatting. A dry run
+with `dart format --output=none --set-exit-if-changed lib test` in `app/`
+reports changes. CI omits this gate to avoid requiring unrelated source edits.
+Reconsider after a coordinated formatting pass.
 
-1. **analyze-test** (ubuntu-latest)
-   - Checkout + Flutter setup (`subosito/flutter-action@v2.24.0`, channel stable, version pinned to 3.50.3)
-   - `flutter pub get`
-   - `dart run tool/merge_arb.dart` — regenerates arb files from source of truth
-   - `flutter gen-l10n` — generates Dart localisation classes from arb files
-   - `dart format --set-exit-if-changed` — verifies formatting
-   - `flutter analyze --fatal-infos` — fails on lint warnings/info
-   - `flutter test` — runs all unit/widget tests
+## Preparing a release
 
-2. **build-android-debug** (ubuntu-latest, Java 21)
-   - Builds debug APK with `-Ppaperdeck.allowDebugSigning=true` (explicit opt-in)
-   - Split per ABI: `armeabi-v7a`, `arm64-v8a`, `x86_64`
-   - Uploaded as artifact
+1. Check that the release commit passed the app and server workflows. Protect
+   release tags and restrict write access. Tagged code runs with signing secrets.
+2. Check the [secret inventory](../../README.md#github-secrets). The automatic
+   token needs package write permission for the GHCR jobs and contents write
+   permission for publication. For an existing package, grant this repository
+   Actions access in the package settings.
+3. For the first release, review the prepared `[1.0.0]` changelog section and add
+   the publication date. For later stable releases add changes under `[Unreleased]`
+   and run e.g. `./scripts/bump-version.sh 1.1.0`. This moves the notes into
+   a dated section and increments the app build number. Review and commit both
+   files. The server Python package maintains its own version.
+4. Publish a tag on the reviewed commit. For `version: 1.1.0+2` the required
+   tag is `v1.1.0`. To start manually, select **Release → Run workflow** and
+   supply an existing tag. The workflow reads the tagged tree, checks its
+   version and matching changelog section and passes the resolved commit to
+   all builds. A manual run also publishes.
+5. Check the downloads, container tags and optional TestFlight processing.
+   Do not reuse a released tag or republish an older stable version over
+   `latest`. When a job fails, inspect prior uploads and rerun only failed jobs.
+   TestFlight can have accepted the build before a later step failed.
 
-3. **build-ios** (macos-latest)
-   - Builds iOS with `--no-codesign` for CI testing
-   - Zips Runner.app and uploads as artifact
+## Outputs and failure modes
 
-## release.yml (Tag-Based Releases)
+- **Android** decodes the base64 keystore under `RUNNER_TEMP`, passes the
+  `PAPERDECK_*` signing environment to Gradle and removes the keystore on exit.
+  The four optional `FIREBASE_*` client values are passed individually as
+  `--dart-define` to every Android release build. Set all four for FCM.
+  The job stages armeabi-v7a, arm64-v8a and x86_64 APKs before building the
+  universal APK and AAB. Flutter applies ABI-specific version-code offsets.
+  `apksigner verify` checks each APK. `jarsigner` checks the signed bundle.
+  `SHA256SUMS` covers all five files.
+- **iOS** uses production APNs entitlements. Missing any iOS signing secret
+  selects `flutter build ipa --release --no-codesign` and an unsigned archive ZIP.
+  With all four secrets, the job imports the P12 into a temporary keychain,
+  checks the decoded profile against the team, bundle and APNs environment,
+  installs the profile and uses `flutter build ipa --export-options-plist`.
+  The runner removes the keychain and installed profile on exit. All three
+  App Store Connect secrets enable the optional `xcrun altool` upload for a
+  signed IPA. Missing credentials skip upload. Upload errors fail the job.
+- **GHCR** builds `ghcr.io/daschmidt1994/paperdeck-push` for `linux/amd64`
+  and `linux/arm64` with QEMU and Buildx, SBOM and provenance. Trivy checks both
+  architectures and blocks on CRITICAL vulnerabilities, including unfixed
+  issues. SARIF is collected even on findings. Stable tags publish `X.Y.Z`,
+  `X.Y`, `X` and `latest`. A prerelease gets only its full version tag.
+- **GitHub** downloads only the two mobile artifacts, verifies checksums and
+  checks for the IPA or archive. After tagging the image, the job uses
+  `gh release create --verify-tag --generate-notes` with the changelog section
+  and image reference. [Release categories](../../.github/release.yml) group PRs
+  by label. The release includes the Android files, sums and the iOS output.
 
-**Triggers:** push tag `v*.*.*` or workflow_dispatch with version input
+## Local verification
 
-### Pre-checks
-- Verifies git tag matches `version:` in `app/pubspec.yaml`
-- Fails immediately if mismatched
+From the repository root with actionlint, ShellCheck, Python and PyYAML installed,
+run the checks below. The unit tests operate on temporary copies. Signing,
+store uploads, multi-platform packaging and installation require separate
+verification on the corresponding runners or devices.
 
-### android-release (signed builds)
-1. Flutter 3.50.3 + Java 21 + Gradle cache
-2. Decodes `ANDROID_KEYSTORE_BASE64` secret to temp PKCS#12 file
-3. Runs merge_arb + gen-l10n pipeline
-4. Builds debug APK (pipeline sanity check)
-5. Builds signed release APKs (split per ABI) + AAB
-6. Verifies signatures with `apksigner verify --verbose`
-7. Computes SHA-256 checksums alongside artifacts
-8. Cleans up keystore on completion
+```sh
+python3 -c 'from pathlib import Path; import yaml; [yaml.safe_load(p.read_text()) for p in Path(".github").rglob("*.yml")]'
+actionlint .github/workflows/*.yml
+shellcheck .github/scripts/*.sh scripts/bump-version.sh
+python3 -m unittest discover -s .github/tests
+```
 
-### ios-release (with/without signing keys)
-Matrix strategy: two variants — full codesign when secrets present, unsigned xcarchive otherwise.
-
-**Full codesign path:**
-1. Imports certificates via `apple-actions/import-codesign-certs@v7.2.0`
-2. Switches Runner.entitlements from `development` → `production`
-3. Builds `.ipa` using ExportOptions-AppStore.plist
-4. Uploads to TestFlight via `xcrun altool` if AS Connect API keys are set
-
-**Unsigned fallback:**
-- Builds `xcarchive` with `CODE_SIGNING_REQUIRED=NO`
-
-### push-server-image
-1. Multi-arch (amd64 + arm64) docker buildx push to GHCR
-2. Semver tagging: `X.Y.Z`, `X.Y`, `X`, `latest`
-3. Provenance metadata + SBOM attestation
-4. Trivy CRITICAL/HIGH scan → SARIF upload to Security tab
-
-### create-release
-- Downloads Android artifacts
-- Generates release notes from CHANGELOG.md header
-- Creates GitHub Release with APK/AAB assets
-- Skipped for workflow_dispatch events
-
-## Push Server CI
-
-Runs on every PR/push touching `push-server/**`:
-- `uv sync --all-extras` for deps
-- `ruff check .` + `ruff format --check .`
-- `pytest -q` (all tests)
-- On non-PR: multi-arch Docker build with GHA caching
-
-## Dependabot
-
-Configured in `.github/dependabot.yml` — weekly updates:
-- **pub** (Dart) in `/app`
-- **pip** (Python) in `/push-server`
-- **docker** in `/push-server` (Dockerfile base images)
-- **github-actions** in `/` (root)
-- **gradle** in `/app/android`
-
-All grouped under a single `weekly` schedule; labels assigned for triage.
-
-## Action Pinning Strategy
-
-Every `uses:` reference uses a concrete tag resolved at creation time:
-
-| Action                              | Pinned To         | Source                        |
-|-------------------------------------|-------------------|-------------------------------|
-| actions/checkout                    | @v7.0.1           | latest release tag            |
-| actions/setup-java                  | @v6.3.0           | latest release tag            |
-| actions/upload-artifact             | @v7.0.2           | latest release tag            |
-| actions/download-artifact           | @v8.0.2           | latest release tag            |
-| subosito/flutter-action             | @v2.24.0          | latest release tag            |
-| apple-actions/import-codesign-certs | @v7.2.0           | latest release tag            |
-| apple-actions/upload-testflight-build| @v5.9.0          | latest release tag            |
-| softprops/action-gh-release         | @v3.1.0           | latest release tag            |
-| docker/*                            | @v7.4.0 etc.      | latest release tag            |
-| aquasecurity/trivy-action           | @v0.36.0          | release tag (no moving vN)    |
-| gradle/actions/setup-gradle         | @v6.5.0           | https://github.com/gradle/actions/releases |
-| github/codeql-action                | @codeql-bundle-v2.27.7 | fixed bundle version   |
-
-See [`android-ci-release`](../skills/software-development/android-app-builds/references/android-ci-release.md)
-for detailed action-pinning methodology.
+See [CONTRIBUTING.md](../../CONTRIBUTING.md) for Flutter and server checks.

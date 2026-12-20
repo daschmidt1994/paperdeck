@@ -1,132 +1,79 @@
-# Architecture Decision Records (ADRs)
+# Engineering decisions
 
-Decisions about technology choices, patterns, and trade-offs for Paperdeck.
+The [app architecture](app-architecture.md) covers state, networking, data and UI.
+These decisions apply to the pinned Flutter 3.50.3 toolchain and the plugin versions
+resolved by `app/pubspec.lock`. Recheck the floors when that lockfile changes.
 
----
+## 1. Derive platform minimums from the actual plugins
 
-## 001 – Framework: Flutter for cross-platform mobile
+Run `flutter pub get` in `app/` and use the plugin paths in
+`.flutter-plugins-dependencies`. The Android Gradle files and the iOS or shared
+Darwin podspecs yielded the following values. The Firebase Gradle scripts
+delegate to `android/local-config.gradle`. The iOS Swift package manifests
+also fit within iOS 15.
 
-- **Status:** Accepted
-- **Date:** 2024-01
+| Android minimum | Resolved plugins |
+| --- | --- |
+| 24 | cunning_document_scanner, firebase_core, firebase_messaging, flutter_local_notifications, flutter_plugin_android_lifecycle, flutter_secure_storage, local_auth_android, shared_preferences_android, url_launcher_android |
+| 23 | mobile_scanner |
+| 21 | android_file_picker, connectivity_plus, jni, jni_flutter, share_plus |
+| 19 | package_info_plus, sqflite_android |
+| 16 | unifiedpush_android |
 
-We chose Flutter because we need native performance on both Android and iOS
-from a single codebase, and because it supports our requirements:
-Material 3 theming, offline-first architecture, PDF rendering (pdfrx),
-and camera/scanner access through mature plugins.
+| iOS minimum | Resolved plugins |
+| --- | --- |
+| 15.0 | firebase_core, firebase_messaging, pdfium_flutter |
+| 14.0 | file_picker_darwin |
+| 13.0 | cunning_document_scanner, flutter_local_notifications, flutter_secure_storage_darwin, local_auth_darwin, share_plus, shared_preferences_foundation, url_launcher_ios |
+| 12.0 | connectivity_plus, mobile_scanner, package_info_plus, sqflite_darwin |
 
-Alternatives considered: React Native (weaker scanner plugin ecosystem),
-Swift/Kotlin native (doubles development effort).
+`path_provider_android` and `path_provider_foundation` declare no native build in
+this plugin list. Flutter's own Android minimum is 24. API 24 and iOS 15.0
+therefore cover the declared minimums. SDK 37 is a compile-time requirement
+of `flutter_local_notifications`. Its Java 17 desugaring dependency is
+`desugar_jdk_libs:2.1.4`. The Android target SDK follows Flutter.
+Builds on the minimum devices remain a separate verification step.
 
-## 002 – State Management: Riverpod
+## 2. Require release credentials only for release tasks
 
-- **Status:** Accepted
-- **Date:** 2024-01
+Gradle configures all build types even for a debug invocation. Attaching the
+missing-key failure to `preReleaseBuild` lets IDE sync, debug and profile tasks
+work without distribution credentials. The signing configuration prefers
+environment variables per field, then the ignored `app/android/key.properties`.
+An explicit local opt-in allows debug signing if credentials are incomplete.
+CI disables that fallback. Invalid supplied key files or passwords fail during signing.
 
-Riverpod gives us compile-time-safe providers, great testing story, and
-integration with Riverpod AsyncValue for loading/error states. The generator
-(`riverpod_generator`) reduces boilerplate.
+Android dependency metadata is excluded from both APK and bundle with
+`dependenciesInfo`. This controls the Android packaging metadata only.
+The container release still includes an SBOM.
 
-Alternative considered: Provider (older, less type-safe); BLoC (more verbose).
+## 3. Defer R8 optimization until device coverage exists
 
-## 003 – HTTP Client: dio
+Release builds disable both code minification and resource shrinking.
+This increases download size and leaves Java and Kotlin names readable.
+Before enabling shrinking, compare size and test scanner, PDF rendering,
+biometric prompts, background notifications and notification resources in a
+signed release. Use plugin consumer rules and add narrow rules for reproduced
+failures. Dart AOT compilation remains enabled.
 
-- **Status:** Accepted
-- **Date:** 2024-01
+## 4. Keep Apple signing scoped to Runner
 
-dio provides interceptors (auth token refresh, error handling),
-mimetype support, form data, request cancellation, and certificate pinning —
-all needed for Paperless-ngx API interaction.
+The project deployment target and Podfile agree on iOS 15.0. Flutter's
+pod helper integrates CocoaPods alongside Swift Package Manager. Only the
+three Runner configurations reference the entitlements file. Development
+uses the APNs sandbox. The release job changes the entitlement in its
+ephemeral checkout and configures manual signing only for Runner Release.
+The profile UUID and team go into a temporary export plist.
 
-## 004 – Local Database: sqflite
+The export methods are `app-store-connect` (App Store) and `release-testing`
+(ad hoc), the current Xcode spellings. An unsigned archive permits inspection
+without an Apple distribution identity. An invalid complete signing setup
+fails instead of silently publishing an unsigned replacement.
 
-- **Status:** Accepted
-- **Date:** 2024-01
+## 5. Promote the scanned image
 
-SQLite via sqflite is battle-tested on both platforms, small footprint,
-and works well with sqflite_common_ffi for desktop testing.
-
-## 005 – PDF Rendering: pdfrx + pdfium WASM
-
-- **Status:** Accepted
-- **Date:** 2024-01
-
-pdfrx wraps pdfium (the Chromium PDF renderer) via WebAssembly, providing
-fast, hardware-accelerated PDF viewing entirely within the Dart sandbox.
-No native library calls needed — works consistently across Android, iOS,
-and future web/desktop targets.
-
-## 006 – Document Scanner: cunning_document_scanner
-
-- **Status:** Accepted
-- **Date:** 2024-01
-
-cunning_document_scanner offers automatic edge detection, corner cropping,
-and preview — better UX than manual capture with mobile_scanner for document
-upload flows. Mobile_scanner is used in parallel for QR-code scanning.
-
-## 007 – Push Transports: APNs + FCM + UnifiedPush
-
-- **Status:** Accepted
-- **Date:** 2024-01
-
-Three transport layers ensure coverage:
-- **APNs** (Apple Push Notification Service) for iOS
-- **FCM** (Firebase Cloud Messaging) for Android (Google Play devices)
-- **UnifiedPush** (F-Droid compliant) for community/F-Droid Android installs
-
-The push server mediates between all three, storing device tokens in SQLite
-and routing push events based on platform capabilities.
-
-## 008 – Self-hosted Only: No Public Infrastructure
-
-- **Status:** Accepted
-- **Date:** 2024-01
-
-Paperdeck is designed to work entirely with self-hosted infrastructure.
-Users run their own Paperless-ngx server and optionally their own push server.
-No third-party accounts are required for core functionality. Push notifications
-can use free tiers (FCM, APNs have no cost) but are not essential.
-
-## 009 – CI/CD: GitHub Actions with Manual Tags
-
-- **Status:** Accepted
-- **Date:** 2026-12
-
-We use GitHub Actions for CI (pr/push triggers) and a manual tag-based
-release flow (`v*.*.*`). No automated version bumping tools (e.g. release-please) —
-instead a simple `scripts/bump-version.sh` updates all version strings and
-CHANGELOG entries. This keeps the pipeline transparent and easy to debug
-when something goes wrong in a monorepo with multiple languages.
-
-## 010 – Dependency Review: Private-Repo Aware
-
-- **Status:** Accepted
-- **Date:** 2026-12
-
-GitHub's `dependency-review-action` requires GH Advanced Security which
-doesn't exist on private repos. The workflow gates this job behind
-`if: !github.event.repository.private`, making it auto-enable once the
-repo is public.
-
-## 011 – R8 Minification: Disabled by Default
-
-- **Status:** Accepted
-- **Date:** 2026-12
-
-R8 minify/shrink is kept off for release builds until each plugin's
-ProGuard requirements are audited. If crashes appear post-shrink,
-conservative keep-rules are added per-plugin (see `proguard-rules.pro`).
-
-## 012 – Android minSdk: 26 (Android 8.0)
-
-- **Status:** Accepted
-- **Date:** 2026-12
-
-Plugin chain analysis:
-- `mobile_scanner`: requires API 26+
-- `cunning_document_scanner`: requires API 26+
-- `local_auth`: requires API 26+
-- `pdfrx`: requires API 26+
-- `flutter_local_notifications`: recommends API 23+, but plugin chain raises to 26
-
-Minimum install base on these: ~95% of active Android devices.
+Buildx pushes one multi-platform index by digest. Each platform gets a Trivy
+scan of that index. The publication job adds version tags to the same digest
+after both scans and the app jobs succeed. No second build can change the
+layers between scanning and tagging. A failed run can leave an untagged
+manifest in GHCR. See the [CI reference](ci.md) for retry constraints.
