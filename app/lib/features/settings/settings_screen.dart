@@ -9,6 +9,7 @@ import '../../core/api/document_query.dart';
 import '../../core/api/server_account.dart';
 import '../../core/data/document_filter.dart';
 import '../../core/storage/app_settings.dart';
+import '../../core/storage/scan_mode.dart';
 import '../../core/widgets/common.dart';
 import '../push/push_settings_card.dart';
 import '../security/app_lock.dart';
@@ -135,6 +136,19 @@ class SettingsScreen extends ConsumerWidget {
                         s.scanAsPdf,
                         (v) => update((s) => s.copyWith(scanAsPdf: v)),
                         hint: l.settingsPdfHint,
+                      ),
+                      choice(context, Icons.auto_fix_high_outlined, l.settingsScanMode, s.scanMode, {
+                        ScanMode.document: l.scanModeDocument,
+                        ScanMode.blackWhite: l.scanModeBlackWhite,
+                        ScanMode.color: l.scanModeColor,
+                        ScanMode.original: l.scanModeOriginal,
+                      }, (v) => update((s) => s.copyWith(scanMode: v))),
+                      toggle(
+                        Icons.crop_outlined,
+                        l.settingsScanTrim,
+                        s.scanTrimBorders,
+                        (v) => update((s) => s.copyWith(scanTrimBorders: v)),
+                        hint: l.settingsScanTrimHint,
                       ),
                       toggle(
                         Icons.cloud_upload_outlined,

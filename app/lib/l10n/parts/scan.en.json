@@ -1,0 +1,31 @@
+{
+  "scanModeDocument": "Document",
+  "scanModeBlackWhite": "Black & white",
+  "scanModeColor": "Color",
+  "scanModeOriginal": "Original",
+  "scanMode": "Image mode",
+  "scanModePage": "Mode for this page",
+  "scanModeDefault": "Same as document",
+  "scanTrim": "Trim edges",
+  "scanPreviewFailed": "Preview unavailable",
+  "scanPageOf": "Page {page} of {total}",
+  "@scanPageOf": {
+    "placeholders": {
+      "page": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "scanEstimate": "≈ {size}",
+  "@scanEstimate": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "scanViewPage": "Open page"
+}
