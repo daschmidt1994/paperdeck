@@ -7,6 +7,7 @@ import '../core/accounts/session.dart';
 import '../core/storage/app_settings.dart';
 import '../core/theme/app_theme.dart';
 import '../l10n/gen/app_localizations.dart';
+import '../features/security/app_lock.dart';
 import 'router.dart';
 
 class PaperdeckApp extends ConsumerWidget {
@@ -35,9 +36,16 @@ class PaperdeckApp extends ConsumerWidget {
       builder: (context, child) {
         // Hold the first frame until the stored session is loaded to avoid a login-screen flash.
         if (session.isLoading && !session.hasValue) {
-          return const ColoredBox(color: Colors.transparent, child: Center(child: CircularProgressIndicator()));
+          return const ColoredBox(
+            color: Colors.transparent,
+            child: Center(child: CircularProgressIndicator()),
+          );
         }
-        return child ?? const SizedBox.shrink();
+        return AppLock(
+          enabled: settings.biometricLock,
+          protectScreen: settings.screenshotProtection,
+          child: child ?? const SizedBox.shrink(),
+        );
       },
     );
   }

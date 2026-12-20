@@ -4,7 +4,9 @@
   "settingsKontoSummary": "{server}",
   "@settingsKontoSummary": {
     "placeholders": {
-      "server": { "type": "String" }
+      "server": {
+        "type": "String"
+      }
     }
   },
   "settingsKontoServer": "Server",
@@ -39,7 +41,11 @@
   "settingsDarstellungDefaultSort": "Default sort field",
   "settingsDarstellungDefaultSortSummary": "{field}",
   "@settingsDarstellungDefaultSortSummary": {
-    "placeholders": { "field": { "type": "String" } }
+    "placeholders": {
+      "field": {
+        "type": "String"
+      }
+    }
   },
   "settingsDarstellungSortDescending": "Sort descending",
   "settingsDarstellungSortDescendingSummary": "Newest first",
@@ -107,7 +113,11 @@
   "settingsDeleteLocalConfirmMessage": "All offline documents and cached data will be permanently deleted.",
   "settingsTrashRestoreConfirm": "Restore {count} document(s)?",
   "@settingsTrashRestoreConfirm": {
-    "placeholders": { "count": { "type": "String" } }
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
   },
   "settingsTrashEmptyConfirm": "Empty the trash permanently?",
   "settingsTrashEmptyConfirmMessage": "This cannot be undone.",
@@ -127,16 +137,28 @@
   "settingsExportTitle": "Export offline data",
   "settingsExportDone": "Exported to {path}",
   "@settingsExportDone": {
-    "placeholders": { "path": { "type": "String" } }
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
   },
   "syncProgress": "Syncing… {progress}%",
   "@syncProgress": {
-    "placeholders": { "progress": { "type": "String" } }
+    "placeholders": {
+      "progress": {
+        "type": "String"
+      }
+    }
   },
   "syncComplete": "Sync complete",
   "syncError": "Sync failed: {message}",
   "@syncError": {
-    "placeholders": { "message": { "type": "String" } }
+    "placeholders": {
+      "message": {
+        "type": "String"
+      }
+    }
   },
   "syncOffline": "Offline mode",
   "syncLogEmpty": "No sync logs yet",
@@ -147,5 +169,10 @@
   "sortFieldDocumentType": "Document type",
   "sortFieldTag": "Tag",
   "sortAscending": "Ascending",
-  "sortDescending": "Descending"
+  "sortDescending": "Descending",
+  "settingsAuthReason": "Verify your identity to access Paperdeck.",
+  "settingsUnlock": "Unlock",
+  "settingsPasscode": "Use passcode",
+  "settingsAuthFailed": "Authentication failed. Check your device lock and try again.",
+  "settingsProtectionFailed": "Screenshot protection failed."
 }

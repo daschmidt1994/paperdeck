@@ -275,5 +275,10 @@
   "sortFieldDocumentType": "Document type",
   "sortFieldTag": "Tag",
   "sortAscending": "Ascending",
-  "sortDescending": "Descending"
+  "sortDescending": "Descending",
+  "settingsAuthReason": "Verify your identity to access Paperdeck.",
+  "settingsUnlock": "Unlock",
+  "settingsPasscode": "Use passcode",
+  "settingsAuthFailed": "Authentication failed. Check your device lock and try again.",
+  "settingsProtectionFailed": "Screenshot protection failed."
 }

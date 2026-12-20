@@ -444,9 +444,15 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           title: Text(l.settingsBiometric),
           subtitle: Text(l.settingsBiometricSummary),
           value: settings.biometricLock,
-          onChanged: (value) => ref.read(appSettingsProvider.notifier).update(
-            (s) => s.copyWith(biometricLock: value),
-          ),
+          onChanged: (value) async {
+            final verified = await authenticateDevice(context);
+            if (!mounted) return;
+            if (!verified) {
+              showSnack(context, l.settingsAuthFailed);
+              return;
+            }
+            await ref.read(appSettingsProvider.notifier).update((s) => s.copyWith(biometricLock: value));
+          },
         ),
         // Screenshot protection
         SwitchListTile(
