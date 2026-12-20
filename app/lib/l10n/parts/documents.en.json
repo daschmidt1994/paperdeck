@@ -111,5 +111,23 @@
   "docsLink": "Link documents",
   "docsInvalidTitle": "Enter a title with 1 to 128 characters.",
   "docsSaved": "Changes saved",
-  "docsRemoveInbox": "Inbox tags will be removed on save."
+  "docsRemoveInbox": "Inbox tags will be removed on save.",
+  "docsQuickEdit": "Quick edit",
+  "docsQuickSearch": "Search tags, correspondents, types …",
+  "docsQuickShowAll": "{count} more",
+  "docsQuickCreateTag": "Create tag “{name}”",
+  "@docsQuickShowAll": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@docsQuickCreateTag": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  }
 }

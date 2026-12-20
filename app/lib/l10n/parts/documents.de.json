@@ -90,5 +90,9 @@
   "docsLink": "Dokumente verknüpfen",
   "docsInvalidTitle": "Gib einen Titel mit 1 bis 128 Zeichen ein.",
   "docsSaved": "Änderungen gespeichert",
-  "docsRemoveInbox": "Beim Speichern werden Posteingangs-Tags entfernt."
+  "docsRemoveInbox": "Beim Speichern werden Posteingangs-Tags entfernt.",
+  "docsQuickEdit": "Schnell bearbeiten",
+  "docsQuickSearch": "Tags, Korrespondenten, Typen suchen …",
+  "docsQuickShowAll": "{count} weitere",
+  "docsQuickCreateTag": "Tag „{name}“ anlegen"
 }

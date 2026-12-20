@@ -10,6 +10,7 @@ import '../../core/data/repository.dart';
 import '../../core/storage/app_settings.dart';
 import '../../core/widgets/common.dart';
 import '../../core/widgets/document_card.dart';
+import 'quick_edit_sheet.dart';
 
 final documentsPageProvider = FutureProvider.autoDispose.family<Cached<Paginated<Document>>, (String, DocumentQuery)>((
   ref,
@@ -63,8 +64,10 @@ class DocumentResults extends ConsumerWidget {
     this.selected = const {},
     this.mode = DocumentViewMode.detailed,
     this.hero = true,
+    this.quickEdit = true,
   });
   final DocumentQuery query;
+  final bool quickEdit;
   final ValueChanged<Document> onTap;
   final ValueChanged<Document>? onLongPress;
   final Set<int> selected;
@@ -156,6 +159,17 @@ class _PagesState extends ConsumerState<_Pages> {
           highlight: plainHighlight(d.searchHit?.highlights),
           onTap: () => options.onTap(d),
           onLongPress: options.onLongPress == null ? null : () => options.onLongPress!(d),
+          onQuickEdit: options.quickEdit && !widget.first.fromCache && d.userCanChange
+              ? () async {
+                  final updated = await showQuickEdit(context, d);
+                  if (updated == null || !mounted) return;
+                  setState(() {
+                    final i = docs.indexWhere((x) => x.id == updated.id);
+                    if (i >= 0) docs[i] = updated;
+                  });
+                  ref.invalidate(statisticsProvider);
+                }
+              : null,
         ),
       );
     }

@@ -17,6 +17,7 @@ import 'document_preview.dart';
 import 'document_results.dart';
 import 'document_tabs.dart';
 import 'edit_document_screen.dart';
+import 'quick_edit_sheet.dart';
 
 final _detail = FutureProvider.autoDispose.family<Cached<Document>, int>((ref, id) async {
   final client = ref.watch(clientProvider);
@@ -194,28 +195,39 @@ class _DetailState extends ConsumerState<_Detail> {
           thumbnail(doc.modified?.toIso8601String() ?? ''),
           const SizedBox(width: 12),
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(doc.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: context.text.titleMedium),
-                if (info.isNotEmpty)
-                  Text(info, style: context.text.bodySmall, maxLines: 2, overflow: TextOverflow.ellipsis),
-                if (doc.tags.isNotEmpty)
-                  SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: Row(
-                      spacing: 4,
-                      children: [
-                        for (final id in doc.tags)
-                          TagChip(
-                            name: lookup.tags[id]?.name ?? '#$id',
-                            color: lookup.tags[id]?.color,
-                            textColor: lookup.tags[id]?.textColor,
-                          ),
-                      ],
+            child: InkWell(
+              borderRadius: BorderRadius.circular(8),
+              onTap: !doc.userCanChange || ref.read(_detail(doc.id)).value?.fromCache == true
+                  ? null
+                  : () async {
+                      final updated = await showQuickEdit(context, doc);
+                      if (updated == null || !mounted) return;
+                      ref.invalidate(_detail(doc.id));
+                      invalidateDocuments(ref);
+                    },
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(doc.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: context.text.titleMedium),
+                  if (info.isNotEmpty)
+                    Text(info, style: context.text.bodySmall, maxLines: 2, overflow: TextOverflow.ellipsis),
+                  if (doc.tags.isNotEmpty)
+                    SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
+                        spacing: 4,
+                        children: [
+                          for (final id in doc.tags)
+                            TagChip(
+                              name: lookup.tags[id]?.name ?? '#$id',
+                              color: lookup.tags[id]?.color,
+                              textColor: lookup.tags[id]?.textColor,
+                            ),
+                        ],
+                      ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
           ),
         ],

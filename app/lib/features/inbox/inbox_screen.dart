@@ -8,6 +8,7 @@ import '../../core/api/models.dart';
 import '../../core/data/repository.dart';
 import '../../core/widgets/common.dart';
 import '../../core/widgets/document_card.dart';
+import '../documents/quick_edit_sheet.dart';
 import 'inbox_providers.dart';
 
 class InboxScreen extends ConsumerWidget {
@@ -110,6 +111,12 @@ class _InboxState extends ConsumerState<_Inbox> {
         await context.push(Routes.document(doc.id));
         if (mounted) await _refresh();
       },
+      onQuickEdit: offline || !doc.userCanChange
+          ? null
+          : () async {
+              final updated = await showQuickEdit(context, doc);
+              if (updated != null && mounted) _changed();
+            },
     );
     if (offline || !doc.userCanChange) return card;
     final removed = doc.tags.where(tags.contains).toSet().toList();
