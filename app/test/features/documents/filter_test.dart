@@ -1,5 +1,3 @@
-/// Unit tests for DocumentQuery / filter logic.
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:paperdeck/core/api/document_query.dart';
 import 'package:paperdeck/core/api/models.dart';
@@ -81,7 +79,10 @@ void main() {
     test('date ranges produce correct params', () {
       final from = DateTime(2023, 1, 1);
       final to = DateTime(2023, 12, 31);
-      final q = const DocumentQuery().copyWith(createdFrom: from, createdTo: to);
+      final q = const DocumentQuery().copyWith(
+        createdFrom: from,
+        createdTo: to,
+      );
       final params = q.toQueryParameters();
       expect(params['created__date__gte'], '2023-01-01');
       expect(params['created__date__lte'], '2023-12-31');
@@ -100,13 +101,20 @@ void main() {
     });
 
     test('sort ordering applied correctly', () {
-      final q = const DocumentQuery(sortField: SortField.title, sortReverse: false);
+      final q = const DocumentQuery(
+        sortField: SortField.title,
+        sortReverse: false,
+      );
       final params = q.toQueryParameters();
       expect(params['ordering'], 'title');
     });
 
     test('score sort only when fullText with text or moreLikeId', () {
-      final q = DocumentQuery(text: 'test', fullText: true, sortField: SortField.score);
+      final q = DocumentQuery(
+        text: 'test',
+        fullText: true,
+        sortField: SortField.score,
+      );
       final params = q.toQueryParameters();
       expect(params.containsKey('ordering'), false);
       expect(params['text'], 'test');
@@ -131,8 +139,14 @@ void main() {
     });
 
     test('cacheKey is stable', () {
-      final q1 = const DocumentQuery(text: 'test', sortField: SortField.created);
-      final q2 = const DocumentQuery(text: 'test', sortField: SortField.created);
+      final q1 = const DocumentQuery(
+        text: 'test',
+        sortField: SortField.created,
+      );
+      final q2 = const DocumentQuery(
+        text: 'test',
+        sortField: SortField.created,
+      );
       expect(q1.cacheKey, equals(q2.cacheKey));
       expect(q1, equals(q2));
     });
@@ -150,9 +164,9 @@ void main() {
         sortField: 'created',
         sortReverse: true,
         filterRules: const [
-          FilterRule(0, 'some text'),  // text rule
-          FilterRule(6, '5'),          // tag rule
-          FilterRule(3, '7'),          // correspondent rule
+          FilterRule(0, 'some text'), // text rule
+          FilterRule(6, '5'), // tag rule
+          FilterRule(3, '7'), // correspondent rule
         ],
       );
       final unsupported = <int>[];
@@ -172,15 +186,18 @@ void main() {
 
   group('DocumentQueryNotifier', () {
     late ProviderContainer container;
-    setUp(() {
-      final prefs = FakePrefs();
-      container = ProviderContainer(overrides: [sharedPreferencesProvider.overrideWithValue(prefs)]);
+    setUp(() async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      container = ProviderContainer(
+        overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
+      );
     });
     tearDown(() => container.dispose());
 
     test('set replaces state', () {
       final notifier = container.read(documentQueryProvider.notifier);
-      final newQ = const DocumentQuery(text: 'search term');
+      const newQ = DocumentQuery(text: 'search term');
       notifier.set(newQ);
       final q = container.read(documentQueryProvider);
       expect(q.text, 'search term');
@@ -202,57 +219,4 @@ void main() {
       expect(q.sortField, SortField.created);
     });
   });
-}
-
-class FakePrefs implements SharedPreferences {
-  @override
-  Future<bool> clear() async => true;
-
-  @override
-  Set<String> getKeys() => const {};
-
-  @override
-  bool containsKey(String key) => false;
-
-  @override
-  Object? get(String key) => null;
-
-  @override
-  bool getBool(String key) => false;
-
-  @override
-  double? getDouble(String key) => null;
-
-  @override
-  int? getInt(String key) => null;
-
-  @override
-  String? getString(String key) => null;
-
-  @override
-  List<String>? getStringList(String key) => null;
-
-  @override
-  Future<bool> remove(String key) async => true;
-
-  @override
-  Future<bool> setBool(String key, bool value) async => true;
-
-  @override
-  Future<bool> setDouble(String key, double value) async => true;
-
-  @override
-  Future<bool> setInt(String key, int value) async => true;
-
-  @override
-  Future<bool> setString(String key, String value) async => true;
-
-  @override
-  Future<bool> setStringList(String key, List<String> value) async => true;
-
-  @override
-  Future<bool> commit() async => true;
-
-  @override
-  Future<void> reload() async {}
 }
