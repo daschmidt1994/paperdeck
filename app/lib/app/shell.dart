@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/widgets/common.dart';
+import '../features/inbox/inbox_providers.dart';
 import '../features/upload/add_document_sheet.dart';
 import 'router.dart';
 
@@ -15,6 +16,10 @@ class AppShell extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = context.l10n;
+    // Share the dashboard statistics request for both inbox icon states.
+    final count = ref.watch(inboxCountProvider).value ?? 0;
+    Widget inboxIcon(IconData icon) => Badge.count(count: count, isLabelVisible: count > 0, child: Icon(icon));
+
     return Scaffold(
       appBar: AppBar(
         title: Text(
@@ -61,8 +66,8 @@ class AppShell extends ConsumerWidget {
             label: l.navLabels,
           ),
           NavigationDestination(
-            icon: const Icon(Icons.inbox_outlined),
-            selectedIcon: const Icon(Icons.inbox),
+            icon: inboxIcon(Icons.inbox_outlined),
+            selectedIcon: inboxIcon(Icons.inbox),
             label: l.navInbox,
           ),
         ],

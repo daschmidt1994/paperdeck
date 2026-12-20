@@ -138,7 +138,8 @@ class DocumentQuery {
       p['document_type__id__in'] = ids(documentTypeIds);
     }
     if (storagePathIds.isNotEmpty) p['storage_path__id__in'] = ids(storagePathIds);
-    if (inInbox != null) p['is_in_inbox'] = inInbox! ? 1 : 0;
+    // Paperless InboxFilter accepts only the lowercase strings true and false (1/0 are silently ignored).
+    if (inInbox != null) p['is_in_inbox'] = inInbox.toString();
     if (createdFrom != null) p['created__date__gte'] = ymd(createdFrom!);
     if (createdTo != null) p['created__date__lte'] = ymd(createdTo!);
     if (addedFrom != null) p['added__date__gte'] = ymd(addedFrom!);
