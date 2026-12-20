@@ -5,6 +5,12 @@ and [Semantic Versioning](https://semver.org/). Dates indicate publication.
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-12-20
+
+### Fixed
+
+- Push server: creating a pairing token on the web page (App pairing) failed with an internal server error.
+
 ## [0.1.1] - 2026-12-20
 
 ### Added
