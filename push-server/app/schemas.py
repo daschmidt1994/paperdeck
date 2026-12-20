@@ -141,10 +141,13 @@ class DeviceBase(BaseModel):
         return v
 
 
+_APNS_ENV = Literal["production", "sandbox"]
+
+
 class DeviceIn(DeviceBase):
     name: str = Field(min_length=1, max_length=100)
     platform: str = Field(default="android", max_length=20)
-    transport: Literal["unifiedpush", "ntfy"]
+    transport: Literal["unifiedpush", "ntfy", "apns", "fcm"]
     endpoint: str | None = Field(default=None, max_length=2000)
     p256dh: str | None = Field(
         default=None, max_length=200, description="UnifiedPush pubKeySet.pubKey, base64url"
@@ -155,6 +158,17 @@ class DeviceIn(DeviceBase):
     ntfy_server: str | None = None
     ntfy_topic: str | None = Field(default=None, max_length=64)
     ntfy_token: str | None = Field(default=None, max_length=200)
+    apns_token: str | None = Field(
+        default=None, max_length=500, description="APNs device token (hex)"
+    )
+    apns_environment: _APNS_ENV | None = "production"
+    apns_key_file: str | None = None
+    apns_key: str | None = Field(
+        default=None, max_length=10000, description="APNs .p8 key content (PEM)"
+    )
+    fcm_service_account: str | None = Field(
+        default=None, max_length=50000, description="FCM service account JSON"
+    )
     instance_ids: list[str] = Field(default_factory=list, description="Empty = all of your instances")
     privacy: Literal["hidden", "minimal", "full"] = "minimal"
     quiet_start: str | None = None
@@ -176,6 +190,11 @@ class DevicePatch(DeviceBase):
     ntfy_server: str | None = None
     ntfy_topic: str | None = Field(default=None, max_length=64)
     ntfy_token: str | None = Field(default=None, max_length=200)
+    apns_token: str | None = Field(default=None, max_length=500)
+    apns_environment: _APNS_ENV | None = None
+    apns_key_file: str | None = None
+    apns_key: str | None = Field(default=None, max_length=10000)
+    fcm_service_account: str | None = Field(default=None, max_length=50000)
     instance_ids: list[str] | None = None
     privacy: Literal["hidden", "minimal", "full"] | None = None
     quiet_start: str | None = None
@@ -199,6 +218,8 @@ class DeviceOut(BaseModel):
     ntfy_server: str | None
     ntfy_topic: str | None
     has_ntfy_token: bool
+    has_apns: bool
+    has_fcm: bool
     instance_ids: list[str]
     privacy: str
     quiet_start: str | None
@@ -353,3 +374,4 @@ class StatusOut(BaseModel):
     instances: list[dict[str, Any]]
     devices: int
     loops: dict[str, bool]
+    transports: list[str]  # available transport types for this server

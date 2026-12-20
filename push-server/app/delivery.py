@@ -1,4 +1,4 @@
-"""Delivery of notifications: UnifiedPush (WebPush aes128gcm + VAPID) and ntfy, with retries."""
+"""Delivery of notifications: UnifiedPush (WebPush aes128gcm + VAPID), ntfy, APNs and FCM, with retries."""
 
 from __future__ import annotations
 
@@ -18,9 +18,11 @@ from py_vapid import Vapid
 from pywebpush import WebPusher
 from sqlalchemy import select
 
+from .apns import ApnsProvider
 from .context import AppContext
 from .db import utcnow
 from .domain import NTFY_PRIORITY
+from .fcm import FCMProvider
 from .models import Delivery, Device, Event, Instance, User
 from .paperless import Connection, PaperlessClient, PaperlessError
 from .security import sanitize
@@ -57,6 +59,8 @@ class Job:
     ntfy_server: str | None
     ntfy_topic: str | None
     ntfy_token: str | None
+    apns_token: str | None
+    apns_environment: str | None
     privacy: str
     locale: str
     conn: Connection | None
@@ -183,6 +187,57 @@ async def send_ntfy(
     return outcome
 
 
+async def send_apns(
+    http: httpx.AsyncClient, ctx: AppContext, provider: ApnsProvider, job: Job, payload: dict[str, Any]
+) -> Outcome:
+    assert job.apns_token
+    # Build the full JSON string with populated id/ts
+    full = dict(payload)
+    full["id"] = job.event_id
+    payload_str = json.dumps(full, separators=(",", ":"))
+
+    return await provider.send(
+        http, job.apns_token, payload_str,
+        thread_id=job.event_id,
+        apns_collapse_id=job.event_type,
+    )
+
+
+async def send_fcm(
+    http: httpx.AsyncClient, provider: FCMProvider, job: Job, payload: dict[str, Any]
+) -> Outcome:
+    # Convert generic build_payload output into FCM message format
+    meta: dict[str, str] = {}
+    for k in ("type", "rule", "ch"):
+        if k in payload:
+            meta[k] = str(payload[k])
+    if job.instance_id:
+        meta["instance"] = job.instance_id
+    if job.doc_id is not None:
+        meta["doc"] = str(job.doc_id)
+    meta["prio"] = payload.get("prio", "high")
+    custom_data = {"meta": json.dumps(meta)}
+
+    lang = "en"
+    from .texts import HIDDEN, event_text
+    text = HIDDEN["de"] if job.privacy == "hidden" else event_text(
+        job.event_type, lang,
+        title=payload.get("title") if job.privacy == "full" else None,
+    )
+
+    msg_payload: dict[str, Any] = {
+        "message": {
+            "token": "",
+            "android": {
+                "notification": {"title": "Paperdeck", "body": text},
+                "data": custom_data,
+            },
+            "data": custom_data,
+        }
+    }
+    return await provider.send(http, job.endpoint, msg_payload)
+
+
 def _load_job(ctx: AppContext, delivery_id: str) -> Job | None:
     """Load everything needed for one attempt (decrypting secrets). Marks unusable deliveries suppressed."""
     with ctx.scope() as db:
@@ -208,8 +263,12 @@ def _load_job(ctx: AppContext, delivery_id: str) -> Job | None:
             inst = db.get(Instance, event.instance_id)
             if inst is not None:
                 conn = Connection.from_instance(inst, crypto)
-        server = device.ntfy_server or defaults.ntfy_url
-        token = crypto.decrypt(device.ntfy_token_enc) if device.ntfy_token_enc else defaults.ntfy_token
+
+        ntfy_server = device.ntfy_server or defaults.ntfy_url
+        ntfy_token = crypto.decrypt(device.ntfy_token_enc) if device.ntfy_token_enc else defaults.ntfy_token
+        apns_token = crypto.decrypt(device.apns_token_enc) if device.apns_token_enc else None
+        apns_env = device.apns_environment
+
         return Job(
             delivery_id=delivery.id,
             event_id=event.id,
@@ -227,9 +286,11 @@ def _load_job(ctx: AppContext, delivery_id: str) -> Job | None:
             endpoint=device.endpoint,
             p256dh=crypto.decrypt(device.p256dh_enc) if device.p256dh_enc else None,
             auth=crypto.decrypt(device.auth_enc) if device.auth_enc else None,
-            ntfy_server=server,
+            ntfy_server=ntfy_server,
             ntfy_topic=device.ntfy_topic,
-            ntfy_token=token,
+            ntfy_token=ntfy_token,
+            apns_token=apns_token,
+            apns_environment=apns_env,
             privacy=device.privacy,
             locale=user.locale if user else "en",
             conn=conn,
@@ -259,7 +320,7 @@ def _record(ctx: AppContext, job: Job, outcome: Outcome) -> str:
             device.failure_count += 1
         if outcome.kind == "gone":
             delivery.status, delivery.next_attempt_at = "failed", None
-            if device and job.transport == "unifiedpush":
+            if device and job.transport in ("unifiedpush", "apns", "fcm"):
                 device.endpoint_gone = True
             return "failed"
         if outcome.kind == "permanent" or delivery.attempts >= ctx.settings.max_delivery_attempts:
@@ -292,12 +353,31 @@ async def deliver(
         return None
     title = await _fetch_title(job)
     payload = build_payload(job, title)
+
     if job.transport == "unifiedpush":
         outcome = await send_unifiedpush(
             http, ctx, vapid or await asyncio.to_thread(load_vapid, ctx), job, payload
         )
     elif job.ntfy_server:
         outcome = await send_ntfy(http, job, job.ntfy_server, job.ntfy_token, title)
+    elif job.apns_token:
+        apns_provider = await asyncio.to_thread(ApnsProvider.from_settings, ctx.settings)
+        if job.apns_token:
+            # Try to set key from settings file first
+            if ctx.settings.apns_key_file:
+                try:
+                    apns_provider.set_key_from_file(ctx.settings.apns_key_file)
+                except Exception:
+                    pass
+            elif ctx.settings.apns_key:
+                try:
+                    apns_provider.set_key(ctx.settings.apns_key)
+                except Exception:
+                    pass
+        outcome = await send_apns(http, ctx, apns_provider, job, payload)
+    elif job.endpoint and job.transport == "fcm":
+        fcm_provider = await asyncio.to_thread(FCMProvider.from_settings, ctx.settings)
+        outcome = await send_fcm(http, fcm_provider, job, payload)
     else:
         outcome = Outcome(
             "permanent", "no ntfy server configured (device, push settings or PAPERDECK_NTFY_URL)"

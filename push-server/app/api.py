@@ -16,6 +16,7 @@ from .context import AppContext
 from .db import utcnow
 from .delivery import deliver_now
 from .deps import current_user, get_ctx, get_db
+from .domain import TRANSPORTS as AVAILABLE_TRANSPORTS
 from .events import emit_event
 from .models import ApiToken, Delivery, Device, Event, Instance, Reminder, Rule, User
 from .paperless import Connection, PaperlessClient, PaperlessError, describe_error
@@ -61,6 +62,7 @@ def status(
         ],
         devices=len(devices),
         loops=loops,
+        transports=list(AVAILABLE_TRANSPORTS),
     )
 
 

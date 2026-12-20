@@ -192,6 +192,12 @@ def _validate_device(db: Session, user: User, device: Device) -> None:
         parsed = urlparse(device.endpoint)
         if parsed.scheme not in ("http", "https") or not parsed.hostname:
             raise bad_request("endpoint must be an http(s) URL", 422)
+    elif device.transport == "apns":
+        if not device.apns_token_enc:
+            raise bad_request("APNs devices need a device token (apns_token)", 422)
+    elif device.transport == "fcm":
+        if not device.endpoint:
+            raise bad_request("FCM devices need a registration token (endpoint)", 422)
     else:
         if not device.ntfy_topic or not _TOPIC.match(device.ntfy_topic):
             raise bad_request("ntfy_topic must be 1-64 characters of [-_A-Za-z0-9]", 422)
@@ -231,6 +237,11 @@ def create_device(db: Session, ctx: AppContext, user: User, data: schemas.Device
         ntfy_server=data.ntfy_server,
         ntfy_topic=data.ntfy_topic,
         ntfy_token_enc=ctx.crypto.encrypt(data.ntfy_token) if data.ntfy_token else None,
+        apns_token_enc=ctx.crypto.encrypt(data.apns_token) if data.apns_token else None,
+        apns_environment=data.apns_environment or "production",
+        fcm_service_account_enc=(
+            ctx.crypto.encrypt(data.fcm_service_account) if data.fcm_service_account else None
+        ),
         instance_ids=data.instance_ids,
         privacy=data.privacy,
         quiet_start=data.quiet_start,
@@ -253,7 +264,7 @@ def update_device(
         value = getattr(data, attr)
         if value is not None:
             setattr(device, attr, value)
-    for attr in ("quiet_start", "quiet_end", "ntfy_server", "ntfy_topic"):
+    for attr in ("quiet_start", "quiet_end", "ntfy_server", "ntfy_topic", "apns_environment"):
         if attr in fields:
             setattr(device, attr, getattr(data, attr))
     if data.endpoint is not None and data.endpoint != device.endpoint:
@@ -268,6 +279,13 @@ def update_device(
         device.endpoint_gone = False
     if "ntfy_token" in fields:
         device.ntfy_token_enc = ctx.crypto.encrypt(data.ntfy_token) if data.ntfy_token else None
+    if data.apns_token is not None:
+        device.apns_token_enc = ctx.crypto.encrypt(data.apns_token) if data.apns_token else None
+        device.endpoint_gone = False
+    if "fcm_service_account" in fields:
+        device.fcm_service_account_enc = (
+            ctx.crypto.encrypt(data.fcm_service_account) if data.fcm_service_account else None
+        )
     _validate_device(db, user, device)
 
 
@@ -282,6 +300,8 @@ def device_out(device: Device) -> schemas.DeviceOut:
         ntfy_server=device.ntfy_server,
         ntfy_topic=device.ntfy_topic,
         has_ntfy_token=bool(device.ntfy_token_enc),
+        has_apns=bool(device.apns_token_enc),
+        has_fcm=bool(device.fcm_service_account_enc),
         instance_ids=device.instance_ids,
         privacy=device.privacy,
         quiet_start=device.quiet_start,
