@@ -38,6 +38,11 @@ class AppShell extends ConsumerWidget {
             onPressed: () => showAddDocumentSheet(context),
           ),
           IconButton(
+            tooltip: l.uploadTasks,
+            icon: const Icon(Icons.task_alt),
+            onPressed: () => context.push(Routes.tasks),
+          ),
+          IconButton(
             tooltip: l.actionSettings,
             icon: const Icon(Icons.settings_outlined),
             onPressed: () => context.push(Routes.settings),

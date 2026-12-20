@@ -430,5 +430,86 @@
   "pushAppUpdate": "Paperdeck update available",
   "pushServerError": "Push server error",
   "pushDocumentTypes": "Document types",
-  "pushMarkAllRead": "Mark all as read"
+  "pushMarkAllRead": "Mark all as read",
+  "uploadScanner": "Scanner",
+  "uploadScanHint": "Scan documents with the camera",
+  "uploadFile": "Upload file",
+  "uploadFileHint": "Choose a file from your device",
+  "uploadScanDenied": "Allow camera access in Settings to scan documents.",
+  "uploadScanError": "Could not scan the document.",
+  "uploadFileError": "Could not open the file.",
+  "uploadLimit": "Only the first 100 pages were kept. Scan the remaining pages separately.",
+  "uploadReview": "Review pages",
+  "uploadAddPages": "Add pages",
+  "uploadRotate": "Rotate 90°",
+  "uploadReorder": "Drag to reorder",
+  "uploadNoPages": "No pages",
+  "uploadPrepare": "Preparing pages…",
+  "uploadScanName": "Scan",
+  "uploadPage": "Page {page}",
+  "@uploadPage": {
+    "placeholders": {
+      "page": {
+        "type": "int"
+      }
+    }
+  },
+  "uploadForm": "Upload documents",
+  "uploadTitle": "Title",
+  "uploadDefault": "Use each file name as its title",
+  "uploadShared": "Changes apply to all selected files.",
+  "uploadCreated": "Created on",
+  "uploadCorrespondent": "Correspondent",
+  "uploadType": "Document type",
+  "uploadPath": "Storage path",
+  "uploadTags": "Tags",
+  "uploadInbox": "Inbox",
+  "uploadAsn": "Archive serial number (ASN)",
+  "uploadNext": "Next ASN",
+  "uploadBatchAsn": "ASNs are unique. Upload files individually to assign an ASN.",
+  "uploadFields": "Custom fields",
+  "uploadLinks": "Document IDs separated by commas",
+  "uploadMoney": "Currency and amount, e.g. EUR12.50",
+  "uploadYes": "Yes",
+  "uploadNo": "No",
+  "uploadAutomatic": "Automatic",
+  "uploadSend": "Upload",
+  "uploadSending": "Uploading…",
+  "uploadProcessing": "Processing document…",
+  "uploadComplete": "Document added",
+  "uploadFailed": "Upload failed",
+  "uploadCancelled": "Upload cancelled",
+  "uploadTimeout": "Still processing. Check Tasks for updates.",
+  "uploadQueued": "Saved for upload when online",
+  "uploadOpen": "Open document",
+  "uploadTasks": "Tasks",
+  "uploadQueue": "Offline queue",
+  "uploadDelete": "Delete this queued file?",
+  "uploadEmpty": "No outstanding tasks",
+  "uploadRunning": "Running",
+  "uploadPending": "Pending",
+  "uploadFailures": "Failed",
+  "uploadFinished": "Finished",
+  "uploadRevoked": "Cancelled",
+  "uploadSuccess": "Successful",
+  "uploadUnknown": "Unknown status",
+  "uploadStartedAt": "Created {time}",
+  "@uploadStartedAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "uploadDoneAt": "Finished {time}",
+  "@uploadDoneAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "uploadMore": "Load more",
+  "uploadAck": "Acknowledge",
+  "uploadAckAll": "Acknowledge all completed tasks"
 }
