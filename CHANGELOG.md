@@ -2,20 +2,32 @@
 
 This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and [Semantic Versioning](https://semver.org/). Dates indicate publication.
-The initial 1.0.0 section is prepared for the first tag and has no publication date yet.
 
 ## [Unreleased]
 
-## [1.0.0]
+## [0.1.0] - 2026-12-20
+
+First test release. Android is the primary target; iOS builds are best effort.
 
 ### Added
 
-- Flutter client foundation for Android 7.0 and iOS 15, with German and English translations,
-  Paperless-ngx login, account-specific storage and a dashboard with saved views.
-- Support for extra request headers, private certificate authorities, client certificates
-  and explicit approval of a server certificate fingerprint.
-- Optional FastAPI service with an administration interface, instance polling, webhooks,
-  reminders and UnifiedPush delivery.
-- GitHub Actions for Flutter and server checks, Android signing, iOS archives and IPA export,
-  optional TestFlight upload and multi-platform container releases.
-- Dependency updates, CodeQL configuration, Trivy reports and checksums for Android downloads.
+- Native Flutter client for an existing Paperless-ngx server (API v3–v10), German and English, light and dark mode.
+- Login with username/password (exchanged for the API token) or API token; several Paperless instances; secrets
+  in the Android Keystore / iOS Keychain; extra request headers, own CA, client certificates (mTLS) and explicit
+  approval of a self-signed certificate fingerprint.
+- Dashboard with document and inbox counts, document types, saved views with counts and file type statistics.
+- Documents: paginated list (detailed, compact, grid), search, filters, sorting, saved views, multi-select bulk
+  actions, full-text search with suggestions and highlights, detail view with integrated PDF viewer, metadata,
+  OCR text and notes, editing incl. all custom field types, delete, download and share.
+- Labels: manage tags (colours, inbox tag, parents), correspondents, document types, storage paths and custom fields.
+- Inbox with swipe to mark as done (with undo), delete and "mark all as done".
+- Upload of files and camera scans with automatic edge detection, multi-page PDF assembly, metadata form,
+  consumption task tracking, offline upload queue and a tasks screen.
+- Settings: accounts, appearance, scanner, offline sync with Wi-Fi-only downloads, storage usage, ZIP export,
+  trash, biometric app lock, screenshot protection (Android) and help.
+- Push notifications via the self-hosted push server: pairing by QR code, FCM or UnifiedPush on Android, APNs on
+  iOS, rules, history; tapping a notification opens the document.
+- Push server (FastAPI, Docker, amd64/arm64): users, devices, Paperless instances, webhook and polling detection,
+  rules, reminders, deduplication, APNs/FCM/UnifiedPush/ntfy delivery, admin UI, health checks.
+- GitHub Actions: app and server checks, signed Android APKs/AAB, optional iOS archive/IPA/TestFlight,
+  multi-arch GHCR image with SBOM, provenance and Trivy scan, Dependabot, CodeQL.
