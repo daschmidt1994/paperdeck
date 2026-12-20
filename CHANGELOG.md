@@ -5,6 +5,22 @@ and [Semantic Versioning](https://semver.org/). Dates indicate publication.
 
 ## [Unreleased]
 
+## [0.1.6] - 2026-12-20
+
+### Changed
+
+- Scanner: leftover borders after the automatic crop (desk, shadow wedges) are trimmed; new image modes Document
+  (default: shadows removed, white paper, black text), Black & white, Colour and Original, selectable for the whole
+  scan and per page with a live preview; full-screen page viewer with zoom; photos can be imported in the scanner.
+  Defaults in Settings › Scanner & upload.
+- Scanned PDFs get real page sizes (A4/Letter or derived from 300 dpi) instead of 72 dpi pixel-sized pages, with up to
+  3508 px per page, so OCR in Paperless works better.
+
+### Fixed
+
+- In-app update refused to install because `SHA256SUMS` listed `./name`; release notes now render wrapped list items
+  correctly and hide HTML comments.
+
 ### Changed
 
 - Scanner: pages are cleaned up like a scanner app: leftover desk/shadow borders are trimmed, shadows and uneven light
