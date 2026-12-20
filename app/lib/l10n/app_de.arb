@@ -196,7 +196,7 @@
   "settingsLogoutConfirmMessage": "Sie werden zur Anmeldeseite zurückgeleitet.",
   "settingsDeleteLocalConfirmTitle": "Lokale Daten löschen?",
   "settingsDeleteLocalConfirmMessage": "Alle Offline-Dokumente und zwischengespeicherten Daten werden unwiderruflich gelöscht.",
-  "settingsTrashRestoreConfirm": "{count} Dokument(s) wiederherstellen?",
+  "settingsTrashRestoreConfirm": "Auswahl wiederherstellen ({count})?",
   "@settingsTrashRestoreConfirm": {
     "placeholders": {
       "count": {
@@ -259,5 +259,10 @@
   "settingsUnlock": "Entsperren",
   "settingsPasscode": "Gerätecode verwenden",
   "settingsAuthFailed": "Anmeldung fehlgeschlagen. Prüfe deine Gerätesperre und versuche es erneut.",
-  "settingsProtectionFailed": "Screenshot-Schutz konnte nicht aktiviert werden."
+  "settingsProtectionFailed": "Screenshot-Schutz konnte nicht aktiviert werden.",
+  "settingsTrashDeleteConfirm": "Auswahl endgültig löschen ({count})?",
+  "settingsRestore": "Wiederherstellen",
+  "settingsDeleteSelected": "Auswahl löschen",
+  "settingsEmptyTrash": "Papierkorb leeren",
+  "settingsNoTrash": "Der Papierkorb ist leer"
 }
