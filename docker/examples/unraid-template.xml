@@ -8,7 +8,7 @@
   <Privileged>false</Privileged>
   <Support>https://github.com/daschmidt1994/paperdeck/issues</Support>
   <Project>https://github.com/daschmidt1994/paperdeck</Project>
-  <Overview>Optional self-hosted push server for the Paperdeck Android client. Watches your Paperless-ngx server, evaluates notification rules and reminders and sends privacy-preserving push messages via UnifiedPush or ntfy. It never stores copies of your documents.</Overview>
+  <Overview>Optional self-hosted push server for the Paperdeck app (Android and iOS). Watches your Paperless-ngx server, evaluates notification rules and reminders and sends privacy-preserving push messages via APNs, FCM, UnifiedPush or ntfy. It never stores copies of your documents.</Overview>
   <Category>Productivity: Tools:</Category>
   <WebUI>http://[IP]:[PORT:8080]/</WebUI>
   <ExtraParams>--security-opt=no-new-privileges:true</ExtraParams>
