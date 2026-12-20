@@ -878,7 +878,7 @@ def token_create(
     db.commit()
     base = ctx.settings.public_base or str(request.base_url).rstrip("/")
     pairing = f"paperdeck://push-pair?url={quote(base, safe='')}&token={quote(token, safe='')}"
-    return render(request, "pair.html", auth, token=token, pairing=pairing, qr=qr_svg(pairing), name=row.name)
+    return render(request, "pair.html", auth, token=token, pairing=pairing, qr=qr_svg(pairing), token_name=row.name)
 
 
 @router.post("/tokens/{token_id}/revoke")
