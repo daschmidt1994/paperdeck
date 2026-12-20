@@ -157,6 +157,44 @@ void main() {
       expect(q1.cacheKey, isNot(equals(q2.cacheKey)));
     });
 
+    test('cache keys ignore selection order and escape text that resembles another filter', () {
+      expect(
+        const DocumentQuery(tagIds: {2, 1}),
+        const DocumentQuery(tagIds: {1, 2}),
+      );
+      const text = DocumentQuery(text: 'a&title_content=b', fullText: true);
+      expect(text.cacheKey, contains('%26title_content%3D'));
+    });
+
+    test(
+      'saved searches keep their scope until the user types a new query',
+      () {
+        for (final entry in {
+          0: 'title__icontains',
+          1: 'content__icontains',
+          19: 'title_content',
+          20: 'query',
+          48: 'title_search',
+          49: 'text',
+        }.entries) {
+          final q = DocumentQuery.fromSavedView(
+            SavedView(
+              id: 1,
+              name: 'Search',
+              filterRules: [FilterRule(entry.key, 'term')],
+            ),
+          );
+          expect(q.copyWith(asn: 2).toQueryParameters()[entry.value], 'term');
+          expect(
+            q
+                .copyWith(text: 'new', fullText: false)
+                .toQueryParameters()['title_content'],
+            'new',
+          );
+        }
+      },
+    );
+
     test('fromSavedView converts basic rules', () {
       final view = SavedView(
         id: 1,
