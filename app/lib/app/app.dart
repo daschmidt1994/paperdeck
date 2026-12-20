@@ -11,6 +11,7 @@ import '../core/theme/app_theme.dart';
 import '../features/upload/upload_banner.dart';
 import '../l10n/gen/app_localizations.dart';
 import '../features/push/push_bootstrap.dart';
+import '../features/security/app_lock.dart';
 import 'router.dart';
 
 class PaperdeckApp extends ConsumerWidget {
@@ -47,11 +48,15 @@ class PaperdeckApp extends ConsumerWidget {
             child: Center(child: CircularProgressIndicator()),
           );
         }
-        return Column(
-          children: [
-            Expanded(child: child ?? const SizedBox.shrink()),
-            if (session.value?.isLoggedIn ?? false) const UploadBanner(),
-          ],
+        return AppLock(
+          enabled: settings.biometricLock,
+          protectScreen: settings.screenshotProtection,
+          child: Column(
+            children: [
+              Expanded(child: child ?? const SizedBox.shrink()),
+              if (session.value?.isLoggedIn ?? false) const UploadBanner(),
+            ],
+          ),
         );
       },
     );

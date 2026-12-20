@@ -1,0 +1,165 @@
+{
+  "settingsAuthReason": "Verify your identity to access Paperdeck.",
+  "settingsUnlock": "Unlock",
+  "settingsPasscode": "Use passcode",
+  "settingsAuthFailed": "Authentication failed. Check your device lock and try again.",
+  "settingsProtectionFailed": "Screenshot protection failed.",
+  "settingsTrashDeleteConfirm": "Permanently delete the selection ({count})?",
+  "@settingsTrashDeleteConfirm": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsTrashRestoreConfirm": "Restore the selection ({count})?",
+  "@settingsTrashRestoreConfirm": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsRestore": "Restore",
+  "settingsDeleteSelected": "Delete selected",
+  "settingsEmptyTrash": "Empty trash",
+  "settingsNoTrash": "Trash is empty",
+  "settingsTrashEmptyConfirm": "Empty the trash permanently?",
+  "settingsTrashEmptyConfirmMessage": "This cannot be undone.",
+  "settingsScanner": "Scanner & upload",
+  "settingsScannerScanAsPdf": "Scan as PDF",
+  "settingsScannerUploadDetails": "Upload with details",
+  "settingsScannerRemoveInboxTags": "Remove inbox tags on save",
+  "settingsSync": "Sync & storage",
+  "settingsSyncAutoStart": "Auto-sync on start",
+  "settingsSyncInterval": "Auto-sync interval",
+  "settingsSyncNow": "Sync now",
+  "settingsSyncLogs": "Sync logs",
+  "settingsOffline": "Offline storage",
+  "settingsOfflineEnable": "Enable offline storage",
+  "settingsOfflineWifiOnly": "Wi-Fi only",
+  "settingsStorageUsed": "Storage used",
+  "settingsClearCache": "Clear preview cache",
+  "settingsExportOffline": "Export offline data",
+  "settingsDeleteLocal": "Delete local data",
+  "settingsContentManage": "Content management",
+  "settingsTrash": "Deleted documents",
+  "settingsSecurity": "Security",
+  "settingsBiometric": "Biometric lock",
+  "settingsScreenshotProtection": "Screenshot protection",
+  "settingsHelp": "Help & info",
+  "settingsAppVersion": "App version",
+  "settingsServerVersion": "Server version",
+  "settingsOpenSourceLicenses": "Open source licenses",
+  "settingsGitHub": "GitHub project",
+  "settingsPrivacy": "Privacy",
+  "settingsLogoutConfirmTitle": "Log out?",
+  "settingsDeleteLocalConfirmTitle": "Delete local data?",
+  "settingsForgetCert": "Forget certificate",
+  "settingsAccount": "Account",
+  "settingsInstances": "Instances",
+  "settingsInstanceHint": "Switch servers or manage accounts",
+  "settingsAddInstance": "Add instance",
+  "settingsRename": "Rename instance",
+  "settingsTasks": "Tasks",
+  "settingsTasksHint": "Server processing and failed uploads",
+  "settingsCustomHeaders": "Custom headers",
+  "settingsConfigured": "Configured",
+  "settingsNotConfigured": "Not configured",
+  "settingsForget": "Forget",
+  "settingsForgetCertConfirm": "Remove this trusted fingerprint? You may need to verify the certificate again.",
+  "settingsSetup": "Run setup again",
+  "settingsSetupHint": "Sign in again and replace the connection settings",
+  "settingsLogoutMessage": "Remove {name} and its local data, including pending uploads, from this device?",
+  "@settingsLogoutMessage": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsAppearance": "Appearance",
+  "settingsAppearanceHint": "Theme, language, document list and dashboard",
+  "settingsTheme": "Theme",
+  "settingsSystem": "System default",
+  "settingsLight": "Light",
+  "settingsDark": "Dark",
+  "settingsLanguage": "Language",
+  "settingsGerman": "Deutsch",
+  "settingsEnglish": "English",
+  "settingsView": "Document view",
+  "settingsDetailed": "Detailed",
+  "settingsCompact": "Compact",
+  "settingsGrid": "Grid",
+  "settingsSorting": "Sorting",
+  "settingsDefaultSort": "Default sort field",
+  "settingsDescending": "Sort descending",
+  "settingsCreated": "Created",
+  "settingsAdded": "Added",
+  "settingsModified": "Modified",
+  "settingsDocTitle": "Title",
+  "settingsCorrespondent": "Correspondent",
+  "settingsType": "Document type",
+  "settingsAsn": "Archive serial number",
+  "settingsPages": "Page count",
+  "settingsDashboard": "Dashboard cards",
+  "settingsScannerHint": "Scan format, upload and inbox",
+  "settingsPdfHint": "Combine scanned pages into a PDF",
+  "settingsUploadHint": "Edit the title, tags and other details before uploading",
+  "settingsInboxHint": "Saving an edited document takes it out of the inbox",
+  "settingsSyncHint": "Sync, offline documents, cache and trash",
+  "settingsSyncHeader": "Synchronization",
+  "settingsStartHint": "Refresh data when the app opens",
+  "settingsIntervalOff": "Off",
+  "settingsMinutes": "Every {minutes} minutes",
+  "@settingsMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsSyncNowHint": "Refresh metadata, statistics and offline files",
+  "settingsSyncLogHint": "Review recent sync activity",
+  "settingsLogEmpty": "No sync activity yet",
+  "settingsSyncStopped": "Sync stopped",
+  "settingsRunning": "Sync started",
+  "settingsProgress": "Checked {done} of {total} documents",
+  "@settingsProgress": {
+    "placeholders": {
+      "done": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsComplete": "Sync complete",
+  "settingsFailed": "Sync failed",
+  "settingsWifiRequired": "Connect to Wi-Fi to finish downloading",
+  "settingsOfflineHint": "Keep saved documents up to date on this device",
+  "settingsDownloadAll": "Automatic downloads",
+  "settingsDownloadAllHint": "Download all documents during sync",
+  "settingsWifiHint": "Limit document downloads to Wi-Fi",
+  "settingsRepair": "Download missing files",
+  "settingsRepairHint": "Retry failed downloads and replace outdated copies",
+  "settingsRepairConfirm": "Check all documents and download missing files? This can use significant data and storage.",
+  "settingsClearHint": "Remove cached document thumbnails",
+  "settingsCleared": "Preview cache cleared",
+  "settingsExportHint": "Save this instance’s documents and metadata as an unencrypted ZIP",
+  "settingsExportEmpty": "No offline documents to export",
+  "settingsExportDone": "ZIP saved",
+  "settingsExportMissing": "Some files are missing. Download them again before exporting.",
+  "settingsDeleteHint": "Remove offline documents and cached data",
+  "settingsDeleteLocalConfirmMessage": "Delete offline files, previews, cached data and logs for this instance? Server documents and queued uploads are kept.",
+  "settingsDeleted": "Local data deleted",
+  "settingsTrashHint": "Restore documents or delete them permanently",
+  "settingsSecurityHint": "App lock and screenshot protection",
+  "settingsBiometricHint": "Require biometrics or your device code at startup and after 30 seconds in the background",
+  "settingsAndroidProtection": "Block screenshots and hide previews in recent apps",
+  "settingsIosProtection": "Hide the app when inactive. iOS cannot block screenshots.",
+  "settingsHelpHint": "Version, licenses and privacy",
+  "settingsPrivacyText": "Paperdeck connects to your configured server and stores credentials in the device keystore. Previews, metadata and offline files are stored locally. ZIP exports are unencrypted. Anyone with access to an export can read it.",
+  "settingsStorageBusy": "Wait until the storage operation finishes."
+}

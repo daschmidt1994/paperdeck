@@ -89,20 +89,25 @@ class CacheDb {
   Future<void> deletePrefix(String accountId, String prefix) =>
       _db.delete('kv_cache', where: 'account_id = ? AND key LIKE ?', whereArgs: [accountId, '$prefix%']);
 
-  Future<void> clearAccount(String accountId, {Directory? support}) async {
+  // Settings can purge a single instance without losing pending uploads (keepUploads).
+  Future<void> clearAccount(String accountId, {Directory? support, bool keepUploads = false}) async {
     // Drop private queue copies along with the account.
-    if ((await uploadQueue(accountId)).isNotEmpty) {
+    if (!keepUploads && (await uploadQueue(accountId)).isNotEmpty) {
       final dir = uploadDirectory(support ?? await getApplicationSupportDirectory(), accountId);
       if (await dir.exists()) await dir.delete(recursive: true);
     }
     await _db.delete('kv_cache', where: 'account_id = ?', whereArgs: [accountId]);
     await _db.delete('offline_docs', where: 'account_id = ?', whereArgs: [accountId]);
-    await _db.delete('upload_queue', where: 'account_id = ?', whereArgs: [accountId]);
+    if (!keepUploads) await _db.delete('upload_queue', where: 'account_id = ?', whereArgs: [accountId]);
     await _db.delete('sync_log', where: 'account_id = ?', whereArgs: [accountId]);
   }
 
-  Future<int> cacheSizeBytes() async {
-    final r = await _db.rawQuery('SELECT COALESCE(SUM(LENGTH(json)), 0) AS s FROM kv_cache');
+  Future<int> cacheSizeBytes({String? accountId}) async {
+    final r = await _db.rawQuery(
+      'SELECT COALESCE(SUM(LENGTH(CAST(json AS BLOB))), 0) AS s FROM kv_cache'
+      '${accountId == null ? '' : ' WHERE account_id = ?'}',
+      [?accountId],
+    );
     return (r.first['s'] as int?) ?? 0;
   }
 

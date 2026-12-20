@@ -67,6 +67,9 @@ dependencies:
   unifiedpush_android: ^3.5.1
   unifiedpush_platform_interface: ^4.1.0
   cupertino_ui: ^1.1.8
+  # Localized system prompts for device authentication.
+  local_auth_android: ^2.4.0
+  local_auth_darwin: ^2.2.0
 
 dev_dependencies:
   flutter_test:

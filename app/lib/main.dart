@@ -8,6 +8,7 @@ import 'package:sqflite/sqflite.dart';
 import 'app/app.dart';
 import 'features/push/push_bootstrap.dart';
 import 'core/accounts/session.dart';
+import 'core/data/retry_policy.dart';
 import 'core/storage/app_settings.dart';
 import 'core/storage/cache_db.dart';
 
@@ -22,6 +23,7 @@ Future<void> main(List<String> args) async {
   );
   runApp(
     ProviderScope(
+      retry: paperdeckRetry,
       overrides: [
         sharedPreferencesProvider.overrideWithValue(prefs),
         cacheDbProvider.overrideWithValue(db),
