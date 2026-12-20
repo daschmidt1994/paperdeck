@@ -157,6 +157,7 @@ class PaperlessClient {
     int page = 1,
     int pageSize = 25,
     bool truncateContent = true,
+    bool summaryOnly = false,
     CancelToken? cancelToken,
   }) => _wrap(() async {
     final r = await _dio.get<Map<String, dynamic>>(
@@ -165,7 +166,13 @@ class PaperlessClient {
         ...query.toQueryParameters(apiVersion: apiVersion),
         'page': page,
         'page_size': pageSize,
-        if (truncateContent) 'truncate_content': true,
+        // List cards and original-file sharing do not require OCR, custom fields or notes.
+        if (summaryOnly)
+          'fields':
+              'id,title,correspondent,document_type,tags,created,modified,archive_serial_number,'
+              'original_file_name,archived_file_name,mime_type,user_can_change'
+        else if (truncateContent)
+          'truncate_content': true,
       },
       cancelToken: cancelToken,
     );
