@@ -32,16 +32,37 @@ void main() {
   }, skip: skip);
 
   test('document list, detail, thumbnail, full text search', () async {
-    final page = await client.documents(DocumentQuery.empty, pageSize: 5);
+    final page = await client.documents(DocumentQuery.empty, pageSize: 5, summaryOnly: true);
     if (page.results.isEmpty) return;
     final doc = await client.document(page.results.first.id);
     expect(doc.id, page.results.first.id);
+    expect(page.results.first.title == doc.title, isTrue);
+    expect(page.results.first.hasArchive, doc.hasArchive);
+    expect(page.results.first.content == null, isTrue);
     final thumb = await client.thumbnail(doc.id);
     expect(thumb, isNotEmpty);
     final word = doc.title.split(RegExp(r'\s+')).firstWhere((w) => w.length > 3, orElse: () => doc.title);
-    final hits = await client.documents(DocumentQuery(text: word, fullText: true), pageSize: 3);
+    final hits = await client.documents(
+      DocumentQuery(text: word, fullText: true, sortField: SortField.score),
+      pageSize: 3,
+      summaryOnly: true,
+    );
     expect(hits.count, greaterThanOrEqualTo(0));
+    expect(hits.results.every((d) => d.searchHit != null && d.id > 0), isTrue);
     await client.notes(doc.id);
     await client.tasks();
+  }, skip: skip);
+
+  test('document metadata, suggestions, ASN and autocomplete are readable', () async {
+    final page = await client.documents(const DocumentQuery(sortField: SortField.added), truncateContent: false);
+    expect(page.results.length, lessThanOrEqualTo(25));
+    expect(await client.nextAsn(), isNotNull);
+    await client.autocomplete('doc');
+    if (page.results.isEmpty) return;
+    final id = page.results.first.id;
+    final meta = await client.metadata(id);
+    expect(meta.containsKey('original_mime_type'), isTrue);
+    final suggestions = await client.suggestions(id);
+    expect(suggestions.keys, containsAll(['tags', 'dates', 'correspondents', 'document_types', 'storage_paths']));
   }, skip: skip);
 }

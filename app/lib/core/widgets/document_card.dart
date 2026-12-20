@@ -19,6 +19,7 @@ class DocumentCard extends ConsumerWidget {
     this.selected = false,
     this.trailing,
     this.highlight,
+    this.hero = false,
   });
 
   final Document document;
@@ -30,6 +31,7 @@ class DocumentCard extends ConsumerWidget {
 
   /// Optional search highlight snippet (plain text).
   final String? highlight;
+  final bool hero;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -40,6 +42,7 @@ class DocumentCard extends ConsumerWidget {
     final version = document.modified?.toIso8601String() ?? '';
     final bg = selected ? context.colors.secondaryContainer : null;
 
+    Widget thumbnail(Widget child) => hero ? Hero(tag: 'document-${document.id}', child: child) : child;
     if (mode == DocumentViewMode.grid) {
       return Card(
         color: bg,
@@ -53,13 +56,9 @@ class DocumentCard extends ConsumerWidget {
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
-                    DocumentThumbnail(docId: document.id, version: version, radius: 0),
+                    thumbnail(DocumentThumbnail(docId: document.id, version: version, radius: 0)),
                     if (selected)
-                      Positioned(
-                        top: 8,
-                        right: 8,
-                        child: Icon(Icons.check_circle, color: context.colors.primary),
-                      ),
+                      Positioned(top: 8, right: 8, child: Icon(Icons.check_circle, color: context.colors.primary)),
                   ],
                 ),
               ),
@@ -91,6 +90,16 @@ class DocumentCard extends ConsumerWidget {
     }
 
     final compact = mode == DocumentViewMode.compact;
+    Widget fact(IconData icon, String text) => Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 14, color: context.colors.onSurfaceVariant),
+        const SizedBox(width: 4),
+        Flexible(
+          child: Text(text, style: context.text.bodySmall?.copyWith(color: context.colors.onSurfaceVariant)),
+        ),
+      ],
+    );
     return Card(
       color: bg,
       child: InkWell(
@@ -103,12 +112,14 @@ class DocumentCard extends ConsumerWidget {
             children: [
               Stack(
                 children: [
-                  DocumentThumbnail(
-                    docId: document.id,
-                    version: version,
-                    width: compact ? 44 : 76,
-                    height: compact ? 56 : 100,
-                    radius: compact ? 8 : 12,
+                  thumbnail(
+                    DocumentThumbnail(
+                      docId: document.id,
+                      version: version,
+                      width: compact ? 44 : 76,
+                      height: compact ? 56 : 100,
+                      radius: compact ? 8 : 12,
+                    ),
                   ),
                   if (selected)
                     Positioned.fill(
@@ -136,32 +147,24 @@ class DocumentCard extends ConsumerWidget {
                       ),
                     ),
                     const SizedBox(height: 4),
-                    if (correspondent != null || type != null)
+                    if (correspondent != null || (!compact && type != null))
                       Text(
                         [correspondent?.name, if (!compact) type?.name].whereType<String>().join(' · '),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: context.text.bodyMedium?.copyWith(color: context.colors.onSurfaceVariant),
                       ),
-                    if (document.created != null)
+                    if (document.created != null || document.archiveSerialNumber != null)
                       Padding(
                         padding: const EdgeInsets.only(top: 2),
-                        child: Row(
+                        child: Wrap(
+                          spacing: 10,
+                          runSpacing: 2,
                           children: [
-                            Icon(Icons.calendar_today_outlined, size: 14, color: context.colors.onSurfaceVariant),
-                            const SizedBox(width: 4),
-                            Text(
-                              formatDate(context, document.created),
-                              style: context.text.bodySmall?.copyWith(color: context.colors.onSurfaceVariant),
-                            ),
-                            if (document.archiveSerialNumber != null) ...[
-                              const SizedBox(width: 10),
-                              Icon(Icons.tag, size: 14, color: context.colors.onSurfaceVariant),
-                              Text(
-                                '${document.archiveSerialNumber}',
-                                style: context.text.bodySmall?.copyWith(color: context.colors.onSurfaceVariant),
-                              ),
-                            ],
+                            if (document.created != null)
+                              fact(Icons.calendar_today_outlined, formatDate(context, document.created)),
+                            if (document.archiveSerialNumber != null)
+                              fact(Icons.tag, '${document.archiveSerialNumber}'),
                           ],
                         ),
                       ),
