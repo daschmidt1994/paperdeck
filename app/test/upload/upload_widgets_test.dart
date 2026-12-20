@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:typed_data';
+
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:cupertino_ui/cupertino_ui.dart' show GlobalCupertinoLocalizations;
 import 'package:flutter_localizations/flutter_localizations.dart' show GlobalWidgetsLocalizations;
@@ -105,6 +108,26 @@ Widget _app(Widget home, {String locale = 'en', _Client? client}) => ProviderSco
 );
 
 void main() {
+  testWidgets('global banner can cancel a pending file and dismiss the result', (tester) async {
+    await tester.pumpWidget(_app(const Scaffold()));
+    await tester.pumpAndSettle();
+    final scope = ProviderScope.containerOf(tester.element(find.byType(UploadBanner)));
+    final read = Completer<Uint8List>();
+    final uploading = scope.read(uploadControllerProvider.notifier).submit([
+      UploadFile('pending.pdf', () => read.future),
+    ], const UploadMetadata());
+    await tester.pump();
+    expect(find.text('pending.pdf'), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.close));
+    read.complete(Uint8List(1));
+    await uploading;
+    await tester.pumpAndSettle();
+    expect(find.text('Upload cancelled'), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.close));
+    await tester.pumpAndSettle();
+    expect(find.text('pending.pdf'), findsNothing);
+  });
+
   testWidgets('German add sheet offers exactly the scanner and the file picker', (tester) async {
     await tester.pumpWidget(
       _app(
