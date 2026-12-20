@@ -35,7 +35,8 @@ class RksvReceipt {
   static final _date = RegExp(r'^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})$');
   static final _amount = RegExp(r'^(-?)(\d+)(?:[,.](\d{1,2}))?$');
   static final _base64 = RegExp(r'^[A-Za-z0-9+/]*={0,2}$');
-  static final _base64Url = RegExp(r'^[A-Za-z0-9_\-]+={0,2}$');
+  // The QR representation carries the signature as standard Base64; accept base64url as well.
+  static final _base64Url = RegExp(r'^[A-Za-z0-9+/_\-]+={0,2}$');
 
   /// Returns null unless [raw] is a well-formed RKSV code.
   static RksvReceipt? tryParse(String raw) {
