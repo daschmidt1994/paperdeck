@@ -8,6 +8,7 @@ import '../../core/accounts/session.dart';
 import '../../core/api/models.dart';
 import '../../core/storage/cache_db.dart';
 import '../../core/widgets/common.dart';
+import 'task_groups.dart';
 import 'upload_controller.dart';
 
 class TasksScreen extends ConsumerStatefulWidget {
@@ -28,18 +29,27 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
     }
   }
 
-  Future<void> _ack(List<int> ids) async {
-    if (ids.isEmpty || _saving) return;
+  Future<void> _run(Future<void> Function() action) async {
+    if (_saving) return;
     setState(() => _saving = true);
     try {
-      await ref.read(clientProvider).acknowledgeTasks(ids);
-      if (mounted) ref.invalidate(tasksProvider);
+      await action();
     } catch (e) {
       if (mounted) showErrorSnack(context, e);
     } finally {
       if (mounted) setState(() => _saving = false);
     }
   }
+
+  Future<void> _ack({int? id}) => _run(() async {
+    final client = ref.read(clientProvider);
+    if (id == null) {
+      await acknowledgeFinished(client, ref.read(tasksProvider).requireValue);
+    } else {
+      await client.acknowledgeTasks([id]);
+    }
+    if (mounted) ref.invalidate(tasksProvider);
+  });
 
   String _time(DateTime date) =>
       DateFormat.yMd(Localizations.localeOf(context).toString()).add_Hm().format(date.toLocal());
@@ -119,7 +129,7 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
       margin: const EdgeInsets.only(bottom: 8),
       child: ListTile(
         leading: Icon(icon, color: failed ? context.colors.error : context.colors.primary),
-        title: Text(task.fileName ?? task.taskId),
+        title: Text(task.fileName ?? task.typeDisplay ?? task.taskId),
         subtitle: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -133,7 +143,7 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
         trailing: task.isFinished
             ? IconButton(
                 tooltip: l.uploadAck,
-                onPressed: _saving ? null : () => _ack([task.id]),
+                onPressed: _saving ? null : () => _ack(id: task.id),
                 icon: const Icon(Icons.done),
               )
             : null,
@@ -151,15 +161,26 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
         (items) => items.where((e) => e.phase == UploadPhase.sending).map((e) => e.id).toSet(),
       ),
     );
-    final finished = [
-      for (final t in tasks.value ?? const <PaperlessTask>[])
-        if (t.isFinished && !t.acknowledged) t.id,
-    ];
-    Widget group(String title, List<PaperlessTask> items) => SliverMainAxisGroup(
+    final hasFinished = tasks.value?.values.any((page) => page.results.any((t) => t.isFinished)) ?? false;
+    Widget group(TaskGroup group, String title, Paginated<PaperlessTask> page) => SliverMainAxisGroup(
       slivers: [
-        if (items.isNotEmpty) ...[
-          SliverToBoxAdapter(child: SectionHeader(title)),
-          SliverList.builder(itemCount: items.length, itemBuilder: (_, index) => _task(items[index])),
+        if (page.results.isNotEmpty) ...[
+          SliverToBoxAdapter(
+            child: Row(
+              children: [
+                Expanded(child: SectionHeader(title)),
+                CountBadge(page.count),
+              ],
+            ),
+          ),
+          SliverList.builder(itemCount: page.results.length, itemBuilder: (_, index) => _task(page.results[index])),
+          if (page.hasMore)
+            SliverToBoxAdapter(
+              child: TextButton(
+                onPressed: _saving ? null : () => _run(() => ref.read(tasksProvider.notifier).more(group)),
+                child: Text(l.uploadMore),
+              ),
+            ),
         ],
       ],
     );
@@ -167,9 +188,9 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
       appBar: AppBar(
         title: Text(l.uploadTasks),
         actions: [
-          if (finished.isNotEmpty)
+          if (hasFinished)
             IconButton(
-              onPressed: _saving ? null : () => _ack(finished),
+              onPressed: _saving ? null : () => _ack(),
               tooltip: l.uploadAckAll,
               icon: const Icon(Icons.done_all),
             ),
@@ -205,20 +226,17 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
                         child: ErrorView(error: error, onRetry: _refresh),
                       ),
                       data: (items) {
-                        final visible = items.where((t) => !t.acknowledged);
-                        if (visible.isEmpty && (queue.value?.isEmpty ?? false)) {
+                        final empty = items.values.every((page) => page.results.isEmpty);
+                        if (empty && (queue.value?.isEmpty ?? false)) {
                           return SliverToBoxAdapter(
                             child: EmptyState(icon: Icons.task_alt, title: l.uploadEmpty),
                           );
                         }
                         return SliverMainAxisGroup(
                           slivers: [
-                            group(l.uploadRunning, visible.where((t) => !t.isFinished).toList()),
-                            group(
-                              l.uploadFailures,
-                              visible.where((t) => t.isFinished && t.status != TaskStatus.success).toList(),
-                            ),
-                            group(l.uploadFinished, visible.where((t) => t.status == TaskStatus.success).toList()),
+                            group(TaskGroup.running, l.uploadRunning, items[TaskGroup.running]!),
+                            group(TaskGroup.failed, l.uploadFailures, items[TaskGroup.failed]!),
+                            group(TaskGroup.finished, l.uploadFinished, items[TaskGroup.finished]!),
                           ],
                         );
                       },

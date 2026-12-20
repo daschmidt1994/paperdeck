@@ -141,6 +141,7 @@
   "uploadUnknown": "Unbekannter Status",
   "uploadStartedAt": "Erstellt am {time}",
   "uploadDoneAt": "Abgeschlossen am {time}",
+  "uploadMore": "Mehr laden",
   "uploadAck": "Bestätigen",
   "uploadAckAll": "Alle abgeschlossenen Aufgaben bestätigen"
 }

@@ -10,11 +10,11 @@ import '../../core/api/api_exception.dart';
 import '../../core/api/models.dart';
 import '../../core/data/repository.dart';
 import '../../core/storage/cache_db.dart';
+import 'task_groups.dart';
 import 'upload_queue.dart';
 
 final connectivityProvider = Provider((ref) => Connectivity());
 final queuedUploadsProvider = FutureProvider.autoDispose((ref) => ref.watch(uploadQueueProvider).list());
-final tasksProvider = FutureProvider.autoDispose((ref) => ref.watch(clientProvider).tasks(acknowledged: false));
 final uploadControllerProvider = NotifierProvider.autoDispose<UploadController, List<UploadStatus>>(
   UploadController.new,
 );

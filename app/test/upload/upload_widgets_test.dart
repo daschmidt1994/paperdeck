@@ -21,6 +21,21 @@ import 'package:paperdeck/l10n/gen/app_localizations.dart';
 class _Client extends Fake implements PaperlessClient {
   final acknowledged = <int>[];
   @override
+  int get apiVersion => 10;
+  @override
+  Future<Paginated<PaperlessTask>> taskPage({
+    String? taskId,
+    bool? acknowledged,
+    List<TaskStatus> statuses = const [],
+    int page = 1,
+    int? pageSize,
+  }) async {
+    final tasks = (await this.tasks()).where((t) => statuses.contains(t.status)).toList();
+    final results = tasks.skip(page - 1).take(1).toList();
+    return Paginated(count: tasks.length, results: results, next: tasks.length > page ? 'next' : null);
+  }
+
+  @override
   Future<int?> nextAsn() async => 123;
   @override
   Future<List<PaperlessTask>> tasks({String? taskId, bool? acknowledged}) async => [
@@ -33,6 +48,7 @@ class _Client extends Fake implements PaperlessClient {
       result: 'Unsupported file',
     ),
     const PaperlessTask(id: 3, taskId: 'c', fileName: 'done.pdf', status: TaskStatus.success),
+    const PaperlessTask(id: 4, taskId: 'd', fileName: 'older.pdf', status: TaskStatus.success),
   ].where((t) => !this.acknowledged.contains(t.id)).toList();
   @override
   Future<void> acknowledgeTasks(List<int> ids) async => acknowledged.addAll(ids);
@@ -152,6 +168,23 @@ void main() {
     expect(metadata?.customFields, {4: 27});
   });
 
+  testWidgets('load more and acknowledge an individual task on the next page', (tester) async {
+    final client = _Client();
+    await tester.pumpWidget(_app(const TasksScreen(), client: client));
+    await tester.pumpAndSettle();
+    expect(find.text('older.pdf'), findsNothing);
+    await tester.ensureVisible(find.text('Load more'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Load more'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('older.pdf'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Acknowledge').last);
+    await tester.pumpAndSettle();
+    expect(client.acknowledged, [4]);
+    expect(find.text('done.pdf'), findsOneWidget);
+  });
+
   testWidgets('queue stays above server groups and acknowledgment excludes running tasks', (tester) async {
     final client = _Client();
     await tester.pumpWidget(_app(const TasksScreen(), client: client));
@@ -160,7 +193,7 @@ void main() {
     expect(find.text('Unsupported file'), findsOneWidget);
     await tester.tap(find.byIcon(Icons.done_all));
     await tester.pumpAndSettle();
-    expect(client.acknowledged, [2, 3]);
+    expect(client.acknowledged, [2, 3, 4]);
     expect(find.text('running.pdf'), findsOneWidget);
     expect(find.text('failed.jpg'), findsNothing);
   });

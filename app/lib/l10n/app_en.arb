@@ -183,6 +183,7 @@
       }
     }
   },
+  "uploadMore": "Load more",
   "uploadAck": "Acknowledge",
   "uploadAckAll": "Acknowledge all completed tasks"
 }
