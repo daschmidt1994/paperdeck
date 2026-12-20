@@ -8,12 +8,13 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/accounts/session.dart';
 import '../../core/storage/app_settings.dart';
 import '../../core/widgets/common.dart';
+import '../receipts/receipt_flow.dart';
 import 'add_document_review.dart';
 import 'upload_controller.dart';
 import 'upload_form.dart';
 import 'upload_queue.dart';
 
-enum _Source { scanner, picker }
+enum _Source { scanner, picker, receipt }
 
 Future<void> showAddDocumentSheet(BuildContext context) async {
   final l = context.l10n;
@@ -46,6 +47,13 @@ Future<void> showAddDocumentSheet(BuildContext context) async {
               subtitle: Text(l.uploadFileHint),
               onTap: () => Navigator.pop(sheet, _Source.picker),
             ),
+            ListTile(
+              contentPadding: const EdgeInsets.symmetric(horizontal: 20),
+              leading: const IconTile(icon: Icons.receipt_long),
+              title: Text(l.receiptsRow),
+              subtitle: Text(l.receiptsRowHint),
+              onTap: () => Navigator.pop(sheet, _Source.receipt),
+            ),
             const SizedBox(height: 16),
           ],
         ),
@@ -53,6 +61,7 @@ Future<void> showAddDocumentSheet(BuildContext context) async {
     ),
   );
   if (source == null || !context.mounted) return;
+  if (source == _Source.receipt) return startReceiptFlow(context);
   final scope = ProviderScope.containerOf(context, listen: false);
   final account = scope.read(activeAccountProvider).id;
   final settings = scope.read(appSettingsProvider);
