@@ -1,0 +1,27 @@
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:path/path.dart' as p;
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:sqflite/sqflite.dart';
+
+import 'app/app.dart';
+import 'core/accounts/session.dart';
+import 'core/storage/app_settings.dart';
+import 'core/storage/cache_db.dart';
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+  final prefs = await SharedPreferences.getInstance();
+  final db = await CacheDb.open(p.join(await getDatabasesPath(), 'paperdeck_cache.db'));
+  runApp(
+    ProviderScope(
+      overrides: [
+        sharedPreferencesProvider.overrideWithValue(prefs),
+        cacheDbProvider.overrideWithValue(db),
+      ],
+      child: const PaperdeckApp(),
+    ),
+  );
+}

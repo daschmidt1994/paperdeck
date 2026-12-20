@@ -41,3 +41,12 @@ push-server/data/
 Thumbs.db
 .vscode/
 .claude/settings.local.json
+
+# Flutter app
+app/lib/l10n/gen/
+app/android/local.properties
+app/android/.gradle/
+app/ios/Pods/
+app/ios/Flutter/Generated.xcconfig
+app/ios/Flutter/flutter_export_environment.sh
+app/build/
