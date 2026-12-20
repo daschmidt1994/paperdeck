@@ -11,6 +11,8 @@ import '../features/labels/labels_screen.dart';
 import '../features/onboarding/login_screen.dart';
 import '../features/search/search_screen.dart';
 import '../features/settings/settings_screen.dart';
+import '../features/updates/update_screen.dart';
+import '../features/updates/update_service.dart';
 import '../features/upload/tasks_screen.dart';
 import 'shell.dart';
 
@@ -27,6 +29,7 @@ abstract final class Routes {
   static const search = '/search';
   static const settings = '/settings';
   static const tasks = '/tasks';
+  static const update = '/update';
 
   static String document(int id) => '/documents/$id';
 }
@@ -103,6 +106,13 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: Routes.tasks,
         parentNavigatorKey: rootNavigatorKey,
         builder: (context, state) => const TasksScreen(),
+      ),
+      GoRoute(
+        path: Routes.update,
+        parentNavigatorKey: rootNavigatorKey,
+        // The in-app updater only exists on Android.
+        redirect: (context, state) => ref.read(updatesSupportedProvider) ? null : Routes.home,
+        builder: (context, state) => const UpdateScreen(),
       ),
     ],
   );

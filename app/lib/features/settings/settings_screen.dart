@@ -12,6 +12,7 @@ import '../../core/storage/app_settings.dart';
 import '../../core/widgets/common.dart';
 import '../push/push_settings_card.dart';
 import '../security/app_lock.dart';
+import '../updates/update_settings_rows.dart';
 import 'account_card.dart';
 import 'settings_rows.dart';
 import 'sync_card.dart';
@@ -227,6 +228,7 @@ class _About extends ConsumerWidget {
           hint: version,
           tap: info.hasError ? () => ref.invalidate(_package) : null,
         ),
+        ...updateSettingsRows(context, ref),
         setting(Icons.dns_outlined, l.settingsServerVersion, hint: serverVersion(context, account)),
         setting(
           Icons.article_outlined,
