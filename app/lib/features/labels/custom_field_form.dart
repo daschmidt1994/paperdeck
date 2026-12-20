@@ -2,169 +2,161 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/api/models.dart';
+import '../../core/api/paperless_client.dart';
 import '../../core/widgets/common.dart';
-import '../../l10n/gen/app_localizations.dart';
+import 'editor.dart';
 import 'labels_providers.dart';
 
-/// Create/edit dialog for a custom field.
-class CustomFieldFormDialog extends ConsumerStatefulWidget {
-  const CustomFieldFormDialog({
-    super.key,
-    required this.field,
-    required this.onSubmit,
-  });
+class CustomFieldForm extends ConsumerStatefulWidget {
+  const CustomFieldForm({super.key, this.field});
 
-  final CustomField? field; // null for create
-  final Future<void> Function(CustomField data) onSubmit;
+  final CustomField? field;
 
   @override
-  ConsumerState<CustomFieldFormDialog> createState() => _CustomFieldFormDialogState();
+  ConsumerState<CustomFieldForm> createState() => _CustomFieldFormState();
 }
 
-class _CustomFieldFormDialogState extends ConsumerState<CustomFieldFormDialog> {
-  late String _name;
-  late CustomFieldType _dataType;
-  final _formKey = GlobalKey<FormState>();
-  final _options = <String>[]; // editable option list for select fields
-  final _defaultCurrency = TextEditingController(text: 'EUR');
+/// Paperless assigns an ID to a new option. Renaming must preserve the ID
+/// referenced by existing documents, even after an earlier row is removed.
+class OptionDraft {
+  OptionDraft({this.id, this.label = ''});
+
+  final String? id;
+  String label;
+
+  Map<String, String> toJson() => {'id': ?id, 'label': label.trim()};
+}
+
+class _CustomFieldFormState extends EditorState<CustomFieldForm> {
+  @override
+  LabelKind? get kind => null;
+  @override
+  String get title => widget.field == null ? context.l10n.labelsNewField : context.l10n.labelsEditField;
+  @override
+  String get initialName => widget.field?.name ?? '';
+
+  late var _type = widget.field?.dataType ?? CustomFieldType.string;
+  late var _currency = widget.field?.defaultCurrency ?? '';
+  late final _options = [
+    for (final option in widget.field?.selectOptions ?? <SelectOption>[])
+      OptionDraft(id: option.id, label: option.label),
+    if (widget.field?.selectOptions.isEmpty ?? true) OptionDraft(),
+  ];
 
   @override
-  void initState() {
-    super.initState();
-    _name = widget.field?.name ?? '';
-    _dataType = widget.field?.dataType ?? CustomFieldType.string;
-    if (widget.field != null) {
-      _options.addAll(widget.field!.selectOptions.map((o) => o.label));
-      if (_dataType == CustomFieldType.monetary) {
-        _defaultCurrency.text = widget.field!.defaultCurrency ?? 'EUR';
-      }
+  Map<String, String> validate() {
+    final l = context.l10n;
+    return {
+      'name': ?validateName(l, name),
+      if (_type == CustomFieldType.select && _options.any((o) => o.label.trim().isEmpty))
+        'extra_data': l.labelsOptionRequired,
+      if (_type == CustomFieldType.monetary &&
+          _currency.trim().isNotEmpty &&
+          !RegExp(r'^[a-zA-Z]{3}$').hasMatch(_currency.trim()))
+        'extra_data': l.labelsInvalidCurrency,
+    };
+  }
+
+  @override
+  Future<void> write(PaperlessClient client) async {
+    final field = widget.field;
+    final extra = {
+      ...?field?.extraData,
+      if (_type == CustomFieldType.select) 'select_options': _options.map((o) => o.toJson()).toList(),
+      if (_type == CustomFieldType.monetary) 'default_currency': _currency.trim().toUpperCase(),
+    };
+    if (field == null) {
+      await client.createCustomField(name.trim(), _type, extraData: extra.isEmpty ? null : extra);
+    } else {
+      await client.updateCustomField(field.id, name: name.trim(), extraData: extra.isEmpty ? null : extra);
     }
   }
 
   @override
-  void dispose() {
-    _defaultCurrency.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
+  List<Widget> fields() {
     final l = context.l10n;
-    final isEdit = widget.field != null;
-
-    return AlertDialog(
-      title: Text(isEdit ? l.labelsEdit : l.labelsCreate),
-      content: SingleChildScrollView(
-        child: Form(
-          key: _formKey,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
+    return [
+      DropdownButtonFormField<CustomFieldType>(
+        isExpanded: true,
+        initialValue: _type,
+        decoration: decoration('data_type', l.labelsCustomFieldType),
+        items: [
+          for (final type in CustomFieldType.values)
+            DropdownMenuItem(
+              value: type,
+              child: Row(
+                children: [
+                  Icon(type.display(l).$2),
+                  const SizedBox(width: 12),
+                  Expanded(child: Text(type.display(l).$1)),
+                ],
+              ),
+            ),
+        ],
+        onChanged: widget.field != null
+            ? null
+            : (value) => setState(() {
+                _type = value!;
+                errors
+                  ..remove('extra_data')
+                  ..remove('data_type');
+              }),
+      ),
+      if (_type == CustomFieldType.select) ...[
+        Text(l.labelsCustomFieldOptions, style: context.text.titleMedium),
+        for (final option in _options)
+          Row(
+            key: ObjectKey(option),
             children: [
-              // Name
-              TextFormField(
-                decoration: const InputDecoration(labelText: 'Name'),
-                initialValue: _name,
-                onChanged: (v) => setState(() => _name = v),
-                validator: (v) => v == null || v.trim().isEmpty ? l.labelsValidationNameRequired : null,
-              ),
-              const SizedBox(height: 12),
-
-              // Data type
-              DropdownButtonFormField<CustomFieldType>(
-                decoration: const InputDecoration(labelText: 'Data type'),
-                value: _dataType,
-                items: CustomFieldType.values.map((t) => DropdownMenuItem(
-                  value: t,
-                  child: Text(_dataTypeLabel(l, t)),
-                )).toList(),
-                onChanged: (v) => setState(() => _dataType = v!),
-              ),
-              const SizedBox(height: 12),
-
-              // Select options
-              if (_dataType == CustomFieldType.select) ...[
-                Text(l.labelsCustomFieldOptions, style: context.text.labelMedium),
-                const SizedBox(height: 8),
-                for (var i = 0; i < _options.length; i++)
-                  Row(
-                    children: [
-                      Expanded(
-                        child: TextField(
-                          decoration: const InputDecoration(border: OutlineInputBorder()),
-                          initialValue: _options[i],
-                          onChanged: (v) => _options[i] = v,
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      IconButton(
-                        icon: const Icon(Icons.delete, size: 20),
-                        onPressed: () => setState(() => _options.removeAt(i)),
-                      ),
-                    ],
+              Expanded(
+                child: TextFormField(
+                  initialValue: option.label,
+                  decoration: InputDecoration(
+                    labelText: l.labelsCustomFieldOption,
+                    errorText: errors.containsKey('extra_data') && option.label.trim().isEmpty
+                        ? l.labelsOptionRequired
+                        : null,
                   ),
-                const SizedBox(height: 8),
-                TextButton.icon(
-                  onPressed: () => setState(() => _options.add('')),
-                  icon: const Icon(Icons.add, size: 18),
-                  label: Text(l.labelsCustomFieldAddOption),
+                  onChanged: (v) {
+                    option.label = v;
+                    clearError('extra_data');
+                  },
                 ),
-              ],
-
-              // Default currency for monetary fields
-              if (_dataType == CustomFieldType.monetary) ...[
-                const SizedBox(height: 12),
-                TextFormField(
-                  decoration: const InputDecoration(labelText: 'labelsCustomFieldDefaultCurrency'),
-                  controller: _defaultCurrency,
+              ),
+              if (_options.length > 1)
+                IconButton(
+                  tooltip: l.actionDelete,
+                  color: context.colors.error,
+                  icon: const Icon(Icons.remove_circle_outline),
+                  onPressed: () => setState(() {
+                    _options.remove(option);
+                    errors.remove('extra_data');
+                  }),
                 ),
-              ],
             ],
           ),
-        ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: Text(l.actionCancel),
-        ),
-        FilledButton(
-          onPressed: _save,
-          child: Text(l.actionSave),
+        if (errors['extra_data'] != null && errors['extra_data'] != l.labelsOptionRequired)
+          Text(errors['extra_data']!, style: TextStyle(color: context.colors.error)),
+        OutlinedButton.icon(
+          icon: const Icon(Icons.add),
+          label: Text(l.labelsCustomFieldAddOption),
+          onPressed: () => setState(() => _options.add(OptionDraft())),
         ),
       ],
-    );
-  }
-
-  void _save() {
-    if (!_formKey.currentState!.validate()) return;
-    final extraData = <String, dynamic>{};
-    if (_dataType == CustomFieldType.select) {
-      extraData['select_options'] = _options.where((o) => o.isNotEmpty).toList();
-    } else if (_dataType == CustomFieldType.monetary) {
-      extraData['default_currency'] = _defaultCurrency.text.trim().toUpperCase();
-    }
-    final field = CustomField(
-      id: widget.field?.id ?? 0,
-      name: _name.trim(),
-      dataType: _dataType,
-      extraData: extraData,
-      documentCount: widget.field?.documentCount ?? 0,
-    );
-    widget.onSubmit(field);
-  }
-
-  String _dataTypeLabel(AppLocalizations l, CustomFieldType t) {
-    return switch (t) {
-      CustomFieldType.string => l.labelsCustomFieldString,
-      CustomFieldType.url => l.labelsCustomFieldUrl,
-      CustomFieldType.date => l.labelsCustomFieldDate,
-      CustomFieldType.boolean => l.labelsCustomFieldBoolean,
-      CustomFieldType.integer => l.labelsCustomFieldInteger,
-      CustomFieldType.float => l.labelsCustomFieldFloat,
-      CustomFieldType.monetary => l.labelsCustomFieldMonetary,
-      CustomFieldType.documentlink => l.labelsCustomFieldDocumentLink,
-      CustomFieldType.select => l.labelsCustomFieldSelect,
-      CustomFieldType.longtext => l.labelsCustomFieldLongText,
-    };
+      if (_type == CustomFieldType.monetary)
+        TextFormField(
+          initialValue: _currency,
+          textCapitalization: TextCapitalization.characters,
+          autocorrect: false,
+          decoration: decoration(
+            'extra_data',
+            l.labelsCustomFieldDefaultCurrency,
+          ).copyWith(helperText: l.labelsCurrencyHelp),
+          onChanged: (v) {
+            _currency = v;
+            clearError('extra_data');
+          },
+        ),
+    ];
   }
 }
