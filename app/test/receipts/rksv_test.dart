@@ -9,6 +9,16 @@ const _valid =
 
 void main() {
   group('RksvReceipt.tryParse', () {
+    test('parses the format of the official BMF/A-SIT demo receipts (standard Base64 signature)', () {
+      const demo =
+          '_R1-AT0_DEMO-CASH-BOX524_366585AD_2015-12-17T11:23:43_19,40_0,00_3,10_0,00_0,00_+N8e/LG2OMU=_'
+          '-3667961875706356849_Hu1Ljm4RTCs=_XcLC1BMY6z2k1nkZIqrXdSdMvVCYKv9nZvjMMgvb/cxmZQRcahxKp+HrpGc/TFhD4ryCvGTzOhYo6Pwp8iRj+Q==';
+      final r = RksvReceipt.tryParse(demo)!;
+      expect(r.registerId, 'DEMO-CASH-BOX524');
+      expect(r.receiptNumber, '366585AD');
+      expect(r.totalCents, 2250);
+    });
+
     test('parses a valid code', () {
       final r = RksvReceipt.tryParse(_valid)!;
       expect(r.suite, 'R1-AT1');

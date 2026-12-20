@@ -5,10 +5,20 @@ and [Semantic Versioning](https://semver.org/). Dates indicate publication.
 
 ## [Unreleased]
 
+## [0.1.4] - 2026-12-20
+
 ### Added
 
-- In-app notification centre: bell icon with unread badge in the top bar, history grouped by day with Unread filter,
-  swipe or tap to mark read, "Mark all as read", offline cache. Tapping a system notification marks its event read.
+- In-app updates (Android): Paperdeck checks GitHub Releases (automatically at most every 12 hours, or manually in
+  Settings › Help & info), shows a banner on the dashboard and a dot on the settings icon, displays the release notes
+  and downloads, verifies (SHA256SUMS) and installs the APK for the device's ABI. The push server's "update available"
+  notification opens the update screen.
+- Notification centre: bell with unread badge in the top bar; history of the push notifications of the paired push
+  server grouped by day, unread filter, mark read / mark all read, tap opens the document; refreshes when a push
+  arrives while the app is open; last page cached for offline use. Tapping a system notification marks its event read.
+- Receipt scanner in "Add document": digital receipt links (PDF/image are downloaded without Paperless credentials)
+  and Austrian RKSV receipt codes (turned into a one-page PDF with date, register, receipt number and amounts per tax
+  rate). Review before upload; default tags, correspondent and document type in Settings › Scanner & upload.
 
 ## [0.1.3] - 2026-12-20
 
