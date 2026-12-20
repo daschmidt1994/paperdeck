@@ -50,5 +50,17 @@ Future<TaskStatus> editInboxTags(PaperlessClient client, List<int>? ids, List<in
       break;
     }
   }
+  // A user may be allowed to edit documents without permission to view
+  // tasks. For one swipe we can still verify the change on the document.
+  if (ids != null && ids.length == 1) {
+    try {
+      final doc = await client.document(ids.single);
+      if (doc.id == ids.single && tags.every((tag) => doc.tags.contains(tag) == undo)) {
+        return TaskStatus.success;
+      }
+    } on ApiException {
+      // The edit was accepted but its result is still unknown.
+    }
+  }
   return TaskStatus.pending;
 }

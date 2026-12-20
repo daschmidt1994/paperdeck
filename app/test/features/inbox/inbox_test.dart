@@ -68,6 +68,21 @@ void main() {
     expect(cached.data.hasMore, isFalse);
   });
 
+  test('verifies a swipe and Undo on the document if task status is forbidden', () async {
+    final adapter = FakeAdapter();
+    final dio = fakeDio(adapter);
+    final client = PaperlessClient(baseUrl: dio.options.baseUrl, token: '', dio: dio);
+    addTearDown(client.close);
+    adapter.on('POST', '/api/documents/bulk_edit/', (_) => FakeResponse(200, json: {'result': 'OK', 'task_id': 'abc'}));
+    adapter.on('GET', '/api/tasks/', (_) => FakeResponse(403));
+    final tags = [1];
+    adapter.on('GET', '/api/documents/5/', (_) => FakeResponse(200, json: {'id': 5, 'tags': tags}));
+    expect(await editInboxTags(client, [5], [2]), TaskStatus.success);
+    expect(await editInboxTags(client, [5], [2], undo: true), TaskStatus.pending);
+    tags.add(2);
+    expect(await editInboxTags(client, [5], [2], undo: true), TaskStatus.success);
+  });
+
   test('checks the queued task before reporting that tags were changed', () async {
     final adapter = FakeAdapter();
     final dio = fakeDio(adapter);
