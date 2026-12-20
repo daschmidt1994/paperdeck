@@ -179,6 +179,7 @@
   "settingsSyncNowHint": "Metadaten, Statistik und Offline-Dateien aktualisieren",
   "settingsSyncLogHint": "Letzte Abgleiche anzeigen",
   "settingsLogEmpty": "Noch keine Einträge",
+  "settingsSyncStopped": "Synchronisierung angehalten",
   "settingsRunning": "Synchronisierung gestartet",
   "settingsProgress": "{done} von {total} Dokumenten geprüft",
   "settingsComplete": "Synchronisierung abgeschlossen",

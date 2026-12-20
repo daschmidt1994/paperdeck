@@ -32,11 +32,17 @@ Future<void> logout(BuildContext context, WidgetRef ref, ServerAccount account) 
       return;
     }
     final session = ref.read(sessionProvider.notifier);
-    final db = ref.read(cacheDbProvider);
-    final root = ref.read(offlineRootProvider)();
+    final root = ref.read(offlineRootProvider);
+    // Stop downloads before deleting files and prevent a timer from starting
+    // another sync. Session.logout clears the database and credentials.
     ref.invalidate(syncServiceProvider);
-    await session.logout(accountId: account.id);
-    await clearLocalData(db, await root, account.id);
+    await ref.read(syncServiceProvider.notifier).maintain(() async {
+      try {
+        await clearLocalFiles(await root(), account.id);
+      } finally {
+        await session.logout(accountId: account.id);
+      }
+    });
   });
 }
 

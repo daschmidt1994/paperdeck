@@ -31,10 +31,14 @@ final storageUsageProvider = FutureProvider.autoDispose<int>((ref) async {
 
 Directory offlineDirectory(Directory root, String id) => Directory(p.join(root.path, 'offline', id));
 
-Future<void> clearLocalData(CacheDb db, Directory root, String id) async {
+Future<void> clearLocalFiles(Directory root, String id) async {
   final dir = offlineDirectory(root, id);
   if (await dir.exists()) await dir.delete(recursive: true);
   await ThumbnailCache.clear(accountId: id);
+}
+
+Future<void> clearLocalData(CacheDb db, Directory root, String id) async {
+  await clearLocalFiles(root, id);
   await db.clearAccount(id, keepUploads: true);
 }
 
