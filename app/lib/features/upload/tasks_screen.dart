@@ -88,6 +88,7 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(_time(item.created)),
+            if (item.paused) Text(l.uploadCancelled),
             if (item.error != null)
               Text(item.error!.isEmpty ? l.uploadFailed : item.error!, style: TextStyle(color: context.colors.error)),
             if (busy) const LinearProgressIndicator(),

@@ -73,6 +73,10 @@ class UploadQueue {
 
   Future<List<QueuedUpload>> list() => db.uploadQueue(account);
 
+  Future<QueuedUpload?> find(String id) => db.queuedUpload(account, id);
+
+  Future<void> pause(String id) => db.pauseUpload(account, id);
+
   // iOS can move the app container, so resolve relative paths on each launch.
   Future<File> _file(String path) async {
     if (p.basename(path) != path || path == '.' || path == '..') {

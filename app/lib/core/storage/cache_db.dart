@@ -3,7 +3,6 @@ import 'dart:io';
 
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
-
 import 'package:sqflite/sqflite.dart';
 
 /// Local SQLite database: JSON response cache (offline browsing), offline document index and the upload queue.
@@ -185,6 +184,24 @@ class CacheDb {
     return rows.map(QueuedUpload.fromRow).toList();
   }
 
+  Future<QueuedUpload?> queuedUpload(String accountId, String id) async {
+    final rows = await _db.query(
+      'upload_queue',
+      where: 'account_id = ? AND id = ?',
+      whereArgs: [accountId, id],
+      limit: 1,
+    );
+    return rows.isEmpty ? null : QueuedUpload.fromRow(rows.single);
+  }
+
+  /// Keep the user's offline copy but stop automatic retries after cancellation.
+  Future<void> pauseUpload(String accountId, String id) => _db.update(
+    'upload_queue',
+    {'state': 'paused', 'error': null},
+    where: 'account_id = ? AND id = ?',
+    whereArgs: [accountId, id],
+  );
+
   Future<void> setUploadError(String accountId, String id, String? error) => _db.update(
     'upload_queue',
     {'state': error == null ? 'pending' : 'failed', 'error': error},
@@ -206,6 +223,7 @@ class QueuedUpload {
     required this.name,
     required this.created,
     required this.metadata,
+    this.paused = false,
     this.error,
   });
 
@@ -215,6 +233,8 @@ class QueuedUpload {
   final DateTime created;
   final Map<String, dynamic> metadata;
   final String? error;
+  final bool paused;
+  bool get pending => error == null && !paused;
 
   factory QueuedUpload.fromRow(Map<String, Object?> row) => QueuedUpload(
     id: row['id'] as String,
@@ -223,6 +243,7 @@ class QueuedUpload {
     created: DateTime.fromMillisecondsSinceEpoch(row['created_at'] as int),
     metadata: jsonDecode(row['metadata'] as String) as Map<String, dynamic>,
     error: row['error'] as String?,
+    paused: row['state'] == 'paused',
   );
 }
 
