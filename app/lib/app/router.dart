@@ -83,6 +83,8 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => DocumentDetailScreen(
           documentId: int.parse(state.pathParameters['id']!),
           accountId: state.uri.queryParameters['account'],
+          // Reuse the list thumbnail during the first frame of the Hero transition.
+          thumbnailVersion: state.extra is String ? state.extra as String : null,
         ),
       ),
       GoRoute(
