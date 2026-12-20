@@ -70,6 +70,7 @@ dependencies:
   # Localized system prompts for device authentication.
   local_auth_android: ^2.4.0
   local_auth_darwin: ^2.2.0
+  home_widget: ^0.11.0
 
 dev_dependencies:
   flutter_test:

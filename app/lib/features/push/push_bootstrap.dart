@@ -10,6 +10,7 @@ import '../../app/router.dart';
 import '../../core/accounts/account_store.dart';
 import '../../core/accounts/session.dart';
 import '../notifications/notifications_providers.dart';
+import '../widget/widget_bridge.dart';
 import 'push_notifications.dart';
 import 'push_payload.dart';
 import 'push_server_client.dart';
@@ -39,6 +40,8 @@ Future<void> firebaseBackgroundMessage(RemoteMessage message) async {
   await _initFirebase();
   await initNotifications();
   await showPush(message.data);
+  // No network here: only flag the home-screen widget; the app refreshes it with real data when it runs.
+  await const HomeWidgetBridge().markNew().ignoreErrors();
 }
 
 /// Use registration tokens for the server's HTTP v1 message.token contract.
@@ -103,6 +106,7 @@ Future<void> _initUnified(SecureKeyValue kv, [VoidCallback? onForegroundMessage]
       final c = await PushServerStore(kv).load(id);
       if (c?.transport != 'unifiedpush') return;
       await showPush(data);
+      await const HomeWidgetBridge().markNew().ignoreErrors();
       onForegroundMessage?.call();
     },
   );

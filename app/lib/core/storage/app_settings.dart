@@ -31,6 +31,7 @@ class AppSettings {
     this.showDashboardTypes = true,
     this.showDashboardViews = true,
     this.showDashboardStorage = true,
+    this.widgetShowTitles = true,
   });
 
   final ThemeMode themeMode;
@@ -65,6 +66,9 @@ class AppSettings {
   final bool showDashboardViews;
   final bool showDashboardStorage;
 
+  /// Show inbox document titles in the home-screen widget (off: counts only).
+  final bool widgetShowTitles;
+
   AppSettings copyWith({
     ThemeMode? themeMode,
     Object? localeCode = _keep,
@@ -87,6 +91,7 @@ class AppSettings {
     bool? showDashboardTypes,
     bool? showDashboardViews,
     bool? showDashboardStorage,
+    bool? widgetShowTitles,
   }) => AppSettings(
     themeMode: themeMode ?? this.themeMode,
     localeCode: identical(localeCode, _keep) ? this.localeCode : localeCode as String?,
@@ -109,6 +114,7 @@ class AppSettings {
     showDashboardTypes: showDashboardTypes ?? this.showDashboardTypes,
     showDashboardViews: showDashboardViews ?? this.showDashboardViews,
     showDashboardStorage: showDashboardStorage ?? this.showDashboardStorage,
+    widgetShowTitles: widgetShowTitles ?? this.widgetShowTitles,
   );
 
   static AppSettings load(SharedPreferences p) {
@@ -140,6 +146,7 @@ class AppSettings {
       showDashboardTypes: p.getBool('showDashboardTypes') ?? d.showDashboardTypes,
       showDashboardViews: p.getBool('showDashboardViews') ?? d.showDashboardViews,
       showDashboardStorage: p.getBool('showDashboardStorage') ?? d.showDashboardStorage,
+      widgetShowTitles: p.getBool('widgetShowTitles') ?? d.widgetShowTitles,
     );
   }
 
@@ -169,6 +176,7 @@ class AppSettings {
     await p.setBool('showDashboardTypes', showDashboardTypes);
     await p.setBool('showDashboardViews', showDashboardViews);
     await p.setBool('showDashboardStorage', showDashboardStorage);
+    await p.setBool('widgetShowTitles', widgetShowTitles);
   }
 }
 
