@@ -1,0 +1,20 @@
+# Uncomment this line to define a global platform for your project
+platform :ios, '15.0'
+
+# CocoaPods analytics sends network stats thus inflating analysis metrics.
+# Enable analytics if you like:
+# analytics_enabled false
+
+post_install do |installer|
+  installer.pods_project.targets.each do |target|
+    target.build_configurations.each do |config|
+      # Flutter-generated XCConfig is included at the top of each build;
+      # honour it but set the deployment target here too as a safety net.
+      config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '15.0'
+      
+      # Strip debug symbols from release builds to reduce IPA size.
+      config.build_settings['DEBUG_INFORMATION_FORMAT'] = 
+        config.name.downcase.include?('release') ? 'dwarf-with-dsym' : 'dwarf'
+    end
+  end
+end
