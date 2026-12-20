@@ -258,6 +258,20 @@ class PaperlessClient {
     );
   });
 
+  /// BulkEditRequest for servers that omit the list of all matching document IDs.
+  /// Keep the inbox filter fixed so an empty query can never target the entire archive.
+  Future<void> clearInboxTags(List<int> tags) => _wrap(() async {
+    await _dio.post<dynamic>(
+      '/api/documents/bulk_edit/',
+      data: {
+        'all': true,
+        'filters': {'is_in_inbox': 1},
+        'method': 'modify_tags',
+        'parameters': {'add_tags': <int>[], 'remove_tags': tags},
+      },
+    );
+  });
+
   /// Uploads a file (`POST /api/documents/post_document/`). Returns the consumption task UUID.
   Future<String> uploadDocument({
     required List<int> bytes,
@@ -357,6 +371,15 @@ class PaperlessClient {
     await _dio.delete<void>('/api/${kind.endpoint}/$id/');
   });
 
+  /// `POST /api/storage_paths/test/` — resolves a storage-path template against a document.
+  Future<String> testStoragePath(String pathTemplate, int documentId) => _wrap(() async {
+    final r = await _dio.post<dynamic>(
+      '/api/storage_paths/test/',
+      data: {'path': pathTemplate, 'document': documentId},
+    );
+    return r.data as String? ?? '';
+  });
+
   // ---------------------------------------------------------------- custom fields
 
   Future<List<CustomField>> customFields() => _wrap(() async {
@@ -395,15 +418,6 @@ class PaperlessClient {
 
   Future<void> deleteCustomField(int id) => _wrap(() async {
     await _dio.delete<void>('/api/custom_fields/$id/');
-  });
-
-  /// `POST /api/storage_paths/test/` — resolves a storage-path template against a document.
-  Future<String> testStoragePath(String pathTemplate, int documentId) => _wrap(() async {
-    final r = await _dio.post<Map<String, dynamic>>(
-      '/api/storage_paths/test/',
-      data: {'path': pathTemplate, 'document': documentId},
-    );
-    return r.data?.toString().trim() ?? '';
   });
 
   // ---------------------------------------------------------------- saved views
