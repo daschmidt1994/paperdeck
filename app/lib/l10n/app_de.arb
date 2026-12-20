@@ -254,5 +254,10 @@
   "sortFieldDocumentType": "Dokumenttyp",
   "sortFieldTag": "Tag",
   "sortAscending": "Aufsteigend",
-  "sortDescending": "Absteigend"
+  "sortDescending": "Absteigend",
+  "settingsAuthReason": "Bestätige deine Identität, um Paperdeck zu öffnen.",
+  "settingsUnlock": "Entsperren",
+  "settingsPasscode": "Gerätecode verwenden",
+  "settingsAuthFailed": "Anmeldung fehlgeschlagen. Prüfe deine Gerätesperre und versuche es erneut.",
+  "settingsProtectionFailed": "Screenshot-Schutz konnte nicht aktiviert werden."
 }

@@ -3,7 +3,11 @@
   "settingsKonto": "Konto",
   "settingsKontoSummary": "{server}",
   "@settingsKontoSummary": {
-    "placeholders": { "server": { "type": "String" } }
+    "placeholders": {
+      "server": {
+        "type": "String"
+      }
+    }
   },
   "settingsKontoServer": "Server",
   "settingsKontoInstances": "Instanzen",
@@ -37,7 +41,11 @@
   "settingsDarstellungDefaultSort": "Standard-Sortierfeld",
   "settingsDarstellungDefaultSortSummary": "{field}",
   "@settingsDarstellungDefaultSortSummary": {
-    "placeholders": { "field": { "type": "String" } }
+    "placeholders": {
+      "field": {
+        "type": "String"
+      }
+    }
   },
   "settingsDarstellungSortDescending": "Absteigend sortieren",
   "settingsDarstellungSortDescendingSummary": "Neueste zuerst",
@@ -105,7 +113,11 @@
   "settingsDeleteLocalConfirmMessage": "Alle Offline-Dokumente und zwischengespeicherten Daten werden unwiderruflich gelöscht.",
   "settingsTrashRestoreConfirm": "{count} Dokument(s) wiederherstellen?",
   "@settingsTrashRestoreConfirm": {
-    "placeholders": { "count": { "type": "String" } }
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
   },
   "settingsTrashEmptyConfirm": "Papierkorb dauerhaft leeren?",
   "settingsTrashEmptyConfirmMessage": "Dies kann nicht rückgängig gemacht werden.",
@@ -125,16 +137,28 @@
   "settingsExportTitle": "Offline-Daten exportieren",
   "settingsExportDone": "Exportiert nach {path}",
   "@settingsExportDone": {
-    "placeholders": { "path": { "type": "String" } }
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
   },
   "syncProgress": "Synchronisierung… {progress}%",
   "@syncProgress": {
-    "placeholders": { "progress": { "type": "String" } }
+    "placeholders": {
+      "progress": {
+        "type": "String"
+      }
+    }
   },
   "syncComplete": "Synchronisierung abgeschlossen",
   "syncError": "Synchronisierung fehlgeschlagen: {message}",
   "@syncError": {
-    "placeholders": { "message": { "type": "String" } }
+    "placeholders": {
+      "message": {
+        "type": "String"
+      }
+    }
   },
   "syncOffline": "Offline-Modus",
   "syncLogEmpty": "Keine Synchronisations-Logs",
@@ -145,5 +169,10 @@
   "sortFieldDocumentType": "Dokumenttyp",
   "sortFieldTag": "Tag",
   "sortAscending": "Aufsteigend",
-  "sortDescending": "Absteigend"
+  "sortDescending": "Absteigend",
+  "settingsAuthReason": "Bestätige deine Identität, um Paperdeck zu öffnen.",
+  "settingsUnlock": "Entsperren",
+  "settingsPasscode": "Gerätecode verwenden",
+  "settingsAuthFailed": "Anmeldung fehlgeschlagen. Prüfe deine Gerätesperre und versuche es erneut.",
+  "settingsProtectionFailed": "Screenshot-Schutz konnte nicht aktiviert werden."
 }
