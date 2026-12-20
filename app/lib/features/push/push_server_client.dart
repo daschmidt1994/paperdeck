@@ -121,9 +121,6 @@ class PushServerClient {
     method: 'POST',
     query: {'device': ?device},
   );
-  Future<Json> markAllRead({String? device}) => _request(
-    'events/read-all',
-    method: 'POST',
-    data: {'device': ?device},
-  );
+  Future<Json> markAllRead({String? device}) =>
+      _request('events/read-all', method: 'POST', data: {'device': ?device});
 }

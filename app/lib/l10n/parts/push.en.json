@@ -81,5 +81,7 @@
   "pushServerUnreachable": "Paperless-ngx is unreachable",
   "pushServerReachable": "Paperless-ngx is reachable again",
   "pushAppUpdate": "Paperdeck update available",
-  "pushServerError": "Push server error"
+  "pushServerError": "Push server error",
+  "pushDocumentTypes": "Document types",
+  "pushMarkAllRead": "Mark all as read"
 }
