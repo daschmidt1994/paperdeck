@@ -78,6 +78,8 @@ class PushPayload {
   };
 
   String? route(Map<String, String> accounts) {
+    // App updates are not tied to a Paperless account.
+    if (type == 'app_update') return '/update';
     final account = accounts[data['instance']];
     final doc = int.tryParse('${data['doc']}', radix: 10);
     if (type == 'hidden' || account == null || doc == null || doc <= 0) {
