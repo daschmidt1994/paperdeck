@@ -1,7 +1,9 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:paperdeck/core/widgets/common.dart';
 import 'package:paperdeck/core/widgets/document_card.dart';
 import 'package:paperdeck/features/inbox/inbox_screen.dart';
 
@@ -215,5 +217,16 @@ void main() {
       },
     });
     expect(find.text('All done'), findsOneWidget);
+  });
+
+  testWidgets('network fallback shows a read-only cached page', (tester) async {
+    await pumpTab(tester, adapter, const InboxScreen());
+    adapter.on('GET', '/api/documents/', (_) => throw const SocketException('offline'));
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, 350));
+    await tester.pumpAndSettle();
+    expect(find.byType(OfflineBanner), findsOneWidget);
+    expect(find.text('Invoice'), findsOneWidget);
+    expect(find.byType(Dismissible), findsNothing);
+    expect(tester.widget<TextButton>(find.widgetWithText(TextButton, 'Mark all as done')).enabled, isFalse);
   });
 }

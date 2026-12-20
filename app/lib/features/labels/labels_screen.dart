@@ -71,7 +71,7 @@ class _LabelsScreenState extends ConsumerState<LabelsScreen> {
       LabelKind.correspondent => base.copyWith(correspondentIds: {item.id}),
       LabelKind.documentType => base.copyWith(documentTypeIds: {item.id}),
       LabelKind.storagePath => base.copyWith(storagePathIds: {item.id}),
-      null => base.copyWith(customFieldQuery: jsonEncode([item.name, 'exists', true])),
+      null => base.copyWith(customFieldQuery: jsonEncode([item.id, 'exists', true])),
     };
     ref.read(documentQueryProvider.notifier).set(query);
     StatefulNavigationShell.maybeOf(context)?.goBranch(1);
@@ -140,7 +140,9 @@ class _LabelsScreenState extends ConsumerState<LabelsScreen> {
     final AsyncValue<Cached<List<Object>>> state = kind == null
         ? ref.watch(customFieldsProvider)
         : ref.watch(labelsProvider(kind));
-    final value = state.value;
+    // A failed refresh or an account switch may retain a previous value.
+    final value = state.asData?.value;
+    final canWrite = value != null && !value.fromCache && !_deleting && !state.isLoading;
     final search = _search.text.trim().toLowerCase();
     final entries = [
       for (final item in value?.data ?? const [])
@@ -207,7 +209,7 @@ class _LabelsScreenState extends ConsumerState<LabelsScreen> {
                       ),
                       IconButton(
                         tooltip: l.actionCreate,
-                        onPressed: value == null ? null : () => _edit(),
+                        onPressed: canWrite ? () => _edit() : null,
                         icon: const Icon(Icons.add_circle_outline),
                       ),
                     ],
@@ -246,7 +248,7 @@ class _LabelsScreenState extends ConsumerState<LabelsScreen> {
             ),
           ),
           const SliverToBoxAdapter(child: Divider()),
-          if (_deleting) const SliverToBoxAdapter(child: LinearProgressIndicator()),
+          if (_deleting || state.isRefreshing) const SliverToBoxAdapter(child: LinearProgressIndicator()),
           if (state.hasError)
             SliverFillRemaining(
               hasScrollBody: false,
@@ -265,7 +267,7 @@ class _LabelsScreenState extends ConsumerState<LabelsScreen> {
               sliver: SliverList.separated(
                 itemCount: entries.length,
                 separatorBuilder: (_, _) => const SizedBox(height: 8),
-                itemBuilder: (_, index) => _row(entries[index], icon),
+                itemBuilder: (_, index) => _row(entries[index], icon, canWrite),
               ),
             ),
         ],
@@ -273,7 +275,7 @@ class _LabelsScreenState extends ConsumerState<LabelsScreen> {
     );
   }
 
-  Widget _row(_Entry item, IconData icon) {
+  Widget _row(_Entry item, IconData icon, bool canWrite) {
     final l = context.l10n;
     final label = item.label;
     final field = item.field?.dataType.display(l);
@@ -322,12 +324,16 @@ class _LabelsScreenState extends ConsumerState<LabelsScreen> {
             ),
             IconButton(tooltip: l.actionFilter, icon: const Icon(Icons.filter_list), onPressed: () => _filter(item)),
             if (label?.userCanChange ?? true) ...[
-              IconButton(tooltip: l.actionEdit, icon: const Icon(Icons.edit), onPressed: () => _edit(item)),
+              IconButton(
+                tooltip: l.actionEdit,
+                icon: const Icon(Icons.edit),
+                onPressed: canWrite ? () => _edit(item) : null,
+              ),
               IconButton(
                 tooltip: l.actionDelete,
                 icon: const Icon(Icons.delete),
                 color: context.colors.error,
-                onPressed: _deleting ? null : () => _delete(item),
+                onPressed: canWrite ? () => _delete(item) : null,
               ),
             ],
           ],

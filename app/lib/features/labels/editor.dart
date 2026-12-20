@@ -10,7 +10,15 @@ import 'labels_providers.dart';
 
 /// Both editors keep the entered values and any field errors on screen until the write succeeds.
 abstract class EditorState<T extends ConsumerStatefulWidget> extends ConsumerState<T> {
-  late final client = ref.read(clientProvider);
+  late final PaperlessClient client;
+
+  @override
+  void initState() {
+    super.initState();
+    // A draft belongs to the account that opened it, even before its first save.
+    client = ref.read(clientProvider);
+  }
+
   final errors = <String, String>{};
   bool busy = false;
 
