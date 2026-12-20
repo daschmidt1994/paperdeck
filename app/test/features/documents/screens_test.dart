@@ -59,7 +59,9 @@ void main() {
   const item = {'id': 1, 'title': 'Invoice'};
   Iterable<RecordedRequest> requests() => adapter.requests.where((r) => r.path == path);
   setUp(() async {
-    SharedPreferences.setMockInitialValues({});
+    // The shell's SyncScheduler would start a background sync against the fake server; these tests cover the
+    // documents feature only.
+    SharedPreferences.setMockInitialValues({'autoSyncOnStart': false});
     prefs = await SharedPreferences.getInstance();
     db = await CacheDb.open(inMemoryDatabasePath, factory: databaseFactoryFfiNoIsolate);
     adapter = FakeAdapter();
@@ -95,6 +97,8 @@ void main() {
         cacheDbProvider.overrideWithValue(db),
         sessionProvider.overrideWith(() => _Session(adapter)),
       ],
+      // Shell providers (inbox badge, statistics) hit routes this fake does not serve; no retry timers in tests.
+      retry: (_, _) => null,
     );
   });
   tearDown(() async {
@@ -416,7 +420,7 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.text('Unread'));
     await t.pumpAndSettle();
-    expect(requests().last.query['is_in_inbox'], '1');
+    expect(requests().last.query['is_in_inbox'], 'true');
     expect(requests().last.query['ordering'], 'added');
   });
 

@@ -1,1 +1,2 @@
 "NSCameraUsageDescription" = "Paperdeck uses the camera to scan documents for upload.";
+"NSFaceIDUsageDescription" = "Use Face ID to unlock Paperdeck and access your documents.";

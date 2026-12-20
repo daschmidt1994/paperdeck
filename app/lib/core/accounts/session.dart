@@ -113,8 +113,14 @@ class SessionNotifier extends AsyncNotifier<Session> {
       );
     }
     final info = await PaperlessClient.probe(baseUrl: baseUrl, token: token, extraHeaders: req.headers, tls: req.tls);
+    // Never reuse another server or user's offline data when repeating setup.
+    final previous = state.value?.accounts.where((a) => a.id == replaceAccountId).firstOrNull;
+    final sameIdentity = previous != null && previous.baseUrl == baseUrl &&
+        (previous.userId != null
+            ? previous.userId == info.user?.id
+            : previous.username.isNotEmpty && previous.username == (info.user?.username ?? req.username.trim()));
     final account = ServerAccount(
-      id: replaceAccountId ?? const Uuid().v4(),
+      id: sameIdentity ? previous.id : const Uuid().v4(),
       baseUrl: baseUrl,
       username: info.user?.username ?? req.username.trim(),
       displayName: req.displayName,

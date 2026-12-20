@@ -37,6 +37,9 @@
 	<string>Scan the QR code to pair your push server. QR-Code zum Koppeln des Push-Servers scannen.</string>
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
+	<!-- Optional device authentication -->
+	<key>NSFaceIDUsageDescription</key>
+	<string>Use Face ID to unlock Paperdeck and access your documents.</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>
