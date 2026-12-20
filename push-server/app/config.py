@@ -28,7 +28,7 @@ class Settings(BaseSettings):
     default_poll_seconds: int = Field(default=300, ge=15)
     ntfy_url: str | None = None
     ntfy_token: str | None = None
-    update_repo: str = "daschmidt1994/PaperNext-Selfhosted"
+    update_repo: str = "daschmidt1994/paperdeck"
     update_token: str | None = None
     update_check: bool = True
     trusted_proxies: str = ""

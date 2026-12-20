@@ -66,7 +66,9 @@ background loop has died, body lists the problems).
 ```
 
 - `transport`: `unifiedpush` (needs `endpoint`, `p256dh`, `auth` from the UnifiedPush connector) or `ntfy`
-  (needs `ntfy_topic`; `ntfy_server` falls back to the server-wide default; optional write-only `ntfy_token`).
+  (needs `ntfy_topic`; `ntfy_server` falls back to the server-wide default; optional write-only `ntfy_token`)
+  or `apns` (Apple Push Notification service, needs `apns_token` device token in hex + optional `apns_environment`)
+  or `fcm` (Firebase Cloud Messaging, needs `endpoint` = FCM registration token).
 - `instance_ids`: empty = all of the user's instances.
 - `privacy`: `hidden` (generic text, no document reference), `minimal` (type + ids, localised generic text; default),
   `full` (additionally the document title, fetched from Paperless just before sending).
