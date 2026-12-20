@@ -305,6 +305,32 @@ class PaperlessClient {
     return d is String ? d : (d is Map ? '${d['task_id'] ?? d['id'] ?? ''}' : '$d');
   });
 
+  // Offline sync needs a stable order and a trustworthy count before pruning.
+  /// Fetch document metadata without transferring full OCR text on API v10.
+  Future<Paginated<Document>> offlineMetadata({required int page, CancelToken? cancelToken}) => _wrap(() async {
+    final response = await _dio.get<Map<String, dynamic>>(
+      '/api/documents/',
+      queryParameters: {
+        'ordering': 'id',
+        'page': page,
+        'page_size': 100,
+        if (apiVersion >= 10)
+          'fields':
+              'id,title,correspondent,document_type,storage_path,tags,created,created_date,modified,added,'
+              'archive_serial_number,original_file_name,archived_file_name,owner,user_can_change,notes,'
+              'custom_fields,page_count,mime_type',
+      },
+      cancelToken: cancelToken,
+    );
+    final data = response.data;
+    if (data == null || data['count'] is! int || data['results'] is! List) {
+      throw ApiException(ApiErrorKind.server);
+    }
+    final result = Paginated.fromJson(data, Document.fromJson);
+    if (result.results.length != (data['results'] as List).length) throw ApiException(ApiErrorKind.server);
+    return result;
+  });
+
   // ---------------------------------------------------------------- tasks
 
   Future<List<PaperlessTask>> tasks({String? taskId, bool? acknowledged}) => _wrap(() async {
