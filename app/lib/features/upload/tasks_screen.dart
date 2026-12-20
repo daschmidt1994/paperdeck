@@ -1,269 +1,235 @@
-// Tasks screen: list Paperless tasks (running, failed, finished) and the offline upload queue.
-//
-// Opened from settings → account → "Aufgaben" (Tasks). Shows:
-// - Offline queue (top section): pending uploads that failed due to network errors
-// - Running tasks: active Paperless consumption tasks with progress
-// - Failed tasks: tasks that failed with error messages
-// - Finished tasks: successful uploads with "Open document" action
-//
-// Pull-to-refresh, empty/error states, tap to open document, dismiss/acknowledge.
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/router.dart';
+import '../../core/accounts/session.dart';
 import '../../core/api/models.dart';
+import '../../core/storage/cache_db.dart';
 import '../../core/widgets/common.dart';
 import 'upload_controller.dart';
 
-/// Paperless consumption tasks (GET /api/tasks/): pending, failed and finished uploads.
-class TasksScreen extends ConsumerWidget {
+class TasksScreen extends ConsumerStatefulWidget {
   const TasksScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l = context.l10n;
-    final colors = context.colors;
+  ConsumerState<TasksScreen> createState() => _TasksScreenState();
+}
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(l.taskTitle),
+class _TasksScreenState extends ConsumerState<TasksScreen> {
+  bool _saving = false;
+
+  Future<void> _refresh() async {
+    try {
+      await Future.wait([ref.refresh(queuedUploadsProvider.future), ref.refresh(tasksProvider.future)]);
+    } catch (_) {
+      // Each section renders its own error and retry action.
+    }
+  }
+
+  Future<void> _ack(List<int> ids) async {
+    if (ids.isEmpty || _saving) return;
+    setState(() => _saving = true);
+    try {
+      await ref.read(clientProvider).acknowledgeTasks(ids);
+      if (mounted) ref.invalidate(tasksProvider);
+    } catch (e) {
+      if (mounted) showErrorSnack(context, e);
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  String _time(DateTime date) =>
+      DateFormat.yMd(Localizations.localeOf(context).toString()).add_Hm().format(date.toLocal());
+
+  Future<void> _delete(QueuedUpload item) async {
+    final l = context.l10n;
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(l.uploadDelete),
+        content: Text(item.name),
         actions: [
-          // Refresh
-          IconButton(
-            icon: const Icon(Icons.refresh),
-            onPressed: () async {
-              await ref.refresh(uploadNotifierProvider);
-            },
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(l.actionCancel)),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(l.actionDelete, style: TextStyle(color: ctx.colors.error)),
           ),
         ],
       ),
-      body: RefreshIndicator(
-        onRefresh: () async {
-          await ref.refresh(uploadNotifierProvider);
-        },
-        child: Column(
-          children: [
-            // Offline queue section
-            _QueueSection(),
-            const Divider(height: 1),
-            // Tasks grouped by status
-            Expanded(
-              child: _TasksGrouped(),
-            ),
-          ],
-        ),
-      ),
     );
+    if (!mounted || confirm != true) return;
+    try {
+      await ref.read(uploadControllerProvider.notifier).delete(item);
+    } catch (e) {
+      if (mounted) showErrorSnack(context, e);
+    }
   }
-}
 
-/// Offline queue section at the top.
-class _QueueSection extends ConsumerWidget {
-  const _QueueSection();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget _queued(QueuedUpload item, bool busy) {
     final l = context.l10n;
-    final colors = context.colors;
-    final state = ref.watch(uploadNotifierProvider);
-
-    final queued = state.value.queuedUploads;
-    if (queued.isEmpty) return const SizedBox.shrink();
-
     return Card(
-      margin: const EdgeInsets.all(16),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
+      margin: const EdgeInsets.only(bottom: 8),
+      child: ListTile(
+        title: Text(item.name),
+        subtitle: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              l.taskQueue,
-              style: context.text.titleSmall?.copyWith(color: colors.primary, fontWeight: FontWeight.w600),
+            Text(_time(item.created)),
+            if (item.error != null)
+              Text(item.error!.isEmpty ? l.uploadFailed : item.error!, style: TextStyle(color: context.colors.error)),
+            if (busy) const LinearProgressIndicator(),
+          ],
+        ),
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            IconButton(
+              tooltip: l.actionRetry,
+              onPressed: busy ? null : () => ref.read(uploadControllerProvider.notifier).retry(item),
+              icon: const Icon(Icons.refresh),
             ),
-            const SizedBox(height: 8),
-            ...queued.map((upload) => _QueueItem(upload: upload)),
+            IconButton(
+              tooltip: l.actionDelete,
+              onPressed: busy ? null : () => _delete(item),
+              icon: const Icon(Icons.delete_outline),
+              color: context.colors.error,
+            ),
           ],
         ),
       ),
     );
   }
-}
 
-/// Single queue item with retry/delete actions.
-class _QueueItem extends ConsumerWidget {
-  const _QueueItem({required this.upload});
-
-  final TrackedUpload upload;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget _task(PaperlessTask task) {
     final l = context.l10n;
-    final colors = context.colors;
-
-    return ListTile(
-      leading: const Icon(Icons.cloud_off_outlined),
-      title: Text(upload.fileName),
-      subtitle: Text(upload.error ?? 'Queued for upload'),
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          TextButton(
-            onPressed: () => ref.read(uploadNotifierProvider.notifier).retryQueued(upload.id),
-            child: Text(l.taskQueueRetry),
-          ),
-          TextButton(
-            onPressed: () => ref.read(uploadNotifierProvider.notifier).removeQueued(upload.id),
-            child: Text(l.taskQueueDelete),
-          ),
-        ],
+    final (label, icon) = switch (task.status) {
+      TaskStatus.pending => (l.uploadPending, Icons.schedule),
+      TaskStatus.started => (l.uploadRunning, Icons.sync),
+      TaskStatus.success => (l.uploadSuccess, Icons.check_circle_outline),
+      TaskStatus.revoked => (l.uploadRevoked, Icons.cancel_outlined),
+      TaskStatus.failure => (l.uploadFailures, Icons.error_outline),
+      TaskStatus.unknown => (l.uploadUnknown, Icons.help_outline),
+    };
+    final failed = task.isFinished && task.status != TaskStatus.success;
+    final doc = task.relatedDocumentIds.firstOrNull;
+    return Card(
+      margin: const EdgeInsets.only(bottom: 8),
+      child: ListTile(
+        leading: Icon(icon, color: failed ? context.colors.error : context.colors.primary),
+        title: Text(task.fileName ?? task.taskId),
+        subtitle: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(label, style: context.text.labelLarge),
+            if (task.created != null) Text(l.uploadStartedAt(_time(task.created!))),
+            if (task.done != null) Text(l.uploadDoneAt(_time(task.done!))),
+            if (failed && task.result != null) Text(task.result!, style: TextStyle(color: context.colors.error)),
+          ],
+        ),
+        onTap: task.status == TaskStatus.success && doc != null ? () => context.push(Routes.document(doc)) : null,
+        trailing: task.isFinished
+            ? IconButton(
+                tooltip: l.uploadAck,
+                onPressed: _saving ? null : () => _ack([task.id]),
+                icon: const Icon(Icons.done),
+              )
+            : null,
       ),
     );
   }
-}
-
-/// Tasks grouped by status: running, failed, finished.
-class _TasksGrouped extends ConsumerWidget {
-  const _TasksGrouped();
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final l = context.l10n;
-    final colors = context.colors;
-    final state = ref.watch(uploadNotifierProvider);
-
-    final running = state.value.runningUploads;
-    final failed = state.value.failedUploads;
-    final finished = state.value.finishedUploads;
-
-    // Empty state
-    if (running.isEmpty && failed.isEmpty && finished.isEmpty) {
-      return Center(
-        child: EmptyState(
-          icon: Icons.task_alt_outlined,
-          title: l.emptyTasks,
-        ),
-      );
-    }
-
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        // Running tasks
-        if (running.isNotEmpty) ...[
-          SectionHeader(l.taskRunning),
-          ...running.map((upload) => _TaskItem(upload: upload, context: context, ref: ref)),
-          const SizedBox(height: 8),
-        ],
-        // Failed tasks
-        if (failed.isNotEmpty) ...[
-          SectionHeader(l.taskFailed),
-          ...failed.map((upload) => _TaskItem(upload: upload, context: context, ref: ref)),
-          const SizedBox(height: 8),
-        ],
-        // Finished tasks
-        if (finished.isNotEmpty) ...[
-          SectionHeader(l.taskFinished),
-          ...finished.map((upload) => _TaskItem(upload: upload, context: context, ref: ref)),
-          const SizedBox(height: 8),
+    final queue = ref.watch(queuedUploadsProvider);
+    final tasks = ref.watch(tasksProvider);
+    final busy = ref.watch(
+      uploadControllerProvider.select(
+        (items) => items.where((e) => e.phase == UploadPhase.sending).map((e) => e.id).toSet(),
+      ),
+    );
+    final finished = [
+      for (final t in tasks.value ?? const <PaperlessTask>[])
+        if (t.isFinished && !t.acknowledged) t.id,
+    ];
+    Widget group(String title, List<PaperlessTask> items) => SliverMainAxisGroup(
+      slivers: [
+        if (items.isNotEmpty) ...[
+          SliverToBoxAdapter(child: SectionHeader(title)),
+          SliverList.builder(itemCount: items.length, itemBuilder: (_, index) => _task(items[index])),
         ],
       ],
     );
-  }
-}
-
-/// Single task item with status, details, and actions.
-class _TaskItem extends ConsumerWidget {
-  const _TaskItem({required this.upload, required this.context, required this.ref});
-
-  final TrackedUpload upload;
-  final BuildContext context;
-  final WidgetRef ref;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l = context.l10n;
-    final colors = context.colors;
-
-    return Card(
-      margin: const EdgeInsets.only(bottom: 8),
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                // Status icon
-                Icon(
-                  upload.isRunning ? Icons.hourglass_empty : (upload.isSuccess ? Icons.check_circle : Icons.error_outline),
-                  color: upload.isRunning ? colors.primary : (upload.isSuccess ? colors.tertiary : colors.error),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(upload.fileName, style: context.text.titleSmall),
-                      const SizedBox(height: 4),
-                      Row(
-                        children: [
-                          Text(
-                            formatDate(context, upload.createdAt),
-                            style: context.text.labelSmall?.copyWith(color: colors.onSurfaceVariant),
-                          ),
-                          if (upload.doneAt != null) ...[
-                            const SizedBox(width: 8),
-                            Text(
-                              '→ ${formatDate(context, upload.doneAt)}',
-                              style: context.text.labelSmall?.copyWith(color: colors.onSurfaceVariant),
-                            ),
-                          ],
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              ],
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(l.uploadTasks),
+        actions: [
+          if (finished.isNotEmpty)
+            IconButton(
+              onPressed: _saving ? null : () => _ack(finished),
+              tooltip: l.uploadAckAll,
+              icon: const Icon(Icons.done_all),
             ),
-            // Error message
-            if (upload.error != null) ...[
-              const SizedBox(height: 8),
-              Text(
-                upload.error!,
-                style: context.text.bodySmall?.copyWith(color: colors.error),
+          IconButton(tooltip: l.actionRefresh, onPressed: _refresh, icon: const Icon(Icons.refresh)),
+        ],
+      ),
+      body: SafeArea(
+        child: RefreshIndicator(
+          onRefresh: _refresh,
+          child: CustomScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            slivers: [
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+                sliver: SliverMainAxisGroup(
+                  slivers: [
+                    SliverToBoxAdapter(
+                      child: AsyncView(
+                        value: queue,
+                        onRetry: _refresh,
+                        data: (items) => Column(
+                          children: [
+                            if (items.isNotEmpty) SectionHeader(l.uploadQueue),
+                            for (final item in items) _queued(item, busy.contains(item.id)),
+                          ],
+                        ),
+                      ),
+                    ),
+                    if (_saving || tasks.isRefreshing) const SliverToBoxAdapter(child: LinearProgressIndicator()),
+                    tasks.when(
+                      loading: () => const SliverToBoxAdapter(child: Center(child: CircularProgressIndicator())),
+                      error: (error, _) => SliverToBoxAdapter(
+                        child: ErrorView(error: error, onRetry: _refresh),
+                      ),
+                      data: (items) {
+                        final visible = items.where((t) => !t.acknowledged);
+                        if (visible.isEmpty && (queue.value?.isEmpty ?? false)) {
+                          return SliverToBoxAdapter(
+                            child: EmptyState(icon: Icons.task_alt, title: l.uploadEmpty),
+                          );
+                        }
+                        return SliverMainAxisGroup(
+                          slivers: [
+                            group(l.uploadRunning, visible.where((t) => !t.isFinished).toList()),
+                            group(
+                              l.uploadFailures,
+                              visible.where((t) => t.isFinished && t.status != TaskStatus.success).toList(),
+                            ),
+                            group(l.uploadFinished, visible.where((t) => t.status == TaskStatus.success).toList()),
+                          ],
+                        );
+                      },
+                    ),
+                  ],
+                ),
               ),
             ],
-            // Actions
-            const SizedBox(height: 8),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                if (upload.isSuccess && upload.relatedDocumentIds.isNotEmpty) ...[
-                  FilledButton.tonalIcon(
-                    onPressed: () => _openDocument(context, upload.relatedDocumentIds.first),
-                    icon: const Icon(Icons.open_in_new),
-                    label: Text(l.formOpenDocument),
-                  ),
-                  const SizedBox(width: 8),
-                ],
-                if (!upload.task!.acknowledged && upload.isFinished) ...[
-                  TextButton(
-                    onPressed: () => ref.read(uploadNotifierProvider.notifier).acknowledgeTasks([upload.task!.id]),
-                    child: Text(l.taskAcknowledge),
-                  ),
-                ],
-              ],
-            ),
-          ],
+          ),
         ),
       ),
     );
-  }
-
-  void _openDocument(BuildContext context, int docId) {
-    // Navigate to document detail
-    // This would use GoRouter in a real app
-    debugPrint('Open document $docId');
   }
 }

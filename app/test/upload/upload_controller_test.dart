@@ -5,7 +5,6 @@ import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mocktail/mocktail.dart';
 import 'package:paperdeck/core/accounts/session.dart';
 import 'package:paperdeck/core/api/api_exception.dart';
 import 'package:paperdeck/core/api/models.dart';
