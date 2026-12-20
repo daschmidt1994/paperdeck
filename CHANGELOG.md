@@ -5,6 +5,11 @@ and [Semantic Versioning](https://semver.org/). Dates indicate publication.
 
 ## [Unreleased]
 
+### Added
+
+- In-app notification centre: bell icon with unread badge in the top bar, history grouped by day with Unread filter,
+  swipe or tap to mark read, "Mark all as read", offline cache. Tapping a system notification marks its event read.
+
 ## [0.1.3] - 2026-12-20
 
 ### Added

@@ -364,6 +364,36 @@
   "labelsEditDocumentType": "Edit document type",
   "labelsEditStoragePath": "Edit storage path",
   "labelsEditField": "Edit field",
+  "notifTitle": "Notifications",
+  "notifAll": "All",
+  "notifUnread": "Unread",
+  "notifMarkAllRead": "Mark all as read",
+  "notifMarkRead": "Mark as read",
+  "notifToday": "Today",
+  "notifYesterday": "Yesterday",
+  "notifEmpty": "No notifications",
+  "notifEmptyUnread": "No unread notifications",
+  "notifNotPaired": "Push notifications are not set up",
+  "notifNotPairedHint": "Connect this account to your Paperdeck push server to see received notifications here.",
+  "notifOpenPushSettings": "Open push settings",
+  "notifDocument": "Document #{id}",
+  "@notifDocument": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "notifDeliveryFailed": "Delivery failed",
+  "notifLoadMoreFailed": "Couldn’t load more – tap to retry",
+  "notifBellUnread": "Notifications, {count} unread",
+  "@notifBellUnread": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "pushTitle": "Notifications",
   "pushDisconnected": "No push server connected",
   "pushUrl": "Push server URL",
@@ -422,8 +452,6 @@
   "pushAll": "All instances",
   "pushEmptyRules": "No rules for this instance",
   "pushHistory": "Notification history",
-  "pushNoHistory": "No events yet",
-  "pushMore": "Load more",
   "pushDocuments": "New documents",
   "pushErrors": "Processing errors",
   "pushReminders": "Reminders",
@@ -448,7 +476,6 @@
   "pushAppUpdate": "Paperdeck update available",
   "pushServerError": "Push server error",
   "pushDocumentTypes": "Document types",
-  "pushMarkAllRead": "Mark all as read",
   "settingsAuthReason": "Verify your identity to access Paperdeck.",
   "settingsUnlock": "Unlock",
   "settingsPasscode": "Use passcode",

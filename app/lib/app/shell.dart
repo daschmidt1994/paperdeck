@@ -4,6 +4,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/widgets/common.dart';
 import '../features/inbox/inbox_providers.dart';
+import '../features/notifications/notifications_providers.dart';
+import '../features/notifications/notifications_watcher.dart';
 import '../features/sync/sync_service.dart';
 import '../features/upload/add_document_sheet.dart';
 import 'router.dart';
@@ -21,6 +23,8 @@ class AppShell extends ConsumerWidget {
     final count = ref.watch(inboxCountProvider).value ?? 0;
     Widget inboxIcon(IconData icon) => Badge.count(count: count, isLabelVisible: count > 0, child: Icon(icon));
 
+    final unread = ref.watch(unreadCountProvider).value ?? 0;
+
     return Scaffold(
       appBar: AppBar(
         title: Text(
@@ -32,6 +36,15 @@ class AppShell extends ConsumerWidget {
             tooltip: l.actionSearch,
             icon: const Icon(Icons.search),
             onPressed: () => context.push(Routes.search),
+          ),
+          IconButton(
+            tooltip: unread > 0 ? l.notifBellUnread(unread) : l.notifTitle,
+            icon: Badge(
+              isLabelVisible: unread > 0,
+              label: Text(unread >= unreadCountLimit ? '${unreadCountLimit - 1}+' : '$unread'),
+              child: const Icon(Icons.notifications_outlined),
+            ),
+            onPressed: () => context.push(Routes.notifications),
           ),
           IconButton(
             tooltip: l.actionAdd,
@@ -52,7 +65,7 @@ class AppShell extends ConsumerWidget {
         ],
       ),
       // Tie foreground sync to the lifetime of the authenticated shell.
-      body: SyncScheduler(child: shell),
+      body: NotificationsWatcher(child: SyncScheduler(child: shell)),
       bottomNavigationBar: NavigationBar(
         selectedIndex: shell.currentIndex,
         onDestinationSelected: (i) => shell.goBranch(i, initialLocation: i == shell.currentIndex),

@@ -57,8 +57,6 @@
   "pushAll": "Alle Instanzen",
   "pushEmptyRules": "Keine Regeln für diese Instanz",
   "pushHistory": "Benachrichtigungsverlauf",
-  "pushNoHistory": "Noch keine Ereignisse",
-  "pushMore": "Mehr laden",
   "pushDocuments": "Neue Dokumente",
   "pushErrors": "Verarbeitungsfehler",
   "pushReminders": "Erinnerungen",
@@ -82,6 +80,5 @@
   "pushServerReachable": "Paperless-ngx ist wieder erreichbar",
   "pushAppUpdate": "Paperdeck-Update verfügbar",
   "pushServerError": "Push-Server-Fehler",
-  "pushDocumentTypes": "Dokumenttypen",
-  "pushMarkAllRead": "Alle als gelesen markieren"
+  "pushDocumentTypes": "Dokumenttypen"
 }

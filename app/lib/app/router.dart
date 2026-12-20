@@ -8,6 +8,7 @@ import '../features/documents/document_detail_screen.dart';
 import '../features/documents/documents_screen.dart';
 import '../features/inbox/inbox_screen.dart';
 import '../features/labels/labels_screen.dart';
+import '../features/notifications/notifications_screen.dart';
 import '../features/onboarding/login_screen.dart';
 import '../features/search/search_screen.dart';
 import '../features/settings/settings_screen.dart';
@@ -27,6 +28,7 @@ abstract final class Routes {
   static const search = '/search';
   static const settings = '/settings';
   static const tasks = '/tasks';
+  static const notifications = '/notifications';
 
   static String document(int id) => '/documents/$id';
 }
@@ -103,6 +105,11 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: Routes.tasks,
         parentNavigatorKey: rootNavigatorKey,
         builder: (context, state) => const TasksScreen(),
+      ),
+      GoRoute(
+        path: Routes.notifications,
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, state) => const NotificationsScreen(),
       ),
     ],
   );
