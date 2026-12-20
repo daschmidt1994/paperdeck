@@ -22,8 +22,11 @@
 	<string>$(FLUTTER_BUILD_NAME)</string>
 	<key>CFBundleSignature</key>
 	<string>????</string>
-	<key>NSUserNotificationsUsageDescription</key>
-	<string>Paperdeck uses notifications to alert you about new documents, processing errors, and reminders from your Paperless-ngx server.</string>
+	<!-- Native APNs on iOS. The camera scans a pairing code. -->
+	<key>FirebaseAppDelegateProxyEnabled</key>
+	<false/>
+	<key>NSCameraUsageDescription</key>
+	<string>Scan the QR code to pair your push server. QR-Code zum Koppeln des Push-Servers scannen.</string>
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>LSRequiresIPhoneOS</key>

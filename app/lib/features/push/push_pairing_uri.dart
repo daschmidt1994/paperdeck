@@ -13,8 +13,9 @@ final class PushPairingUri {
         base.hasQuery ||
         base.hasFragment ||
         RegExp(r'\s').hasMatch(url.trim()) ||
-        !RegExp(r'^[!-~]+$').hasMatch(token.trim()))
+        !RegExp(r'^[!-~]+$').hasMatch(token.trim())) {
       return null;
+    }
     return PushPairingUri(
       url: base.toString().replaceFirst(RegExp(r'/+$'), ''),
       token: token.trim(),
@@ -28,8 +29,9 @@ final class PushPairingUri {
           uri.scheme != 'paperdeck' ||
           uri.authority != 'push-pair' ||
           uri.path.isNotEmpty ||
-          uri.hasFragment)
+          uri.hasFragment) {
         return null;
+      }
       final args = uri.queryParametersAll;
       if (args['url']?.length != 1 || args['token']?.length != 1) return null;
       return fromFields(args['url']!.single, args['token']!.single);

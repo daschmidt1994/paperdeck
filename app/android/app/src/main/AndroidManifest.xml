@@ -47,9 +47,6 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <!-- Internet access needed for push server communication and FCM -->
     <uses-permission android:name="android.permission.INTERNET"/>
-    <!-- Keep wake lock for reliable delivery (optional, recommended) -->
-    <uses-permission android:name="android.permission.WAKE_LOCK"/>
-    <!-- Foreground service for UnifiedPush background reception -->
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
-
+    <uses-permission android:name="android.permission.CAMERA"/>
+    <uses-feature android:name="android.hardware.camera" android:required="false"/>
 </manifest>

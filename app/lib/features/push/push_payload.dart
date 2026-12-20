@@ -80,8 +80,9 @@ class PushPayload {
   String? route(Map<String, String> accounts) {
     final account = accounts[data['instance']];
     final doc = int.tryParse('${data['doc']}', radix: 10);
-    if (type == 'hidden' || account == null || doc == null || doc <= 0)
+    if (type == 'hidden' || account == null || doc == null || doc <= 0) {
       return null;
+    }
     return Uri(
       path: '/documents/$doc',
       queryParameters: {'account': account},

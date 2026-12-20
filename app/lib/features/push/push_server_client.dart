@@ -63,7 +63,7 @@ class PushServerClient {
     method: 'POST',
     data: {
       'rotate_secret': webhookSecret == null,
-      if (webhookSecret != null) 'webhook_secret': webhookSecret,
+      'webhook_secret': ?webhookSecret,
     },
   );
 
@@ -110,20 +110,20 @@ class PushServerClient {
   }) => _request(
     'events',
     query: {
-      if (device != null) 'device': device,
+      'device': ?device,
       'unread': unread,
-      if (cursor != null) 'cursor': cursor,
+      'cursor': ?cursor,
       'limit': limit,
     },
   );
   Future<Json> markRead(String eventId, {String? device}) => _request(
     'events/$eventId/read',
     method: 'POST',
-    query: {if (device != null) 'device': device},
+    query: {'device': ?device},
   );
   Future<Json> markAllRead({String? device}) => _request(
     'events/read-all',
     method: 'POST',
-    data: {if (device != null) 'device': device},
+    data: {'device': ?device},
   );
 }
