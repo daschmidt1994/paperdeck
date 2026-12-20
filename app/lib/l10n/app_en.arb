@@ -217,7 +217,7 @@
   "settingsLogoutConfirmMessage": "You will be returned to the login screen.",
   "settingsDeleteLocalConfirmTitle": "Delete local data?",
   "settingsDeleteLocalConfirmMessage": "All offline documents and cached data will be permanently deleted.",
-  "settingsTrashRestoreConfirm": "Restore {count} document(s)?",
+  "settingsTrashRestoreConfirm": "Restore the selection ({count})?",
   "@settingsTrashRestoreConfirm": {
     "placeholders": {
       "count": {
@@ -280,5 +280,17 @@
   "settingsUnlock": "Unlock",
   "settingsPasscode": "Use passcode",
   "settingsAuthFailed": "Authentication failed. Check your device lock and try again.",
-  "settingsProtectionFailed": "Screenshot protection failed."
+  "settingsProtectionFailed": "Screenshot protection failed.",
+  "settingsTrashDeleteConfirm": "Permanently delete the selection ({count})?",
+  "@settingsTrashDeleteConfirm": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsRestore": "Restore",
+  "settingsDeleteSelected": "Delete selected",
+  "settingsEmptyTrash": "Empty trash",
+  "settingsNoTrash": "Trash is empty"
 }

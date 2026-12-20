@@ -21,6 +21,12 @@ void main() {
     client = PaperlessClient(baseUrl: url, token: token, apiVersion: info.apiVersion);
   });
 
+  test('trash listing is paginated', () async {
+    final trash = await client.trash();
+    expect(trash.count, greaterThanOrEqualTo(trash.results.length));
+    expect(trash.results.every((doc) => doc.id > 0), isTrue);
+  }, skip: skip);
+
   test('statistics, labels, custom fields, saved views', () async {
     final stats = await client.statistics();
     expect(stats.documentsTotal, greaterThanOrEqualTo(0));
