@@ -18,3 +18,11 @@
 - [ ] Check GHCR package permissions, both architecture scans, attestations and release assets after publication. Exercise backup and restore on a disposable deployment.
 - [x] Generate anonymized app screenshots for `docs/screenshots/` (`docs/dev/screenshots.md`).
 - [ ] Evaluate release shrinking on physical devices once scanner, PDF, notifications and authentication are integrated.
+
+## Home-screen widget
+
+- [ ] Build the Android debug APK on CI (the widget's Kotlin/XML and the `home_widget` plugin's Glance dependency have not been compiled locally), then place the widget on a device and check 2x1, 4x2 and 5x3, light/dark, app lock and cold/warm start of every tap target.
+
+## Not implemented
+
+- iOS widget: WidgetKit needs an Xcode extension target and an app group; not part of this change.

@@ -34,6 +34,20 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
+        <!-- Home-screen widget (see PaperdeckWidgetProvider). Exported so the launcher can send APPWIDGET_UPDATE.
+             Taps open MainActivity through explicit PendingIntents with a paperdeck-widget:// data URI;
+             there is deliberately no browsable intent filter for that scheme. -->
+        <receiver
+            android:name=".PaperdeckWidgetProvider"
+            android:label="@string/app_name_widget"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/paperdeck_widget_info" />
+        </receiver>
         <!-- In-app updater: exposes cacheDir/updates/ to the package installer (see res/xml/update_paths.xml). -->
         <provider
             android:name="androidx.core.content.FileProvider"

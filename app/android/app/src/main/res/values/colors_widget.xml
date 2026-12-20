@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Home-screen widget palette: Material 3 tones of the app seed #3F6FA8 (light). Dark variants in values-night. -->
+<resources>
+    <color name="widget_background">#F3F5FA</color>
+    <color name="widget_tile">#DCE6F5</color>
+    <color name="widget_row">#E7ECF5</color>
+    <color name="widget_text">#191C20</color>
+    <color name="widget_text_secondary">#43474E</color>
+    <color name="widget_accent">#3F6FA8</color>
+    <color name="widget_button">#3F6FA8</color>
+    <color name="widget_button_text">#FFFFFF</color>
+    <color name="widget_badge">#BA1A1A</color>
+    <color name="widget_badge_text">#FFFFFF</color>
+</resources>
