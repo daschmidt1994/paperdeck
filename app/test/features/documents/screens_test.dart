@@ -1,0 +1,296 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:paperdeck/core/accounts/session.dart';
+import 'package:paperdeck/core/api/document_query.dart';
+import 'package:paperdeck/core/api/models.dart';
+import 'package:paperdeck/core/api/paperless_client.dart';
+import 'package:paperdeck/core/api/server_account.dart';
+import 'package:paperdeck/core/storage/app_settings.dart';
+import 'package:paperdeck/core/storage/cache_db.dart';
+import 'package:paperdeck/core/widgets/common.dart';
+import 'package:paperdeck/features/documents/document_detail_screen.dart';
+import 'package:paperdeck/features/documents/documents_screen.dart';
+import 'package:paperdeck/features/documents/edit_document_screen.dart';
+import 'package:paperdeck/features/search/search_screen.dart';
+import 'package:paperdeck/l10n/gen/app_localizations.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
+import '../../helpers/fake_adapter.dart';
+
+class _Session extends SessionNotifier {
+  _Session(this.adapter);
+  final FakeAdapter adapter;
+  static const accounts = [
+    ServerAccount(id: 'a', baseUrl: 'https://a.example', username: 'a'),
+    ServerAccount(id: 'b', baseUrl: 'https://b.example', username: 'b'),
+  ];
+  Session make(ServerAccount a) => Session(
+    accounts: accounts,
+    active: a,
+    client: PaperlessClient(
+      baseUrl: a.baseUrl,
+      token: '',
+      dio: fakeDio(adapter, baseUrl: a.baseUrl),
+    ),
+  );
+  @override
+  Future<Session> build() async => make(accounts.first);
+  @override
+  Future<void> switchTo(String accountId) async {
+    state = AsyncData(make(accounts.singleWhere((a) => a.id == accountId)));
+  }
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  sqfliteFfiInit();
+  late CacheDb db;
+  late FakeAdapter adapter;
+  late SharedPreferences prefs;
+  late ProviderContainer container;
+  const path = '/api/documents/';
+  const item = {'id': 1, 'title': 'Invoice'};
+  Iterable<RecordedRequest> requests() => adapter.requests.where((r) => r.path == path);
+  setUp(() async {
+    SharedPreferences.setMockInitialValues({});
+    prefs = await SharedPreferences.getInstance();
+    db = await CacheDb.open(inMemoryDatabasePath, factory: databaseFactoryFfiNoIsolate);
+    adapter = FakeAdapter();
+    for (final endpoint in ['correspondents', 'document_types', 'storage_paths', 'custom_fields']) {
+      adapter.on('GET', '/api/$endpoint/', (_) => FakeResponse(200, json: {'results': []}));
+    }
+    adapter.on(
+      'GET',
+      '/api/tags/',
+      (_) => FakeResponse(
+        200,
+        json: {
+          'results': [
+            {'id': 7, 'name': 'Finance', 'is_inbox_tag': true},
+          ],
+        },
+      ),
+    );
+    adapter.on(
+      'GET',
+      path,
+      (_) => FakeResponse(
+        200,
+        json: {
+          'results': [item],
+        },
+      ),
+    );
+    adapter.on('GET', '${path}1/suggestions/', (_) => FakeResponse(200, json: {}));
+    container = ProviderContainer(
+      overrides: [
+        sharedPreferencesProvider.overrideWithValue(prefs),
+        cacheDbProvider.overrideWithValue(db),
+        sessionProvider.overrideWith(() => _Session(adapter)),
+      ],
+    );
+    await container.read(sessionProvider.future);
+  });
+  tearDown(() async {
+    container.dispose();
+    await db.close();
+  });
+
+  Future<void> show(WidgetTester tester, Widget child) async {
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(body: child),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('debounces contains and resets a filtered empty list', (t) async {
+    adapter.on(
+      'GET',
+      path,
+      (r) => FakeResponse(
+        200,
+        json: {
+          'results': r.query.containsKey('title_content') ? [] : [item],
+        },
+      ),
+    );
+    await show(t, const DocumentsScreen());
+    expect(find.text('Invoice'), findsOneWidget);
+    expect(requests().single.query['page_size'], '25');
+    await t.enterText(find.byType(EditableText), 'draft');
+    await t.pump(const Duration(milliseconds: 200));
+    await t.enterText(find.byType(EditableText), 'report');
+    await t.pump(const Duration(milliseconds: 200));
+    expect(requests().length, 1);
+    await t.pump(const Duration(milliseconds: 200));
+    await t.pumpAndSettle();
+    expect(requests().last.query['title_content'], 'report');
+    expect(find.text('No matching documents.'), findsOneWidget);
+    await t.tap(find.text('Reset'));
+    await t.pumpAndSettle();
+    expect(find.text('Invoice'), findsOneWidget);
+  });
+
+  testWidgets('loads page two only on scroll and keeps page one cached', (t) async {
+    adapter.on(
+      'GET',
+      path,
+      (r) => FakeResponse(
+        200,
+        json: r.query['page'] == '1'
+            ? {
+                'results': List.generate(25, (i) => {'id': i, 'title': 'Row $i'}),
+                'count': 26,
+                'next': 'page2',
+              }
+            : {
+                'results': [
+                  {'id': 25, 'title': 'Last'},
+                ],
+                'count': 26,
+              },
+      ),
+    );
+    await show(t, const DocumentsScreen());
+    expect(find.text('26 documents'), findsOneWidget);
+    expect(requests().length, 1);
+    for (int i = 0; i < 9 && find.text('Last').evaluate().isEmpty; i++) {
+      await t.drag(find.byType(CustomScrollView), const Offset(0, -510));
+      await t.pumpAndSettle();
+    }
+    expect(find.text('Last'), findsOneWidget);
+    expect(requests().last.query['page'], '2');
+    final cached = await db.get('a', 'docs.${DocumentQuery.empty.cacheKey}');
+    expect((cached!.value as Map)['results'], hasLength(25));
+  });
+
+  testWidgets('network failure shows cached data but forbidden errors do not', (t) async {
+    await db.put('a', 'docs.${DocumentQuery.empty.cacheKey}', {
+      'results': [item],
+    });
+    adapter.on('GET', path, (_) => throw const SocketException('offline'));
+    await show(t, const DocumentsScreen());
+    expect(find.byType(OfflineBanner), findsOneWidget);
+    expect(find.text('Invoice'), findsOneWidget);
+    adapter.on('GET', path, (_) => FakeResponse(403, json: {}));
+    await t.drag(find.byType(CustomScrollView), const Offset(0, 400));
+    await t.pumpAndSettle();
+    expect(find.byType(ErrorView), findsOneWidget);
+    expect(find.text('Invoice'), findsNothing);
+  });
+
+  testWidgets('long press submits a tag id to bulk edit', (t) async {
+    adapter.on('POST', '${path}bulk_edit/', (_) => FakeResponse(200, json: {'result': 'OK'}));
+    await show(t, const DocumentsScreen());
+    await t.longPress(find.text('Invoice'));
+    await t.pumpAndSettle();
+    await t.tap(find.byTooltip('Bulk actions'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Add tag'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Finance'));
+    await t.pumpAndSettle();
+    expect(jsonDecode(adapter.requests.singleWhere((r) => r.method == 'POST').body!), {
+      'documents': [1],
+      'method': 'add_tag',
+      'parameters': {'tag': 7},
+    });
+    expect(find.byTooltip('Bulk actions'), findsNothing);
+  });
+
+  testWidgets('validates title and ASN then sends only changes and renders field errors', (t) async {
+    adapter.on(
+      'PATCH',
+      '${path}1/',
+      (_) => FakeResponse(
+        400,
+        json: {
+          'archive_serial_number': ['Duplicate ASN'],
+        },
+      ),
+    );
+    await show(
+      t,
+      const EditDocumentScreen(
+        document: Document(id: 1, title: 'Invoice', tags: [7], archiveSerialNumber: 2),
+      ),
+    );
+    final fields = find.byType(TextFormField);
+    await t.enterText(fields.first, ' ');
+    await t.enterText(fields.last, '-3');
+    await t.tap(find.text('Save'));
+    await t.pumpAndSettle();
+    expect(find.textContaining('Enter a title'), findsOneWidget);
+    expect(find.textContaining('whole number'), findsOneWidget);
+    expect(adapter.requests.where((r) => r.method == 'PATCH'), isEmpty);
+    await t.enterText(fields.first, 'Invoice');
+    await t.enterText(fields.last, '7');
+    await t.tap(find.text('Save'));
+    await t.pumpAndSettle();
+    expect(jsonDecode(adapter.requests.singleWhere((r) => r.method == 'PATCH').body!), {'archive_serial_number': 7});
+    expect(find.text('Duplicate ASN'), findsOneWidget);
+  });
+
+  testWidgets('full text, plain highlights, recent searches and title mode', (t) async {
+    adapter.on(
+      'GET',
+      path,
+      (_) => FakeResponse(
+        200,
+        json: {
+          'results': [
+            {
+              ...item,
+              '__search_hit__': {'highlights': '<b>Bill</b> &amp; tax'},
+            },
+          ],
+        },
+      ),
+    );
+    adapter.on('GET', '/api/search/autocomplete/', (_) => FakeResponse(200, json: ['Billing']));
+    await show(t, const SearchScreen());
+    await t.enterText(find.byType(EditableText), 'Bill');
+    await t.pump(const Duration(milliseconds: 400));
+    await t.pumpAndSettle();
+    expect(find.text('Billing'), findsOneWidget);
+    expect(find.text('Bill & tax'), findsOneWidget);
+    expect(requests().last.query['text'], 'Bill');
+    await t.tap(find.text('Billing'));
+    await t.pumpAndSettle();
+    expect(prefs.getStringList('docs.recent.a'), ['Billing']);
+    await t.tap(find.text('Title & content only'));
+    await t.pumpAndSettle();
+    expect(requests().last.query['title_content'], 'Billing');
+    await t.tap(find.byTooltip('Clear'));
+    await t.pumpAndSettle();
+    await t.tap(find.byTooltip('Clear recent searches'));
+    await t.pumpAndSettle();
+    expect(prefs.containsKey('docs.recent.a'), isFalse);
+  });
+
+  testWidgets('deep link switches accounts before any document request', (t) async {
+    adapter.on(
+      'GET',
+      '${path}1/',
+      (_) => FakeResponse(200, json: {...item, 'mime_type': 'image/jpeg', 'content': 'Recognized'}),
+    );
+    await show(t, const DocumentDetailScreen(documentId: 1, accountId: 'b'));
+    expect(find.text('Invoice'), findsOneWidget);
+    expect(adapter.requests.map((r) => r.options.uri.host), everyElement('b.example'));
+    await t.tap(find.text('OCR text'));
+    await t.pumpAndSettle();
+    expect(find.text('Recognized'), findsOneWidget);
+  });
+}
