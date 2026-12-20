@@ -6,6 +6,11 @@ on:
     branches: [main]
     paths: ['app/**', '.github/**', 'scripts/bump-version.sh', 'CHANGELOG.md']
   workflow_dispatch:
+    inputs:
+      ios:
+        description: Also build iOS (no codesign)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -48,7 +53,9 @@ jobs:
           path: app/build/app/outputs/flutter-apk/app-debug.apk
           if-no-files-found: error
 
+  # iOS is secondary for now: only built on demand (workflow_dispatch with ios=true).
   ios:
+    if: github.event_name == 'workflow_dispatch' && inputs.ios
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v7.0.1
