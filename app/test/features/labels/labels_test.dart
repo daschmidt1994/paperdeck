@@ -1,148 +1,69 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:paperdeck/features/labels/labels_providers.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:paperdeck/core/api/models.dart';
+import 'package:paperdeck/features/labels/custom_field_form.dart';
+import 'package:paperdeck/features/labels/labels_providers.dart';
+import 'package:paperdeck/l10n/gen/app_localizations.dart';
 
 void main() {
-  group('LabelFormData validation', () {
-    test('valid tag form', () {
-      final form = LabelFormData(
-        kind: LabelKind.tag,
-        name: 'Test',
-        color: '#a6cee3',
-      );
-      final errors = form.validate();
-      expect(errors, isEmpty);
-    });
+  final l = lookupAppLocalizations(const Locale('en'));
+  const tag = Label(kind: LabelKind.tag, name: 'Work', id: 8, color: '#ffffff');
 
-    test('invalid: empty name', () {
-      final form = LabelFormData(kind: LabelKind.tag, name: '');
-      final errors = form.validate();
-      expect(errors['name'], isNotNull);
-    });
-
-    test('invalid: empty color for tag', () {
-      final form = LabelFormData(kind: LabelKind.tag, name: 'Test', color: '');
-      final errors = form.validate();
-      expect(errors['color'], isNotNull);
-    });
-
-    test('invalid: invalid hex color', () {
-      final form = LabelFormData(kind: LabelKind.tag, name: 'Test', color: 'xyz');
-      final errors = form.validate();
-      expect(errors['color'], isNotNull);
-    });
-
-    test('valid: correct hex color', () {
-      final form = LabelFormData(kind: LabelKind.tag, name: 'Test', color: '#ff0000');
-      final errors = form.validate();
-      expect(errors['color'], isNull);
-    });
-
-    test('invalid: storage path without path', () {
-      final form = LabelFormData(kind: LabelKind.storagePath, name: 'Test', path: '');
-      final errors = form.validate();
-      expect(errors['path'], isNotNull);
-    });
-
-    test('valid: storage path with path', () {
-      final form = LabelFormData(kind: LabelKind.storagePath, name: 'Test', path: '{year}');
-      final errors = form.validate();
-      expect(errors, isEmpty);
-    });
-
-    test('invalid: match required for non-auto/non-none algorithm', () {
-      final form = LabelFormData(
-        kind: LabelKind.tag,
-        name: 'Test',
-        color: '#a6cee3',
-        matchingAlgorithm: MatchingAlgorithm.any,
-        match: '',
-      );
-      final errors = form.validate();
-      expect(errors['match'], isNotNull);
-    });
-
-    test('valid: auto algorithm without match', () {
-      final form = LabelFormData(
-        kind: LabelKind.tag,
-        name: 'Test',
-        color: '#a6cee3',
-        matchingAlgorithm: MatchingAlgorithm.auto,
-        match: '',
-      );
-      final errors = form.validate();
-      expect(errors['match'], isNull);
-    });
-
-    test('valid: none algorithm without match', () {
-      final form = LabelFormData(
-        kind: LabelKind.tag,
-        name: 'Test',
-        color: '#a6cee3',
-        matchingAlgorithm: MatchingAlgorithm.none,
-        match: '',
-      );
-      final errors = form.validate();
-      expect(errors['match'], isNull);
-    });
-
-    test('toLabel returns null when invalid', () {
-      final form = LabelFormData(kind: LabelKind.tag, name: '');
-      expect(form.toLabel(LabelKind.tag), isNull);
-    });
-
-    test('toLabel returns label when valid', () {
-      final form = LabelFormData(
-        kind: LabelKind.tag,
-        name: 'Test',
-        color: '#a6cee3',
-      );
-      final label = form.toLabel(LabelKind.tag);
-      expect(label, isNotNull);
-      expect(label!.name, 'Test');
-      expect(label.color, '#a6cee3');
-    });
+  test('normalizes colors with or without a leading hash', () {
+    expect(parseColorHex(' #AaBBCC '), '#aabbcc');
+    expect(parseColorHex('ff0000'), '#ff0000');
+    expect(parseColorHex('#000000'), '#000000');
   });
 
-  group('parseColorHex', () {
-    test('valid hex', () {
-      expect(parseColorHex('#ff0000'), '#ff0000');
-      expect(parseColorHex('ff0000'), '#ff0000');
-    });
-
-    test('invalid: too short', () {
-      expect(parseColorHex('#f00'), isNull);
-    });
-
-    test('invalid: non-hex', () {
-      expect(parseColorHex('#gggggg'), isNull);
-    });
-
-    test('null/empty', () {
-      expect(parseColorHex(null), isNull);
-      expect(parseColorHex(''), isNull);
-    });
+  test('rejects invalid tag colors including a sign or misplaced hash', () {
+    for (final value in ['', ' ', '#fff', 'gggggg', '#12345678', '12#3456', '-12345', '+00000']) {
+      expect(parseColorHex(value), isNull);
+      expect(validateLabel(l, tag.copyWith(color: value)), contains('color'));
+    }
+    expect(parseColorHex(null), isNull);
   });
 
-  group('sortLabels', () {
-    test('sort by name ascending', () {
-      final labels = [
-        Label(kind: LabelKind.tag, id: 1, name: 'Zebra', documentCount: 10),
-        Label(kind: LabelKind.tag, id: 2, name: 'Apple', documentCount: 20),
-      ];
-      final sorted = sortLabels(labels, LabelSort.nameAsc);
-      expect(sorted[0].name, 'Apple');
-      expect(sorted[1].name, 'Zebra');
-    });
+  test('label and field names follow the API limits', () {
+    expect(validateLabel(l, tag.copyWith(name: '   ')), contains('name'));
+    expect(validateName(l, 'a' * 128), isNull);
+    expect(validateName(l, 'a' * 129), isNotNull);
+    expect(validateName(l, '😀' * 128), isNull);
+  });
 
-    test('sort by document count descending', () {
-      final labels = [
-        Label(kind: LabelKind.tag, id: 1, name: 'A', documentCount: 10),
-        Label(kind: LabelKind.tag, id: 2, name: 'B', documentCount: 20),
-      ];
-      final sorted = sortLabels(labels, LabelSort.documentCountDesc);
-      expect(sorted[0].name, 'B');
-      expect(sorted[1].name, 'A');
-    });
+  test('only explicit matching rules require text, up to 256 characters', () {
+    for (final algorithm in MatchingAlgorithm.values) {
+      final label = tag.copyWith(matchingAlgorithm: algorithm);
+      expect(
+        validateLabel(l, label).containsKey('match'),
+        algorithm != MatchingAlgorithm.none && algorithm != MatchingAlgorithm.auto,
+      );
+      expect(validateLabel(l, label.copyWith(match: 'a' * 256)), isEmpty);
+    }
+    expect(
+      validateLabel(l, tag.copyWith(matchingAlgorithm: MatchingAlgorithm.any, match: 'a' * 257)),
+      contains('match'),
+    );
+  });
+
+  test('storage template required without an invented length limit', () {
+    const path = Label(kind: LabelKind.storagePath, name: 'Bills', id: 0);
+    expect(validateLabel(l, path), contains('path'));
+    expect(validateLabel(l, path.copyWith(path: 'a' * 257)), isEmpty);
+  });
+
+  test('cannot select the edited tag or any descendant as its parent', () {
+    final candidates = parentCandidates([
+      tag,
+      const Label(kind: LabelKind.tag, name: 'Child', id: 3, parent: 8),
+      const Label(kind: LabelKind.tag, name: 'Grandchild', id: 4, parent: 3),
+      const Label(kind: LabelKind.tag, name: 'Other', id: 5),
+    ], 8);
+    expect(candidates.single.id, 5);
+  });
+
+  test('existing select IDs survive renames and new options let Paperless choose the ID', () {
+    final draft = OptionDraft(id: 'stable', label: 'Before')..label = ' After ';
+    expect(draft.toJson(), {'id': 'stable', 'label': 'After'});
+    expect(OptionDraft(label: 'New').toJson(), {'label': 'New'});
   });
 }

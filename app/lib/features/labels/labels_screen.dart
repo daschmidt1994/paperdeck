@@ -1,8 +1,10 @@
+import 'dart:convert';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../app/router.dart';
+import '../../core/accounts/session.dart';
 import '../../core/api/document_query.dart';
 import '../../core/api/models.dart';
 import '../../core/data/document_filter.dart';
@@ -13,7 +15,6 @@ import 'custom_field_form.dart';
 import 'label_form.dart';
 import 'labels_providers.dart';
 
-/// Labels tab (tab 3): segmented selector for Tags | Korrespondenten | Dokumenttypen | Speicherpfade | Felder.
 class LabelsScreen extends ConsumerStatefulWidget {
   const LabelsScreen({super.key});
 
@@ -21,570 +22,317 @@ class LabelsScreen extends ConsumerStatefulWidget {
   ConsumerState<LabelsScreen> createState() => _LabelsScreenState();
 }
 
+class _Entry {
+  _Entry.label(Label item) : label = item, field = null;
+  _Entry.field(CustomField item) : field = item, label = null;
+
+  final Label? label;
+  final CustomField? field;
+  String get name => label?.name ?? field!.name;
+  int get count => label?.documentCount ?? field!.documentCount;
+  int get id => label?.id ?? field!.id;
+}
+
+enum _Sort { name, count }
+
 class _LabelsScreenState extends ConsumerState<LabelsScreen> {
-  LabelKind? _selectedKind = LabelKind.tag; // null = custom fields
-  LabelSort _sort = LabelSort.documentCountDesc;
-  String _search = '';
-  bool _loading = false;
-
-  static const _tabIcons = <LabelKind, IconData>{
-    LabelKind.tag: Icons.tag_outlined,
-    LabelKind.correspondent: Icons.person_outline,
-    LabelKind.documentType: Icons.category_outlined,
-    LabelKind.storagePath: Icons.folder_outlined,
-  };
-
-  static const _tabLabels = <LabelKind, String>{
-    LabelKind.tag: 'labelsTabsTags',
-    LabelKind.correspondent: 'labelsTabsCorrespondents',
-    LabelKind.documentType: 'labelsTabsDocumentTypes',
-    LabelKind.storagePath: 'labelsTabsStoragePaths',
-  };
-
-  static const List<LabelKind> _kinds = [
-    LabelKind.tag,
-    LabelKind.correspondent,
-    LabelKind.documentType,
-    LabelKind.storagePath,
-  ];
+  final _search = TextEditingController();
+  LabelKind? _kind = LabelKind.tag;
+  _Sort _sort = _Sort.count;
+  bool _descending = true;
+  bool _deleting = false;
 
   @override
-  void initState() {
-    super.initState();
-    _load();
+  void dispose() {
+    _search.dispose();
+    super.dispose();
   }
 
-  Future<void> _load() async {
-    setState(() => _loading = true);
-    invalidateMetadata(ref.invalidate);
-    await Future.delayed(const Duration(milliseconds: 50));
-    if (mounted) setState(() => _loading = false);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final l = context.l10n;
-    final lookup = ref.watch(lookupProvider);
-    final stats = ref.watch(statisticsProvider);
-    final kind = _selectedKind;
-
-    final labels = switch (lookup) {
-      AsyncData(:final value) => _filteredAndSorted(value, kind),
-      _ => const [],
-    };
-    final count = labels.length;
-    final kindLabel = kind == null ? 'labelsTabsCustomFields' : l10nKey(kind);
-
-    return RefreshIndicator(
-      onRefresh: _load,
-      child: Column(
-        children: [
-          // Header with count badge
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-            child: Row(
-              children: [
-                Icon(kind == null ? Icons.text_fields : _tabIcons[kind!], size: 20, color: context.colors.primary),
-                const SizedBox(width: 8),
-                Text(
-                  l[kindLabel],
-                  style: context.text.titleMedium?.copyWith(fontWeight: FontWeight.w600),
-                ),
-                const SizedBox(width: 8),
-                CountBadge(count),
-                const Spacer(),
-                if (kind != null)
-                  IconButton(
-                    tooltip: l.labelsCreate,
-                    icon: const Icon(Icons.add),
-                    onPressed: () => _showCreateDialog(context),
-                  ),
-                if (kind == null)
-                  IconButton(
-                    tooltip: l.labelsCreate,
-                    icon: const Icon(Icons.add),
-                    onPressed: () => _showCreateCustomField(context),
-                  ),
-              ],
-            ),
-          ),
-          // Segmented selector
-          _SegmentedSelector(
-            selected: kind,
-            onChanged: (k) {
-              setState(() {
-                _selectedKind = k;
-                _search = '';
-              });
-            },
-          ),
-          // Search + sort
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            child: Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    decoration: InputDecoration(
-                      hintText: l.labelsSearch,
-                      prefixIcon: const Icon(Icons.search, size: 20),
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(28)),
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                    ),
-                    onChanged: (v) => setState(() => _search = v),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                if (kind != null)
-                  PopupMenuButton<LabelSort>(
-                    tooltip: 'Sort',
-                    icon: const Icon(Icons.sort, size: 20),
-                    itemBuilder: (ctx) => [
-                      PopupMenuItem(value: LabelSort.nameAsc, child: Text('Name A–Z')),
-                      PopupMenuItem(value: LabelSort.nameDesc, child: Text('Name Z–A')),
-                      PopupMenuItem(value: LabelSort.documentCountDesc, child: Text('Documents ↓')),
-                      PopupMenuItem(value: LabelSort.documentCountAsc, child: Text('Documents ↑')),
-                    ],
-                    onSelected: (s) => setState(() => _sort = s),
-                  ),
-              ],
-            ),
-          ),
-          // Content
-          Expanded(
-            child: switch (lookup) {
-              AsyncData(:final value) => _buildList(context, value, kind, labels),
-              AsyncError() => ErrorView(
-                error: ApiException(ApiErrorKind.network),
-                onRetry: _load,
-              ),
-              _ => const Center(child: CircularProgressIndicator()),
-            },
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildList(BuildContext context, Lookup lookup, LabelKind? kind, List<dynamic> labels) {
-    if (kind == null) {
-      // Custom fields view
-      return _buildCustomFieldsList(context, lookup.customFields.values.where((f) => f.name.toLowerCase().contains(_search.toLowerCase())).toList());
+  Future<void> _refresh() async {
+    final kind = _kind;
+    try {
+      if (kind == null) {
+        ref.invalidate(customFieldsProvider);
+        await ref.read(customFieldsProvider.future);
+      } else {
+        ref.invalidate(labelsProvider(kind));
+        await ref.read(labelsProvider(kind).future);
+      }
+    } catch (_) {
+      // The list shows the provider error and a retry button.
     }
-    if (labels.isEmpty) {
-      return EmptyState(
-        icon: _tabIcons[kind!],
-        title: l10nKey(kind!),
-        message: context.l10n.noResults,
-      );
-    }
-    return ListView.separated(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      itemCount: labels.length,
-      separatorBuilder: (_, __) => const Divider(height: 1),
-      itemBuilder: (context, index) => _LabelRow(
-        label: labels[index] as Label,
-        kind: kind!,
-        lookup: lookup,
-        onFilter: () => _applyFilter(context, labels[index] as Label),
-        onEdit: () => _showEditDialog(context, labels[index] as Label),
-        onDelete: () => _showDeleteConfirm(context, labels[index] as Label),
-      ),
-    );
   }
 
-  List<dynamic> _filteredAndSorted(Lookup lookup, LabelKind? kind) {
-    if (kind == null) return const [];
-    final all = lookup.of(kind);
-    var list = all.values.where((l) => l.name.toLowerCase().contains(_search.toLowerCase())).toList();
-    return sortLabels(list, _sort);
-  }
-
-  Widget _buildCustomFieldsList(BuildContext context, List<CustomField> fields) {
-    if (fields.isEmpty) {
-      return EmptyState(
-        icon: Icons.text_fields,
-        title: 'labelsTabsCustomFields',
-        message: context.l10n.noResults,
-      );
-    }
-    return ListView.separated(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      itemCount: fields.length,
-      separatorBuilder: (_, __) => const Divider(height: 1),
-      itemBuilder: (context, index) {
-        final field = fields[index];
-        return ListTile(
-          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-          leading: _dataTypeIcon(field.dataType),
-          title: Text(field.name, style: context.text.titleSmall?.copyWith(fontWeight: FontWeight.w500)),
-          subtitle: Text(
-            '${_dataTypeLabel(context.l10n, field.dataType)} · ${field.documentCount} documents',
-            style: context.text.bodySmall?.copyWith(color: context.colors.onSurfaceVariant),
-          ),
-          trailing: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              IconButton(
-                tooltip: 'labelsEdit',
-                icon: const Icon(Icons.edit_outlined, size: 20),
-                onPressed: () => _showEditCustomField(context, field),
-              ),
-              IconButton(
-                tooltip: 'labelsDelete',
-                icon: const Icon(Icons.delete_outline, size: 20, color: Colors.red),
-                onPressed: () => _showDeleteCustomFieldConfirm(context, field),
-              ),
-            ],
-          ),
-        );
-      },
-    );
-  }
-
-  IconData _dataTypeIcon(CustomFieldType type) {
-    return switch (type) {
-      CustomFieldType.string => Icons.text_fields,
-      CustomFieldType.url => Icons.link,
-      CustomFieldType.date => Icons.calendar_today,
-      CustomFieldType.boolean => Icons.check_box,
-      CustomFieldType.integer => Icons.numbers,
-      CustomFieldType.float => Icons.calculate,
-      CustomFieldType.monetary => Icons.attach_money,
-      CustomFieldType.documentlink => Icons.link_off,
-      CustomFieldType.select => Icons.list,
-      CustomFieldType.longtext => Icons.description,
+  void _filter(_Entry item) {
+    final current = ref.read(documentQueryProvider);
+    final base = DocumentQuery(sortField: current.sortField, sortReverse: current.sortReverse);
+    final query = switch (item.label?.kind) {
+      LabelKind.tag => base.copyWith(tagIds: {item.id}),
+      LabelKind.correspondent => base.copyWith(correspondentIds: {item.id}),
+      LabelKind.documentType => base.copyWith(documentTypeIds: {item.id}),
+      LabelKind.storagePath => base.copyWith(storagePathIds: {item.id}),
+      null => base.copyWith(customFieldQuery: jsonEncode([item.name, 'exists', true])),
     };
-  }
-
-  String _dataTypeLabel(AppLocalizations l, CustomFieldType type) {
-    return switch (type) {
-      CustomFieldType.string => l.labelsCustomFieldString,
-      CustomFieldType.url => l.labelsCustomFieldUrl,
-      CustomFieldType.date => l.labelsCustomFieldDate,
-      CustomFieldType.boolean => l.labelsCustomFieldBoolean,
-      CustomFieldType.integer => l.labelsCustomFieldInteger,
-      CustomFieldType.float => l.labelsCustomFieldFloat,
-      CustomFieldType.monetary => l.labelsCustomFieldMonetary,
-      CustomFieldType.documentlink => l.labelsCustomFieldDocumentLink,
-      CustomFieldType.select => l.labelsCustomFieldSelect,
-      CustomFieldType.longtext => l.labelsCustomFieldLongText,
-    };
-  }
-
-  void _applyFilter(BuildContext context, Label label) {
-    ref.read(documentQueryProvider.notifier).set(
-      DocumentQuery(tagIds: {label.id}),
-    );
+    ref.read(documentQueryProvider.notifier).set(query);
     StatefulNavigationShell.maybeOf(context)?.goBranch(1);
   }
 
-  void _showCreateDialog(BuildContext context) {
-    final form = LabelFormData(kind: _selectedKind);
-    showDialog(
-      context: context,
-      builder: (ctx) => LabelFormDialog(
-        form: form,
-        kind: _selectedKind!,
-        lookup: ref.read(lookupProvider.valueOrNull ?? const Lookup()),
-        onSubmit: (data) async {
-          final label = data.toLabel(_selectedKind!);
-          if (label == null) return;
-          final client = ref.read(clientProvider);
-          try {
-            await client.createLabel(label);
-            invalidateMetadata(ref.invalidate);
-            Navigator.pop(ctx);
-            if (mounted) _load();
-          } catch (e) {
-            showErrorSnack(context, e);
-          }
-        },
-      ),
-    );
+  void _edit([_Entry? item]) {
+    final kind = _kind;
+    final editor = kind == null
+        ? CustomFieldForm(field: item?.field)
+        : LabelForm(
+            kind: kind,
+            label: item?.label,
+            tags: kind == LabelKind.tag ? ref.read(labelsProvider(kind)).value?.data ?? [] : [],
+          );
+    Navigator.of(context, rootNavigator: true).push(MaterialPageRoute<void>(builder: (_) => editor));
   }
 
-  void _showEditDialog(BuildContext context, Label label) {
-    final form = LabelFormData(
-      kind: label.kind,
-      name: label.name,
-      match: label.match,
-      matchingAlgorithm: label.matchingAlgorithm,
-      isInsensitive: label.isInsensitive,
-      color: label.color ?? '#a6cee3',
-      isInboxTag: label.isInboxTag,
-      parent: label.parent,
-      path: label.path ?? '',
-    );
-    showDialog(
-      context: context,
-      builder: (ctx) => LabelFormDialog(
-        form: form,
-        kind: label.kind,
-        lookup: ref.read(lookupProvider.valueOrNull ?? const Lookup()),
-        onSubmit: (data) async {
-          final label = data.toLabel(label.kind);
-          if (label == null) return;
-          final client = ref.read(clientProvider);
-          try {
-            final updated = await client.updateLabel(label.copyWith(id: label.id));
-            invalidateMetadata(ref.invalidate);
-            Navigator.pop(ctx);
-            if (mounted) _load();
-          } catch (e) {
-            showErrorSnack(context, e);
-          }
-        },
-      ),
-    );
-  }
-
-  Future<void> _showDeleteConfirm(BuildContext context, Label label) async {
+  Future<void> _delete(_Entry item) async {
+    final kind = item.label?.kind;
+    final client = ref.read(clientProvider);
     final l = context.l10n;
     final confirmed = await confirmDialog(
       context,
-      title: l.labelsDelete,
-      message: l.labelsDeleteConfirm(name: label.name, count: label.documentCount),
+      title: l.actionDelete,
+      message: kind == null
+          ? l.labelsCustomFieldDeleteConfirm(item.name, item.count)
+          : l.labelsDeleteConfirm(item.name, item.count),
       confirmLabel: l.actionDelete,
       destructive: true,
     );
-    if (!confirmed || !mounted) return;
-    final client = ref.read(clientProvider);
+    if (!confirmed || !mounted || client != ref.read(clientProvider)) return;
+    setState(() => _deleting = true);
     try {
-      await client.deleteLabel(label.kind, label.id);
-      invalidateMetadata(ref.invalidate);
-      if (mounted) _load();
+      if (kind == null) {
+        await client.deleteCustomField(item.id);
+      } else {
+        await client.deleteLabel(kind, item.id);
+      }
+      if (mounted) invalidateLabels(ref, kind);
     } catch (e) {
-      showErrorSnack(context, e);
+      if (mounted) showErrorSnack(context, e);
+    } finally {
+      if (mounted) setState(() => _deleting = false);
     }
   }
 
-  void _showCreateCustomField(BuildContext context) {
-    showDialog(
-      context: context,
-      builder: (ctx) => CustomFieldFormDialog(
-        field: null,
-        onSubmit: (field) async {
-          final client = ref.read(clientProvider);
-          try {
-            final created = await client.createCustomField(field.name, field.dataType, extraData: field.extraData);
-            invalidateMetadata(ref.invalidate);
-            Navigator.pop(ctx);
-            if (mounted) _load();
-          } catch (e) {
-            showErrorSnack(context, e);
-          }
-        },
-      ),
-    );
+  int _compare(_Entry a, _Entry b) {
+    final names = a.name.toLowerCase().compareTo(b.name.toLowerCase());
+    final order = _sort == _Sort.name ? names : a.count.compareTo(b.count);
+    if (order == 0) return names;
+    return _descending ? -order : order;
   }
-
-  void _showEditCustomField(BuildContext context, CustomField field) {
-    showDialog(
-      context: context,
-      builder: (ctx) => CustomFieldFormDialog(
-        field: field,
-        onSubmit: (updated) async {
-          final client = ref.read(clientProvider);
-          try {
-            final extraData = <String, dynamic>{};
-            if (updated.dataType == CustomFieldType.select) {
-              extraData['select_options'] = updated.extraData['select_options'] ?? [];
-            } else if (updated.dataType == CustomFieldType.monetary) {
-              extraData['default_currency'] = updated.extraData['default_currency'] ?? 'EUR';
-            }
-            final result = await client.updateCustomField(updated.id, name: updated.name, extraData: extraData);
-            invalidateMetadata(ref.invalidate);
-            Navigator.pop(ctx);
-            if (mounted) _load();
-          } catch (e) {
-            showErrorSnack(context, e);
-          }
-        },
-      ),
-    );
-  }
-
-  Future<void> _showDeleteCustomFieldConfirm(BuildContext context, CustomField field) async {
-    final l = context.l10n;
-    final confirmed = await confirmDialog(
-      context,
-      title: l.labelsDelete,
-      message: l.labelsCustomFieldDeleteConfirm(name: field.name),
-      confirmLabel: l.actionDelete,
-      destructive: true,
-    );
-    if (!confirmed || !mounted) return;
-    final client = ref.read(clientProvider);
-    try {
-      await client.deleteCustomField(field.id);
-      invalidateMetadata(ref.invalidate);
-      if (mounted) _load();
-    } catch (e) {
-      showErrorSnack(context, e);
-    }
-  }
-}
-
-/// Segmented selector for label kinds.
-class _SegmentedSelector extends StatelessWidget {
-  const _SegmentedSelector({required this.selected, required this.onChanged});
-
-  final LabelKind? selected;
-  final ValueChanged<LabelKind?> onChanged;
-
-  static const _kinds = <LabelKind>[
-    LabelKind.tag,
-    LabelKind.correspondent,
-    LabelKind.documentType,
-    LabelKind.storagePath,
-  ];
-
-  static const _icons = <LabelKind, IconData>{
-    LabelKind.tag: Icons.tag_outlined,
-    LabelKind.correspondent: Icons.person_outline,
-    LabelKind.documentType: Icons.category_outlined,
-    LabelKind.storagePath: Icons.folder_outlined,
-  };
-
-  static const _labels = <LabelKind, String>{
-    LabelKind.tag: 'labelsTabsTags',
-    LabelKind.correspondent: 'labelsTabsCorrespondents',
-    LabelKind.documentType: 'labelsTabsDocumentTypes',
-    LabelKind.storagePath: 'labelsTabsStoragePaths',
-  };
 
   @override
   Widget build(BuildContext context) {
+    final kind = _kind;
     final l = context.l10n;
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: Row(
-        children: [
-          // Custom fields tab
-          Expanded(
-            child: ChoiceChip(
-              label: Text(l.labelsTabsCustomFields),
-              icon: const Icon(Icons.text_fields, size: 18),
-              selected: selected == null,
-              onSelected: (_) => onChanged(null),
-              side: BorderSide(color: context.colors.outlineVariant),
+    final tabs = {
+      LabelKind.tag: (l.labelsTabsTags, Icons.label_outline),
+      LabelKind.correspondent: (l.labelsTabsCorrespondents, Icons.person_outline),
+      LabelKind.documentType: (l.labelsTabsDocumentTypes, Icons.description_outlined),
+      LabelKind.storagePath: (l.labelsTabsStoragePaths, Icons.folder_outlined),
+      null: (l.labelsTabsCustomFields, Icons.tune),
+    };
+    final (title, icon) = tabs[kind]!;
+    final AsyncValue<Cached<List<Object>>> state = kind == null
+        ? ref.watch(customFieldsProvider)
+        : ref.watch(labelsProvider(kind));
+    final value = state.value;
+    final search = _search.text.trim().toLowerCase();
+    final entries = [
+      for (final item in value?.data ?? const [])
+        if (item is Label && item.name.toLowerCase().contains(search))
+          _Entry.label(item)
+        else if (item is CustomField && item.name.toLowerCase().contains(search))
+          _Entry.field(item),
+    ]..sort(_compare);
+
+    return RefreshIndicator(
+      onRefresh: _refresh,
+      child: CustomScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+        slivers: [
+          if (value?.fromCache == true) SliverToBoxAdapter(child: OfflineBanner(updatedAt: value?.updatedAt)),
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Row(
+                          children: [
+                            Icon(icon, size: 20, color: context.colors.primary),
+                            const SizedBox(width: 8),
+                            Flexible(
+                              child: AnimatedSwitcher(
+                                duration: const Duration(milliseconds: 170),
+                                child: Text(
+                                  title,
+                                  key: ValueKey(title),
+                                  style: context.text.titleLarge?.copyWith(fontWeight: FontWeight.w600),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            if (value != null) CountBadge(entries.length),
+                          ],
+                        ),
+                      ),
+                      PopupMenuButton<_Sort>(
+                        tooltip: l.labelsSort,
+                        icon: Icon(_descending ? Icons.sort : Icons.sort_by_alpha),
+                        onSelected: (order) => setState(() {
+                          _descending = _sort == order ? !_descending : order == _Sort.count;
+                          _sort = order;
+                        }),
+                        itemBuilder: (_) => [
+                          for (final order in _Sort.values)
+                            PopupMenuItem(
+                              value: order,
+                              child: Row(
+                                children: [
+                                  Expanded(child: Text(order == _Sort.name ? l.labelsName : l.labelsCount)),
+                                  if (_sort == order) Icon(_descending ? Icons.arrow_downward : Icons.arrow_upward),
+                                ],
+                              ),
+                            ),
+                        ],
+                      ),
+                      IconButton(
+                        tooltip: l.actionCreate,
+                        onPressed: value == null ? null : () => _edit(),
+                        icon: const Icon(Icons.add_circle_outline),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  SegmentedButton<LabelKind?>(
+                    showSelectedIcon: false,
+                    segments: [
+                      for (final entry in tabs.entries)
+                        ButtonSegment(value: entry.key, icon: Icon(entry.value.$2), tooltip: entry.value.$1),
+                    ],
+                    selected: {kind},
+                    onSelectionChanged: (selected) => setState(() {
+                      _kind = selected.single;
+                      _search.clear();
+                    }),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: _search,
+                    onChanged: (_) => setState(() {}),
+                    decoration: InputDecoration(
+                      hintText: l.labelsSearch,
+                      prefixIcon: const Icon(Icons.search),
+                      suffixIcon: _search.text.isEmpty
+                          ? null
+                          : IconButton(
+                              tooltip: l.actionReset,
+                              onPressed: () => setState(_search.clear),
+                              icon: const Icon(Icons.clear),
+                            ),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
-          for (final kind in _kinds)
-            Expanded(
-              child: ChoiceChip(
-                label: Text(l[l10nKey(kind)]),
-                icon: Icon(_icons[kind], size: 18),
-                selected: kind == selected,
-                onSelected: (_) => onChanged(kind),
-                side: BorderSide(color: context.colors.outlineVariant),
+          const SliverToBoxAdapter(child: Divider()),
+          if (_deleting) const SliverToBoxAdapter(child: LinearProgressIndicator()),
+          if (state.hasError)
+            SliverFillRemaining(
+              hasScrollBody: false,
+              child: ErrorView(error: state.error!, onRetry: _refresh),
+            )
+          else if (value == null)
+            const SliverFillRemaining(child: Center(child: CircularProgressIndicator()))
+          else if (entries.isEmpty)
+            SliverFillRemaining(
+              hasScrollBody: false,
+              child: EmptyState(icon: icon, title: search.isEmpty ? l.emptyTitle : l.noResults),
+            )
+          else
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(8, 6, 8, 16),
+              sliver: SliverList.separated(
+                itemCount: entries.length,
+                separatorBuilder: (_, _) => const SizedBox(height: 8),
+                itemBuilder: (_, index) => _row(entries[index], icon),
               ),
             ),
         ],
       ),
     );
   }
-}
 
-/// Single label row.
-class _LabelRow extends StatelessWidget {
-  const _LabelRow({
-    required this.label,
-    required this.kind,
-    required this.lookup,
-    required this.onFilter,
-    required this.onEdit,
-    required this.onDelete,
-  });
-
-  final Label label;
-  final LabelKind kind;
-  final Lookup lookup;
-  final VoidCallback onFilter;
-  final VoidCallback onEdit;
-  final VoidCallback onDelete;
-
-  @override
-  Widget build(BuildContext context) {
+  Widget _row(_Entry item, IconData icon) {
     final l = context.l10n;
-    final canEdit = label.userCanChange;
-
-    return ListTile(
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-      leading: _buildLeading(),
-      title: Text(
-        label.name,
-        style: context.text.titleSmall?.copyWith(fontWeight: FontWeight.w500),
-      ),
-      subtitle: Row(
-        children: [
-          Text(
-            l.labelsDocumentCount(count: label.documentCount),
-            style: context.text.bodySmall?.copyWith(color: context.colors.onSurfaceVariant),
-          ),
-          if (kind == LabelKind.tag && label.isInboxTag) ...[
-            const SizedBox(width: 8),
-            const Icon(Icons.inbox_outlined, size: 14, color: Colors.blue),
-            Text('Inbox', style: context.text.labelSmall?.copyWith(color: Colors.blue)),
-          ],
-        ],
-      ),
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          IconButton(
-            tooltip: l.labelsFilter,
-            icon: const Icon(Icons.filter_list_outlined, size: 20),
-            onPressed: onFilter,
-          ),
-          if (canEdit) ...[
-            IconButton(
-              tooltip: l.labelsEdit,
-              icon: const Icon(Icons.edit_outlined, size: 20),
-              onPressed: onEdit,
+    final label = item.label;
+    final field = item.field?.dataType.display(l);
+    final bg = parseHexColor(label?.color, context.colors.primaryContainer);
+    final fg = parseHexColor(
+      label?.textColor,
+      ThemeData.estimateBrightnessForColor(bg) == Brightness.dark ? Colors.white : Colors.black,
+    );
+    final count = l.labelsDocumentCount(item.count);
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        child: Row(
+          children: [
+            if (label?.kind == LabelKind.tag)
+              CircleAvatar(backgroundColor: bg, foregroundColor: fg, child: const Icon(Icons.label))
+            else
+              IconTile(icon: field?.$2 ?? icon, size: 40),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Text(item.name, style: context.text.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
+                      ),
+                      if (label?.isInboxTag == true)
+                        Padding(
+                          padding: const EdgeInsets.only(left: 4),
+                          child: Tooltip(
+                            message: l.labelsInboxTag,
+                            child: Icon(Icons.inbox_outlined, size: 18, color: context.colors.primary),
+                          ),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    field == null ? count : '${field.$1} · $count',
+                    style: context.text.bodyMedium?.copyWith(color: context.colors.onSurfaceVariant),
+                  ),
+                ],
+              ),
             ),
-            IconButton(
-              tooltip: l.labelsDelete,
-              icon: const Icon(Icons.delete_outline, size: 20, color: Colors.red),
-              onPressed: onDelete,
-            ),
+            IconButton(tooltip: l.actionFilter, icon: const Icon(Icons.filter_list), onPressed: () => _filter(item)),
+            if (label?.userCanChange ?? true) ...[
+              IconButton(tooltip: l.actionEdit, icon: const Icon(Icons.edit), onPressed: () => _edit(item)),
+              IconButton(
+                tooltip: l.actionDelete,
+                icon: const Icon(Icons.delete),
+                color: context.colors.error,
+                onPressed: _deleting ? null : () => _delete(item),
+              ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }
-
-  Widget _buildLeading() {
-    switch (kind) {
-      case LabelKind.tag:
-        return Container(
-          width: 32,
-          height: 32,
-          decoration: BoxDecoration(
-            color: parseHexColor(label.color, Colors.grey),
-            shape: BoxShape.circle,
-          ),
-          child: Icon(
-            Icons.tag,
-            size: 16,
-            color: parseHexColor(label.textColor, Colors.white),
-          ),
-        );
-      case LabelKind.correspondent:
-        return const Icon(Icons.person_outline, size: 32, color: Colors.grey);
-      case LabelKind.documentType:
-        return const Icon(Icons.category_outlined, size: 32, color: Colors.grey);
-      case LabelKind.storagePath:
-        return const Icon(Icons.folder_outlined, size: 32, color: Colors.grey);
-    }
-  }
 }
-
-/// Returns the l10n key for a label kind.
-String l10nKey(LabelKind kind) => switch (kind) {
-  LabelKind.tag => 'labelsTabsTags',
-  LabelKind.correspondent => 'labelsTabsCorrespondents',
-  LabelKind.documentType => 'labelsTabsDocumentTypes',
-  LabelKind.storagePath => 'labelsTabsStoragePaths',
-};
