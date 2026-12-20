@@ -59,6 +59,22 @@ void main() {
     }
   }, skip: skip);
 
+  test('next ASN and task filters', () async {
+    expect(await client.nextAsn(), greaterThanOrEqualTo(0));
+    final tasks = await client.tasks(acknowledged: false);
+    expect(tasks.every((t) => !t.acknowledged), isTrue);
+    if (client.apiVersion >= 10) {
+      const statuses = [TaskStatus.failure, TaskStatus.revoked];
+      final failed = await client.taskPage(statuses: statuses, pageSize: 10, acknowledged: false);
+      expect(failed.results.length, lessThanOrEqualTo(10));
+      expect(failed.results.every((t) => statuses.contains(t.status)), isTrue);
+    }
+    if (tasks.isEmpty) return;
+    final id = tasks.first.taskId;
+    final matches = await client.tasks(taskId: id);
+    expect(matches.any((t) => t.taskId == id), isTrue);
+  }, skip: skip);
+
   test('document list, detail, thumbnail, full text search', () async {
     final page = await client.documents(DocumentQuery.empty, pageSize: 5, summaryOnly: true);
     if (page.results.isEmpty) return;

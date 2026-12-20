@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import '../core/accounts/session.dart';
 import '../core/storage/app_settings.dart';
 import '../core/theme/app_theme.dart';
+import '../features/upload/upload_banner.dart';
 import '../l10n/gen/app_localizations.dart';
 import '../features/push/push_bootstrap.dart';
 import 'router.dart';
@@ -46,7 +47,12 @@ class PaperdeckApp extends ConsumerWidget {
             child: Center(child: CircularProgressIndicator()),
           );
         }
-        return child ?? const SizedBox.shrink();
+        return Column(
+          children: [
+            Expanded(child: child ?? const SizedBox.shrink()),
+            if (session.value?.isLoggedIn ?? false) const UploadBanner(),
+          ],
+        );
       },
     );
   }
