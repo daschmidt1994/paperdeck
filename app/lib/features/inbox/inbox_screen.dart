@@ -178,55 +178,50 @@ class _InboxState extends ConsumerState<_Inbox> {
   Widget build(BuildContext context) {
     final stats = ref.watch(statisticsProvider);
     final l = context.l10n;
-    ref.listen(inboxProvider, (_, next) {
-      // Riverpod retains the old AsyncData while refreshing. Restoring those
-      // rows would put an already dismissed Dismissible back in the tree.
-      if (next is AsyncData && !next.isLoading) {
-        _extra.clear();
-        _page = 1;
-        _dismissed.clear();
-      }
-    });
-    final first = ref.watch(inboxProvider);
+    final metadata = stats.asData?.value;
+    final hasInbox = metadata?.data.inboxTags.isNotEmpty == true;
+    if (hasInbox) {
+      ref.listen(inboxProvider, (_, next) {
+        // Refreshing AsyncData still contains the dismissed rows.
+        if (next is AsyncData && !next.isLoading) {
+          _extra.clear();
+          _page = 1;
+          _dismissed.clear();
+        }
+      });
+    }
+    final first = hasInbox ? ref.watch(inboxProvider) : null;
+    final page = first?.asData?.value;
+    final offline = page?.fromCache == true || metadata?.fromCache == true;
+    final error = stats.error ?? first?.error;
     return RefreshIndicator(
       onRefresh: _refresh,
       child: CustomScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
         slivers: [
           SliverToBoxAdapter(
-            child: _saving || stats.isRefreshing || first.isRefreshing ? const LinearProgressIndicator() : null,
+            child: _saving || stats.isRefreshing || first?.isRefreshing == true
+                ? const LinearProgressIndicator()
+                : null,
           ),
-          if (stats.value?.fromCache == true || first.value?.fromCache == true)
+          if (offline)
             SliverToBoxAdapter(
-              child: OfflineBanner(
-                updatedAt: first.value?.fromCache == true ? first.value?.updatedAt : stats.value?.updatedAt,
-              ),
+              child: OfflineBanner(updatedAt: page?.fromCache == true ? page?.updatedAt : metadata?.updatedAt),
             ),
-          if (stats.hasError)
+          if (error != null)
             SliverFillRemaining(
               hasScrollBody: false,
-              child: ErrorView(error: stats.error!, onRetry: _refresh),
+              child: ErrorView(error: error, onRetry: _refresh),
             )
-          else if (stats.value == null)
-            const SliverFillRemaining(child: Center(child: CircularProgressIndicator()))
-          else if (stats.value!.data.inboxTags.isEmpty)
+          else if (metadata != null && !hasInbox)
             SliverFillRemaining(
               hasScrollBody: false,
               child: EmptyState(icon: Icons.inbox_outlined, title: l.inboxNoTagTitle, message: l.inboxNoTagMessage),
             )
-          else if (first.hasError)
-            SliverFillRemaining(
-              hasScrollBody: false,
-              child: ErrorView(error: first.error!, onRetry: _refresh),
-            )
-          else if (first.value == null)
+          else if (page == null || metadata == null)
             const SliverFillRemaining(child: Center(child: CircularProgressIndicator()))
           else
-            ..._documents(
-              first.value!.data,
-              stats.value!.data.inboxTags,
-              first.value!.fromCache || stats.value!.fromCache,
-            ),
+            ..._documents(page.data, metadata.data.inboxTags, offline),
         ],
       ),
     );

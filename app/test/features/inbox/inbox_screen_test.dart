@@ -77,6 +77,7 @@ void main() {
     expect(find.text('No inbox tag'), findsOneWidget);
     expect(find.text('All done'), findsNothing);
     expect(find.byType(DocumentCard), findsNothing);
+    expect(adapter.requests.where((r) => r.path == '/api/documents/'), isEmpty);
   });
 
   testWidgets('swipe right removes only assigned inbox tags and Undo adds those tags back', (tester) async {
@@ -102,6 +103,46 @@ void main() {
       },
     });
     expect(find.text('Invoice'), findsOneWidget);
+  });
+
+  testWidgets('waits for the matching queued bulk task before offering Undo', (tester) async {
+    adapter.on('POST', '/api/documents/bulk_edit/', (_) => FakeResponse(200, json: {'result': 'OK', 'task_id': 'job'}));
+    var polls = 0;
+    adapter.on('GET', '/api/tasks/', (r) {
+      done = ++polls == 2;
+      return FakeResponse(
+        200,
+        json: {
+          'results': [
+            {'task_id': 'other', 'status': 'failure'},
+            {'task_id': 'job', 'status': done ? 'success' : 'started'},
+          ],
+        },
+      );
+    });
+    await pumpTab(tester, adapter, const InboxScreen());
+    await swipe(tester, 300);
+    expect(polls, 2);
+    expect(find.text('All done'), findsOneWidget);
+    expect(find.text('Undo'), findsOneWidget);
+  });
+
+  testWidgets('mark all without a complete ID list uses only the inbox filter', (tester) async {
+    await pumpTab(tester, adapter, const InboxScreen());
+    await tester.tap(find.text('Mark all as done'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Mark all as done'));
+    await tester.pumpAndSettle();
+    expect(edits().single, {
+      'all': true,
+      'filters': {'is_in_inbox': 'true'},
+      'method': 'modify_tags',
+      'parameters': {
+        'add_tags': [],
+        'remove_tags': [5, 6, 8],
+      },
+    });
+    expect(find.text('All done'), findsOneWidget);
   });
 
   testWidgets('failed swipe leaves the card visible and reports the error', (tester) async {
