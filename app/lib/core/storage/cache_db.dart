@@ -147,6 +147,68 @@ class CacheDb {
       _db.query('sync_log', where: 'account_id = ?', whereArgs: [accountId], orderBy: 'id DESC', limit: 500);
 
   Future<void> close() => _db.close();
+
+  // ----------------------------------------------------------- upload queue
+
+  /// Inserts a queued upload entry. [metadata] is JSON-serialisable metadata
+  /// (title, created, correspondent, document_type, storage_path, tags, custom_fields).
+  Future<void> putUploadQueue(
+    String id,
+    String accountId,
+    String filePath,
+    String fileName,
+    String metadata, {
+    String state = 'pending',
+    String? taskId,
+    String? error,
+  }) =>
+      _db.insert('upload_queue', {
+        'id': id,
+        'account_id': accountId,
+        'file_path': filePath,
+        'file_name': fileName,
+        'metadata': metadata,
+        'created_at': DateTime.now().millisecondsSinceEpoch,
+        'state': state,
+        'task_id': taskId,
+        'error': error,
+      }, conflictAlgorithm: ConflictAlgorithm.replace);
+
+  Future<List<Map<String, Object?>>> uploadQueue(String accountId) =>
+      _db.query(
+        'upload_queue',
+        where: 'account_id = ? AND state = ?',
+        whereArgs: [accountId, 'pending'],
+        orderBy: 'created_at ASC',
+      );
+
+  Future<void> updateUploadQueueState(
+    String id, {
+    String? state,
+    String? taskId,
+    String? error,
+  }) =>
+      _db.update(
+        'upload_queue',
+        {
+          if (state != null) 'state': state,
+          if (taskId != null) 'task_id': taskId,
+          if (error != null) 'error': error,
+        },
+        where: 'id = ?',
+        whereArgs: [id],
+      );
+
+  Future<void> removeUploadQueue(String id) =>
+      _db.delete('upload_queue', where: 'id = ?', whereArgs: [id]);
+
+  Future<int> uploadQueueCount(String accountId) async {
+    final r = await _db.rawQuery(
+      'SELECT COUNT(*) AS c FROM upload_queue WHERE account_id = ? AND state = ?',
+      [accountId, 'pending'],
+    );
+    return (r.first['c'] as int?) ?? 0;
+  }
 }
 
 class CachedValue {
