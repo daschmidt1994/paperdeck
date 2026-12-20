@@ -1,0 +1,36 @@
+name: Funktionswunsch / Feature request
+description: Eine Idee oder Verbesserung vorschlagen / Suggest an idea or improvement
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Paperdeck nutzt ausschließlich die dokumentierte Paperless-ngx-API. Funktionen, die diese API nicht anbietet,
+        lassen sich nicht umsetzen.
+        Paperdeck only uses the documented Paperless-ngx API; features the API does not offer cannot be implemented.
+  - type: dropdown
+    id: component
+    attributes:
+      label: Komponente / Component
+      options:
+        - App
+        - Push-Server
+        - Dokumentation / Documentation
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: Welches Problem möchtest du lösen? / Which problem do you want to solve?
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Dein Vorschlag / Your proposal
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternativen / Alternatives

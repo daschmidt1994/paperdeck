@@ -1,0 +1,59 @@
+name: Fehler melden / Bug report
+description: Etwas funktioniert nicht wie erwartet / Something does not work as expected
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Bitte keine Tokens, Passwörter, Server-Adressen oder Dokumentinhalte posten. Sicherheitsprobleme bitte über die
+        [Sicherheitsrichtlinie](https://github.com/daschmidt1994/paperdeck/security/policy) melden.
+        Please do not post tokens, passwords, server addresses or document contents. Report security problems privately.
+  - type: dropdown
+    id: component
+    attributes:
+      label: Komponente / Component
+      options:
+        - Android-App
+        - iOS-App
+        - Push-Server
+        - Dokumentation / Documentation
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Paperdeck-Version / Paperdeck version
+      description: Einstellungen › Hilfe & Info, bzw. Push-Server-Version / Settings › Help & info, or push server version
+      placeholder: "0.1.4"
+    validations:
+      required: true
+  - type: input
+    id: paperless
+    attributes:
+      label: Paperless-ngx-Version / Paperless-ngx version
+      placeholder: "3.6.2"
+  - type: input
+    id: device
+    attributes:
+      label: Gerät und Betriebssystem / Device and OS
+      placeholder: "Pixel 8, Android 15"
+  - type: textarea
+    id: what
+    attributes:
+      label: Was ist passiert? / What happened?
+      description: Erwartetes und tatsächliches Verhalten / Expected and actual behaviour
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Schritte zum Nachstellen / Steps to reproduce
+      placeholder: |
+        1. …
+        2. …
+  - type: textarea
+    id: logs
+    attributes:
+      label: Fehlermeldung oder Log / Error message or log
+      description: Vorher Tokens und Adressen entfernen / Remove tokens and addresses first
+      render: text

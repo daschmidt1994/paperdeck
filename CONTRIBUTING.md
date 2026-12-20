@@ -13,6 +13,8 @@ Keep credentials in secure storage and scope cached data by account.
 Use Riverpod overrides and `app/test/helpers/fake_adapter.dart` for tests.
 Add English and German translations and regenerate the ARBs before analysis.
 Limit formatting changes to touched code.
+Screenshots for the README are generated from the real screens with synthetic data,
+see [screenshots](docs/dev/screenshots.md).
 
 ## Push service
 
