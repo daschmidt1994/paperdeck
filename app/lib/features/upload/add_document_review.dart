@@ -1,4 +1,3 @@
-import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:cunning_document_scanner/cunning_document_scanner.dart';
@@ -6,14 +5,18 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/widgets/common.dart';
+import '../../core/storage/scan_mode.dart';
 import 'scan_assembly.dart';
+import 'scan_page_viewer.dart';
+import 'scan_page_widgets.dart';
+import 'scan_review_model.dart';
 import 'upload_queue.dart';
 
 Future<List<ScanPage>> scanPages(BuildContext context) async {
   final l = context.l10n;
   try {
     final result = await CunningDocumentScanner.scanDocuments(
-      scannerSource: ScannerSource.camera,
+      scannerSource: ScannerSource.cameraAndGallery,
       androidScannerMode: AndroidScannerMode.full,
       output: ScanOutput.images,
     );
@@ -31,26 +34,40 @@ Future<List<ScanPage>> scanPages(BuildContext context) async {
 }
 
 class ScanReview extends StatefulWidget {
-  const ScanReview({super.key, required this.pages, required this.asPdf});
+  const ScanReview({
+    super.key,
+    required this.pages,
+    required this.asPdf,
+    this.mode = ScanMode.document,
+    this.trim = true,
+  });
   final List<ScanPage> pages;
   final bool asPdf;
+
+  /// Initial image mode of the whole document and whether borders are trimmed (from the settings).
+  final ScanMode mode;
+  final bool trim;
 
   @override
   State<ScanReview> createState() => _ScanReviewState();
 }
 
 class _ScanReviewState extends State<ScanReview> {
-  late final _pages = [...widget.pages];
+  late final _model = ScanReviewModel(pages: widget.pages, mode: widget.mode, trim: widget.trim);
   bool _busy = false;
+
+  @override
+  void dispose() {
+    _model.dispose();
+    super.dispose();
+  }
 
   Future<void> _add() async {
     setState(() => _busy = true);
     final pages = await scanPages(context);
     if (mounted) {
-      setState(() {
-        _pages.addAll(pages);
-        _busy = false;
-      });
+      _model.addAll(pages);
+      setState(() => _busy = false);
     }
   }
 
@@ -59,7 +76,7 @@ class _ScanReviewState extends State<ScanReview> {
   Future<void> _finish() async {
     setState(() => _busy = true);
     try {
-      final data = await assembleScan(_pages, asPdf: widget.asPdf);
+      final data = await assembleScan(_model.pages, asPdf: widget.asPdf, mode: _model.mode, trim: _model.trim);
       if (!mounted) return;
       final name = '${context.l10n.uploadScanName} ${DateFormat('yyyy-MM-dd HH-mm-ss').format(DateTime.now())}';
       Navigator.pop(context, <UploadFile>[
@@ -76,6 +93,13 @@ class _ScanReviewState extends State<ScanReview> {
     }
   }
 
+  void _open(int index) => Navigator.push<void>(
+    context,
+    MaterialPageRoute(
+      builder: (_) => ScanPageViewer(model: _model, initialIndex: index),
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
@@ -90,83 +114,160 @@ class _ScanReviewState extends State<ScanReview> {
                   children: [const CircularProgressIndicator(), const SizedBox(height: 12), Text(l.uploadPrepare)],
                 ),
               )
-            : _pages.isEmpty
-            ? EmptyState(icon: Icons.document_scanner_outlined, title: l.uploadNoPages)
-            : ReorderableListView.builder(
-                buildDefaultDragHandles: false,
-                padding: const EdgeInsets.all(12),
-                itemCount: _pages.length,
-                onReorderItem: (from, to) => setState(() => _pages.insert(to, _pages.removeAt(from))),
-                itemBuilder: (context, index) {
-                  final page = _pages[index];
-                  return Card(
-                    key: ValueKey(page.path),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 10),
-                      child: Row(
+            : ListenableBuilder(
+                listenable: _model,
+                builder: (context, _) => _model.pages.isEmpty
+                    ? EmptyState(icon: Icons.document_scanner_outlined, title: l.uploadNoPages)
+                    : Column(
                         children: [
-                          ReorderableDragStartListener(
-                            index: index,
-                            child: Tooltip(
-                              message: l.uploadReorder,
-                              child: const Padding(padding: EdgeInsets.all(12), child: Icon(Icons.drag_handle)),
-                            ),
-                          ),
-                          Expanded(
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
                             child: SizedBox(
-                              height: 132,
-                              child: RotatedBox(
-                                quarterTurns: page.turns,
-                                child: Image.file(
-                                  File(page.path),
-                                  cacheWidth: 400,
-                                  fit: BoxFit.contain,
-                                  errorBuilder: (_, _, _) => const Icon(Icons.broken_image_outlined),
-                                ),
+                              width: double.infinity,
+                              child: SegmentedButton<ScanMode>(
+                                showSelectedIcon: false,
+                                segments: [
+                                  for (final mode in ScanMode.values)
+                                    ButtonSegment(
+                                      value: mode,
+                                      label: Text(
+                                        scanModeLabel(context, mode),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(fontSize: 12),
+                                      ),
+                                    ),
+                                ],
+                                selected: {_model.mode},
+                                onSelectionChanged: (value) => _model.setMode(value.single),
                               ),
                             ),
                           ),
-                          const SizedBox(width: 8),
-                          Flexible(child: Text(l.uploadPage(index + 1))),
-                          Column(
-                            children: [
-                              IconButton(
-                                tooltip: l.uploadRotate,
-                                icon: const Icon(Icons.rotate_right),
-                                onPressed: () => setState(() => _pages[index] = page.rotate()),
-                              ),
-                              IconButton(
-                                tooltip: l.actionDelete,
-                                color: context.colors.error,
-                                icon: const Icon(Icons.delete_outline),
-                                onPressed: () => setState(() => _pages.removeAt(index)),
-                              ),
-                            ],
-                          ),
+                          Expanded(child: _pageList(context)),
                         ],
                       ),
-                    ),
-                  );
-                },
               ),
         bottomNavigationBar: SafeArea(
           child: Padding(
             padding: const EdgeInsets.all(12),
-            child: Wrap(
-              alignment: WrapAlignment.spaceAround,
-              spacing: 8,
-              children: [
-                TextButton.icon(
-                  onPressed: _busy ? null : _add,
-                  icon: const Icon(Icons.add),
-                  label: Text(l.uploadAddPages),
-                ),
-                FilledButton(onPressed: _busy || _pages.isEmpty ? null : _finish, child: Text(l.actionContinue)),
-              ],
+            child: ListenableBuilder(
+              listenable: _model,
+              builder: (context, _) {
+                final size = _model.estimatedBytes;
+                return Row(
+                  children: [
+                    TextButton.icon(
+                      onPressed: _busy ? null : _add,
+                      icon: const Icon(Icons.add),
+                      label: Text(l.uploadAddPages),
+                    ),
+                    Expanded(
+                      child: AnimatedSwitcher(
+                        duration: const Duration(milliseconds: 200),
+                        child: Text(
+                          size == null || _model.pages.isEmpty ? '' : l.scanEstimate(formatBytes(size)),
+                          key: ValueKey(size == null),
+                          textAlign: TextAlign.center,
+                          style: context.text.labelLarge?.copyWith(color: context.colors.onSurfaceVariant),
+                        ),
+                      ),
+                    ),
+                    FilledButton(
+                      onPressed: _busy || _model.pages.isEmpty ? null : _finish,
+                      child: Text(l.actionContinue),
+                    ),
+                  ],
+                );
+              },
             ),
           ),
         ),
       ),
+    );
+  }
+
+  Widget _pageList(BuildContext context) {
+    final l = context.l10n;
+    final pages = _model.pages;
+    return ReorderableListView.builder(
+      buildDefaultDragHandles: false,
+      padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
+      itemCount: pages.length,
+      onReorderItem: _model.move,
+      itemBuilder: (context, index) {
+        final page = pages[index];
+        return Card(
+          key: ValueKey(page.path),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 10),
+            child: Row(
+              children: [
+                ReorderableDragStartListener(
+                  index: index,
+                  child: Tooltip(
+                    message: l.uploadReorder,
+                    child: const Padding(padding: EdgeInsets.all(12), child: Icon(Icons.drag_handle)),
+                  ),
+                ),
+                Tooltip(
+                  message: l.scanViewPage,
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(8),
+                    onTap: () => _open(index),
+                    child: SizedBox(
+                      width: 104,
+                      height: 148,
+                      child: Hero(
+                        tag: page.path,
+                        child: ScanPreviewImage(model: _model, page: page),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(l.uploadPage(index + 1), style: context.text.titleSmall),
+                      Wrap(
+                        spacing: 6,
+                        children: [
+                          ActionChip(
+                            avatar: Icon(scanModeIcon(_model.modeOf(page)), size: 18),
+                            label: Text(scanModeLabel(context, _model.modeOf(page))),
+                            onPressed: () => pickPageMode(context, _model, index),
+                          ),
+                          FilterChip(
+                            label: Text(l.scanTrim),
+                            selected: _model.trimOf(page),
+                            onSelected: (value) => _model.setPageTrim(index, value),
+                          ),
+                        ],
+                      ),
+                      Row(
+                        children: [
+                          IconButton(
+                            tooltip: l.uploadRotate,
+                            icon: const Icon(Icons.rotate_right),
+                            onPressed: () => _model.rotate(index),
+                          ),
+                          IconButton(
+                            tooltip: l.actionDelete,
+                            color: context.colors.error,
+                            icon: const Icon(Icons.delete_outline),
+                            onPressed: () => _model.remove(index),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 }

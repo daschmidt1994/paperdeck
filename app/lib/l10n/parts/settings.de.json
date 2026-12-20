@@ -123,5 +123,8 @@
   "settingsIosProtection": "Inaktive App ausblenden. iOS kann Screenshots nicht verhindern.",
   "settingsHelpHint": "Version, Lizenzen und Datenschutz",
   "settingsPrivacyText": "Paperdeck verbindet sich mit deinem Server und speichert Zugangsdaten im sicheren Gerätespeicher. Vorschauen, Metadaten und Offline-Dateien bleiben lokal gespeichert. ZIP-Exporte sind unverschlüsselt. Wer Zugriff auf den Export hat, kann ihn lesen.",
-  "settingsStorageBusy": "Warte, bis der Speichervorgang abgeschlossen ist."
+  "settingsStorageBusy": "Warte, bis der Speichervorgang abgeschlossen ist.",
+  "settingsScanMode": "Standard-Bildmodus",
+  "settingsScanTrim": "Ränder automatisch nachschneiden",
+  "settingsScanTrimHint": "Entfernt übrig gebliebenen Hintergrund um gescannte Seiten"
 }

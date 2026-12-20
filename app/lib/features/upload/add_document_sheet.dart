@@ -74,7 +74,12 @@ Future<void> showAddDocumentSheet(BuildContext context) async {
           await Navigator.push<List<UploadFile>>(
             context,
             MaterialPageRoute(
-              builder: (_) => ScanReview(pages: pages, asPdf: settings.scanAsPdf),
+              builder: (_) => ScanReview(
+                pages: pages,
+                asPdf: settings.scanAsPdf,
+                mode: settings.scanMode,
+                trim: settings.scanTrimBorders,
+              ),
             ),
           ) ??
           [];

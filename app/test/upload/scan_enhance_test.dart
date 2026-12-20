@@ -10,7 +10,7 @@ import 'package:paperdeck/features/upload/scan_enhance.dart';
 /// A white page with text and rules, a shadow gradient, lying on a brown desk. The desk shows 3 % on the left,
 /// 1.5 % on top, a skewed wedge of 0-2 % on the right and nothing at the bottom.
 class _Scene {
-  _Scene(int w, int h, {int seed = 7}) : width = w, height = h {
+  _Scene(int w, int h, {int seed = 7, bool dense = false}) : width = w, height = h {
     final rnd = Random(seed);
     final page = img.Image(width: w, height: h, numChannels: 3);
     img.fill(page, color: img.ColorRgb8(248, 248, 248));
@@ -27,6 +27,20 @@ class _Scene {
         y: top + (0.06 * h).round() + (i * 90 * k).round(),
         color: ink,
       );
+    }
+    if (dense) {
+      // A page full of body text: paragraphs of small text lines.
+      for (var line = 0; line < 55; line++) {
+        if (line % 9 == 8) continue;
+        img.drawString(
+          page,
+          'Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor ${line + 1}',
+          font: img.arial24,
+          x: x0,
+          y: top + (0.26 * h).round() + line * (0.012 * h).round(),
+          color: ink,
+        );
+      }
     }
     final bar = max(6, (0.005 * h).round());
     rules = [
@@ -148,11 +162,25 @@ void main() {
       expect(ink.reduce(max), lessThanOrEqualTo(60));
     }
     // Left and right side of the page have the same paper brightness although the input differs by ~20 %.
-    final left = _grey(out, scene.blank.first, b.left, b.top).reduce((a, c) => a + c) / scene.blank.first.$3 /
+    final left =
+        _grey(out, scene.blank.first, b.left, b.top).reduce((a, c) => a + c) /
+        scene.blank.first.$3 /
         scene.blank.first.$4;
-    final right = _grey(out, scene.blank[1], b.left, b.top).reduce((a, c) => a + c) / scene.blank[1].$3 /
-        scene.blank[1].$4;
+    final right =
+        _grey(out, scene.blank[1], b.left, b.top).reduce((a, c) => a + c) / scene.blank[1].$3 / scene.blank[1].$4;
     expect((left - right).abs(), lessThan(3));
+  });
+
+  test('a page full of text keeps white paper and readable ink', () {
+    final dense = _Scene(1240, 1754, dense: true);
+    final b = detectBorder(dense.image);
+    final out = enhance(trimBorder(dense.image), ScanMode.document);
+    final paper = _grey(out, (dense.left + 4, (0.3 * 1754).round(), 20, 400), b.left, b.top).toList(); // left margin
+    expect(b.left, greaterThan(0));
+    expect(paper.reduce(min), greaterThanOrEqualTo(235));
+    final text = out.getBytes();
+    final ink = text.where((v) => v < 90).length / text.length;
+    expect(ink, inInclusiveRange(0.01, 0.2));
   });
 
   test('black and white mode yields almost only black and white', () {
@@ -235,7 +263,9 @@ void main() {
         ..reset()
         ..start();
       final jpg = encodeScanJpeg(out);
-      report.write(' | ${mode.name}: enhance ${enhanceMs}ms, encode ${sw.elapsedMilliseconds}ms, ${jpg.length ~/ 1024} KiB');
+      report.write(
+        ' | ${mode.name}: enhance ${enhanceMs}ms, encode ${sw.elapsedMilliseconds}ms, ${jpg.length ~/ 1024} KiB',
+      );
       expect(enhanceMs, lessThan(2000));
     }
     // ignore: avoid_print
@@ -250,6 +280,11 @@ void main() {
     void save(String name, img.Image image) =>
         File('$dir/$name.jpg').writeAsBytesSync(encodeScanJpeg(image, quality: 90));
     save('0-input', scene.image);
+    final dense = _Scene(1240, 1754, dense: true).image;
+    save('4-dense-input', dense);
+    save('4-dense-document', enhance(trimBorder(dense), ScanMode.document));
+    save('4-dense-bw', enhance(trimBorder(dense), ScanMode.blackWhite));
+    save('4-dense-color', enhance(trimBorder(dense), ScanMode.color));
     final trimmed = trimBorder(scene.image);
     save('1-trimmed-original', trimmed);
     for (final mode in [ScanMode.document, ScanMode.blackWhite, ScanMode.color]) {
