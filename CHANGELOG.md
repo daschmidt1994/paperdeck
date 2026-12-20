@@ -5,6 +5,15 @@ and [Semantic Versioning](https://semver.org/). Dates indicate publication.
 
 ## [Unreleased]
 
+## [0.1.5] - 2026-12-20
+
+### Changed
+
+- Notification centre shows the Paperless title of the referenced document instead of "Document #id" (looked up live;
+  falls back to the number when offline).
+- README with screenshots of the real app screens (demo data), badges and an up-to-date feature list; issue templates
+  and contributing guide.
+
 ## [0.1.4] - 2026-12-20
 
 ### Added

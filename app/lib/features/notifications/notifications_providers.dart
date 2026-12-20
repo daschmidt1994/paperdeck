@@ -116,11 +116,7 @@ class NotificationsController extends AsyncNotifier<NotificationsState> {
     state = AsyncData(s.copyWith(loadingMore: true, moreFailed: false));
     try {
       final page = PushEventPage.fromJson(
-        await _withClient(
-          ref,
-          c,
-          (api) => api.listEvents(device: c.deviceId, unread: unreadOnly, cursor: s.cursor),
-        ),
+        await _withClient(ref, c, (api) => api.listEvents(device: c.deviceId, unread: unreadOnly, cursor: s.cursor)),
       );
       final known = {for (final e in s.items) e.id};
       state = AsyncData(
@@ -159,3 +155,14 @@ class NotificationsController extends AsyncNotifier<NotificationsState> {
 
 final notificationsProvider = AsyncNotifierProvider.autoDispose
     .family<NotificationsController, NotificationsState, bool>(NotificationsController.new);
+
+/// Paperless titles for the documents referenced by notifications ("1,5,9" → {1: "…"}). The push server never stores
+/// titles, so they are looked up live; on errors (offline, no permission) the list falls back to the document number.
+final notificationDocTitlesProvider = FutureProvider.autoDispose.family<Map<int, String>, String>((ref, key) async {
+  final ids = {for (final s in key.split(',')) ?int.tryParse(s)};
+  try {
+    return await ref.watch(clientProvider).documentTitles(ids);
+  } catch (_) {
+    return const <int, String>{};
+  }
+});

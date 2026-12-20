@@ -147,6 +147,14 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
   Widget _list(BuildContext context, NotificationsState s) {
     final l = context.l10n;
     // Flatten to day headers, events and an optional pagination footer.
+    final instance = ref.watch(pushConnectionProvider).value?.instanceId;
+    final docIds = {
+      for (final e in s.items)
+        if (e.doc != null && e.instance == instance) e.doc!,
+    }.toList()..sort();
+    final titles = docIds.isEmpty
+        ? const <int, String>{}
+        : ref.watch(notificationDocTitlesProvider(docIds.join(','))).value ?? const <int, String>{};
     final rows = <Object>[
       for (final g in groupByDay(s.items)) ...[g.day, ...g.events],
       if (s.cursor != null && !s.fromCache) s,
@@ -158,7 +166,11 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
         final row = rows[i];
         if (row is DateTime) return _DayHeader(row);
         if (row is PushEvent) {
-          final tile = _EventTile(row, onTap: () => open(row));
+          final tile = _EventTile(
+            row,
+            title: row.instance == instance ? titles[row.doc] : null,
+            onTap: () => open(row),
+          );
           if (row.read) return KeyedSubtree(key: ValueKey(row.id), child: tile);
           return Dismissible(
             key: ValueKey(row.id),
@@ -211,8 +223,11 @@ class _DayHeader extends StatelessWidget {
 }
 
 class _EventTile extends StatelessWidget {
-  const _EventTile(this.event, {required this.onTap});
+  const _EventTile(this.event, {required this.onTap, this.title});
   final PushEvent event;
+
+  /// Paperless title of the referenced document, when it could be looked up.
+  final String? title;
   final VoidCallback onTap;
 
   @override
@@ -221,16 +236,13 @@ class _EventTile extends StatelessWidget {
     final failed = event.category == PushCategory.errors;
     final unread = !event.read;
     final details = [
-      if (event.doc != null) l.notifDocument('${event.doc}'),
+      if (title != null) title! else if (event.doc != null) l.notifDocument('${event.doc}'),
       if (event.status == 'failed') l.notifDeliveryFailed,
     ].join(' · ');
     final time = DateFormat.Hm(Localizations.localeOf(context).toString()).format(event.ts.toLocal());
     return ListTile(
       leading: Icon(categoryIcon(event.category), color: failed ? context.colors.error : null),
-      title: Text(
-        eventLabel(l, event.type),
-        style: unread ? const TextStyle(fontWeight: FontWeight.w700) : null,
-      ),
+      title: Text(eventLabel(l, event.type), style: unread ? const TextStyle(fontWeight: FontWeight.w700) : null),
       subtitle: details.isEmpty ? null : Text(details),
       trailing: Row(
         mainAxisSize: MainAxisSize.min,

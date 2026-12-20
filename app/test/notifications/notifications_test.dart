@@ -1,9 +1,11 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:paperdeck/core/api/paperless_client.dart';
 import 'package:paperdeck/core/accounts/session.dart';
 import 'package:paperdeck/core/api/server_account.dart';
 import 'package:paperdeck/core/storage/cache_db.dart';
@@ -44,7 +46,11 @@ Json _event(String id, DateTime ts, {bool read = false, String type = 'document_
 
 Json _page(List<Json> items, [String? next]) => {'items': items, 'next_cursor': next};
 
-ProviderContainer _container(FakeAdapter adapter, {PushServerConnection? connection = _paired}) {
+ProviderContainer _container(
+  FakeAdapter adapter, {
+  PushServerConnection? connection = _paired,
+  List<Override> extra = const [],
+}) {
   final cache = _Cache();
   final entries = <(String, String), CachedValue>{};
   when(() => cache.put(any(), any(), any())).thenAnswer((call) async {
@@ -59,11 +65,18 @@ ProviderContainer _container(FakeAdapter adapter, {PushServerConnection? connect
     retry: (_, _) => null,
     overrides: [
       cacheDbProvider.overrideWithValue(cache),
-      activeAccountProvider.overrideWithValue(const ServerAccount(id: 'local', baseUrl: 'https://p.example.com', username: 'u')),
+      activeAccountProvider.overrideWithValue(
+        const ServerAccount(id: 'local', baseUrl: 'https://p.example.com', username: 'u'),
+      ),
       pushConnectionProvider.overrideWith((_) async => connection),
       pushClientFactoryProvider.overrideWithValue(
-        (c) => PushServerClient(baseUrl: c.url, token: c.apiToken, dio: fakeDio(adapter, baseUrl: c.url)),
+        (c) => PushServerClient(
+          baseUrl: c.url,
+          token: c.apiToken,
+          dio: fakeDio(adapter, baseUrl: c.url),
+        ),
       ),
+      ...extra,
     ],
   );
 }
@@ -75,7 +88,10 @@ Future<GoRouter> _pump(WidgetTester tester, ProviderContainer container, {String
   final router = GoRouter(
     routes: [
       GoRoute(path: '/', builder: (_, _) => const NotificationsScreen()),
-      GoRoute(path: '/documents/:id', builder: (_, s) => Text('doc ${s.pathParameters['id']} ${s.uri.queryParameters['account']}')),
+      GoRoute(
+        path: '/documents/:id',
+        builder: (_, s) => Text('doc ${s.pathParameters['id']} ${s.uri.queryParameters['account']}'),
+      ),
       GoRoute(path: '/settings', builder: (_, _) => const Text('settings page')),
     ],
   );
@@ -138,7 +154,11 @@ void main() {
     test('refreshes when a push arrives', () async {
       var unread = 1;
       final adapter = FakeAdapter()
-        ..on('GET', '/api/v1/events', (_) => FakeResponse(200, json: _page([for (var i = 0; i < unread; i++) _event('$i', DateTime.now())])));
+        ..on(
+          'GET',
+          '/api/v1/events',
+          (_) => FakeResponse(200, json: _page([for (var i = 0; i < unread; i++) _event('$i', DateTime.now())])),
+        );
       final c = _container(adapter);
       c.listen(unreadCountProvider, (_, _) {});
       expect(await c.read(unreadCountProvider.future), 1);
@@ -206,6 +226,33 @@ void main() {
       expect(find.text('doc 7 local'), findsOneWidget);
     });
 
+    testWidgets('shows the Paperless title of the referenced document', (tester) async {
+      final adapter = FakeAdapter()
+        ..on('GET', '/api/v1/events', (_) => FakeResponse(200, json: _page([_event('1', DateTime.now())])))
+        ..on('GET', '/api/documents/', (r) {
+          expect(r.query['id__in'], '7');
+          expect(r.query['fields'], 'id,title');
+          return FakeResponse(
+            200,
+            json: {
+              'count': 1,
+              'results': [
+                {'id': 7, 'title': 'Stromrechnung Dezember'},
+              ],
+            },
+          );
+        });
+      final paperless = PaperlessClient(
+        baseUrl: 'https://p.example.com',
+        token: '',
+        dio: fakeDio(adapter, baseUrl: 'https://p.example.com'),
+      );
+      addTearDown(paperless.close);
+      await _pump(tester, _container(adapter, extra: [clientProvider.overrideWithValue(paperless)]));
+      expect(find.text('Stromrechnung Dezember'), findsOneWidget);
+      expect(find.text('Document #7'), findsNothing);
+    });
+
     testWidgets('German strings', (tester) async {
       final adapter = FakeAdapter()
         ..on('GET', '/api/v1/events', (_) => FakeResponse(200, json: _page([_event('1', DateTime.now())])));
@@ -249,7 +296,11 @@ void main() {
 
     testWidgets('unread filter requests unread=true', (tester) async {
       final adapter = FakeAdapter()
-        ..on('GET', '/api/v1/events', (r) => FakeResponse(200, json: _page(r.query['unread'] == 'true' ? [] : [_event('1', DateTime.now())])));
+        ..on(
+          'GET',
+          '/api/v1/events',
+          (r) => FakeResponse(200, json: _page(r.query['unread'] == 'true' ? [] : [_event('1', DateTime.now())])),
+        );
       await _pump(tester, _container(adapter));
       await tester.tap(find.text('Unread'));
       await tester.pumpAndSettle();
@@ -278,9 +329,17 @@ void main() {
       final adapter = FakeAdapter()
         ..on('GET', '/api/v1/events', (r) {
           if (r.query['cursor'] == 'c1') {
-            return FakeResponse(200, json: _page([_event('last', now.subtract(const Duration(days: 30)), type: 'reminder', doc: 99)]));
+            return FakeResponse(
+              200,
+              json: _page([_event('last', now.subtract(const Duration(days: 30)), type: 'reminder', doc: 99)]),
+            );
           }
-          return FakeResponse(200, json: _page([for (var i = 0; i < 40; i++) _event('$i', now.subtract(Duration(minutes: i)), read: true)], 'c1'));
+          return FakeResponse(
+            200,
+            json: _page([
+              for (var i = 0; i < 40; i++) _event('$i', now.subtract(Duration(minutes: i)), read: true),
+            ], 'c1'),
+          );
         });
       await _pump(tester, _container(adapter));
       expect(_where(adapter, 'GET', '/api/v1/events'), hasLength(1));
