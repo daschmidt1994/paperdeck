@@ -28,6 +28,7 @@ class EditDocumentScreen extends ConsumerStatefulWidget {
 }
 
 class _EditDocumentScreenState extends ConsumerState<EditDocumentScreen> {
+  late final accountId = ref.read(activeAccountProvider).id;
   Document get doc => widget.document;
   final form = GlobalKey<FormState>();
   late final title = TextEditingController(text: doc.title);
@@ -155,7 +156,7 @@ class _EditDocumentScreenState extends ConsumerState<EditDocumentScreen> {
         ],
       ),
     );
-    if (ok != true || !mounted) return;
+    if (ok != true || !mounted || ref.read(activeAccountProvider).id != accountId) return;
     setState(() => busy = true);
     try {
       final item = await ref.read(clientProvider).createLabel(Label(id: 0, kind: kind, name: name, path: path));
@@ -305,6 +306,12 @@ class _EditDocumentScreenState extends ConsumerState<EditDocumentScreen> {
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
+    if (ref.watch(activeAccountProvider).id != accountId) {
+      return Scaffold(
+        appBar: AppBar(),
+        body: ErrorView(error: ApiException(ApiErrorKind.cancelled)),
+      );
+    }
     final lookup = ref.watch(lookupProvider);
     return PopScope(
       canPop: !busy,
