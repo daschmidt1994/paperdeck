@@ -32,8 +32,7 @@ String formatCustomFieldValue(
 
 // Work with digits so that rounding and binary floating point never alter an amount.
 String? _money(CustomField field, String text) {
-  final match = RegExp(r'^([a-zA-Z]{3})?\s*(-?\d+)(?:[.,](\d{1,2}))?$')
-      .firstMatch(text);
+  final match = RegExp(r'^([a-zA-Z]{3})?\s*(-?\d+)(?:[.,](\d{1,2}))?$').firstMatch(text);
   if (match == null) return null;
   final currency = (match[1] ?? field.defaultCurrency ?? 'EUR').toUpperCase();
   return '$currency${match[2]}.${(match[3] ?? '').padRight(2, '0')}';
@@ -53,11 +52,7 @@ Object? parseCustomFieldValueText(CustomField field, String text) {
       return number != null && number.isFinite ? number : null;
     case CustomFieldType.url:
       final url = Uri.tryParse(raw);
-      return url != null &&
-              ['http', 'https'].contains(url.scheme) &&
-              url.host.isNotEmpty
-          ? raw
-          : null;
+      return url != null && ['http', 'https'].contains(url.scheme) && url.host.isNotEmpty ? raw : null;
     case CustomFieldType.boolean:
       return switch (raw.toLowerCase()) {
         'true' || '1' || 'yes' => true,
@@ -71,20 +66,13 @@ Object? parseCustomFieldValueText(CustomField field, String text) {
       final options = field.selectOptions;
       final option =
           options.where((o) => o.id == raw).firstOrNull ??
-          options
-              .where((o) => o.label.toLowerCase() == raw.toLowerCase())
-              .firstOrNull;
+          options.where((o) => o.label.toLowerCase() == raw.toLowerCase()).firstOrNull;
       if (option == null) return null;
       final items = field.extraData['select_options'] as List;
       return items.first is String ? int.parse(option.id) : option.id;
     case CustomFieldType.documentlink:
-      final ids = raw
-          .split(',')
-          .map((part) => int.tryParse(part.trim()))
-          .toList();
-      return ids.every((id) => id != null && id > 0)
-          ? ids.cast<int>().toSet().toList()
-          : null;
+      final ids = raw.split(',').map((part) => int.tryParse(part.trim())).toList();
+      return ids.every((id) => id != null && id > 0) ? ids.cast<int>().toSet().toList() : null;
     case CustomFieldType.string:
     case CustomFieldType.longtext:
       return text;
@@ -93,6 +81,5 @@ Object? parseCustomFieldValueText(CustomField field, String text) {
 
 bool validAsn(String raw) {
   final number = int.tryParse(raw.trim(), radix: 10);
-  return raw.trim().isEmpty ||
-      (number != null && number >= 0 && number <= 4294967295);
+  return raw.trim().isEmpty || (number != null && number >= 0 && number <= 4294967295);
 }

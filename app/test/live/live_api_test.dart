@@ -44,4 +44,17 @@ void main() {
     await client.notes(doc.id);
     await client.tasks();
   }, skip: skip);
+
+  test('document metadata, suggestions, ASN and autocomplete are readable', () async {
+    final page = await client.documents(const DocumentQuery(sortField: SortField.added), truncateContent: false);
+    expect(page.results.length, lessThanOrEqualTo(25));
+    expect(await client.nextAsn(), isNotNull);
+    await client.autocomplete('doc');
+    if (page.results.isEmpty) return;
+    final id = page.results.first.id;
+    final meta = await client.metadata(id);
+    expect(meta.containsKey('original_mime_type'), isTrue);
+    final suggestions = await client.suggestions(id);
+    expect(suggestions.keys, containsAll(['tags', 'dates', 'correspondents', 'document_types', 'storage_paths']));
+  }, skip: skip);
 }
