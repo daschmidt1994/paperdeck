@@ -17,7 +17,7 @@ final documentsPageProvider = FutureProvider.autoDispose.family<Cached<Paginated
   return cachedFetch(
     ref,
     key: 'docs.${q.cacheKey}',
-    fetch: () => client.documents(q, pageSize: 25, truncateContent: false, cancelToken: token),
+    fetch: () => client.documents(q, pageSize: 25, summaryOnly: true, cancelToken: token),
     encode: (page) => {
       'count': page.count,
       'results': [
@@ -117,7 +117,7 @@ class _PagesState extends ConsumerState<_Pages> {
     try {
       final result = await ref
           .read(clientProvider)
-          .documents(widget.options.query, page: page + 1, pageSize: 25, truncateContent: false, cancelToken: token);
+          .documents(widget.options.query, page: page + 1, pageSize: 25, summaryOnly: true, cancelToken: token);
       if (!mounted) return;
       final ids = docs.map((d) => d.id).toSet();
       setState(() {

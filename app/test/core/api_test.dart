@@ -172,6 +172,17 @@ void main() {
       expect(req.query['page'], '1');
     });
 
+    test('list summaries omit OCR and retain the fields for sharing originals', () async {
+      final fake = FakeAdapter()..on('GET', '/api/documents/', (_) => FakeResponse(200, json: {'results': []}));
+      final client = PaperlessClient(baseUrl: 'https://paperless.example.com', token: '', dio: fakeDio(fake));
+      await client.documents(DocumentQuery.empty, summaryOnly: true);
+      final query = fake.requests.single.query;
+      final fields = (query['fields'] as String).split(',');
+      expect(fields, containsAll(['id', 'title', 'tags', 'original_file_name', 'archived_file_name', 'mime_type']));
+      expect(fields, isNot(contains('content')));
+      expect(query.containsKey('truncate_content'), isFalse);
+    });
+
     test('maps HTTP errors to ApiException kinds', () async {
       final fake = FakeAdapter()
         ..on('GET', '/api/statistics/', (r) => FakeResponse(401, json: {'detail': 'Invalid token.'}))
