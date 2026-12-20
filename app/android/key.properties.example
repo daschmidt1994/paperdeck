@@ -1,7 +1,5 @@
-# Android release keystore properties
-# Copy to key.properties (untracked) and fill in values, or pass via CI secrets.
-# NEVER commit real keys — use GitHub Actions secrets instead.
-storeFile=../../keystore/release.keystore
-storePassword=CHANGE_ME
+# Copy to app/android/key.properties. Resolve relative paths from app/android.
+storeFile=/absolute/path/to/release.jks
+storePassword=
 keyAlias=release
-keyPassword=CHANGE_ME
+keyPassword=

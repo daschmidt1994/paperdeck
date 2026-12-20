@@ -2,120 +2,91 @@ import java.util.Properties
 
 plugins {
     id("com.android.application")
-    // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
 }
 
-// ---------------------------------------------------------------------------
-// Release signing – secrets in CI or key.properties (local dev)
-// ---------------------------------------------------------------------------
-val keystorePropertiesFile = rootProject.file("key.properties")
-val keystoreProperties = Properties()
-if (keystorePropertiesFile.exists()) {
-    keystoreProperties.load(java.io.FileInputStream(keystorePropertiesFile))
-}
+val keyProperties = Properties()
+val keyFile = rootProject.file("key.properties")
+if (keyFile.isFile) keyFile.inputStream().use { keyProperties.load(it) }
 
-// CI env-var overrides (preferred path):
-//   PAPERDECK_KEYSTORE_BASE64  → decoded to a .p12 file at runtime
-//   PAPERDECK_KEYSTORE_PASSWORD, PAPERDECK_KEY_ALIAS, PAPERDECK_KEY_PASSWORD
-val ciStoreBase64 = System.getenv("PAPERDECK_KEYSTORE_BASE64") ?: ""
-val ciStorePass   = System.getenv("PAPERDECK_KEYSTORE_PASSWORD") ?: ""
-val ciKeyAlias    = System.getenv("PAPERDECK_KEY_ALIAS") ?: ""
-val ciKeyPass     = System.getenv("PAPERDECK_KEY_PASSWORD") ?: ""
+fun signingValue(variable: String, property: String): String? =
+    (System.getenv(variable) ?: keyProperties.getProperty(property))?.takeIf { it.isNotBlank() }
 
-val useReleaseSigning = ciStoreBase64.isNotBlank() || keystorePropertiesFile.exists()
+val releaseStore = signingValue("PAPERDECK_KEYSTORE_FILE", "storeFile")?.let { rootProject.file(it) }
+val releaseStorePassword = signingValue("PAPERDECK_KEYSTORE_PASSWORD", "storePassword")
+val releaseAlias = signingValue("PAPERDECK_KEY_ALIAS", "keyAlias")
+val releaseKeyPassword = signingValue("PAPERDECK_KEY_PASSWORD", "keyPassword")
+val signingReady = releaseStore != null && releaseStorePassword != null &&
+    releaseAlias != null && releaseKeyPassword != null
+val allowDebugSigning = System.getenv("PAPERDECK_ALLOW_DEBUG_SIGNING") == "true" &&
+    System.getenv("CI") != "true"
 
-fun createReleaseSigningConfig(): Any? {
-    if (!useReleaseSigning) return null
-    val storeType = when {
-        ciStoreBase64.isNotBlank() -> {
-            val tempFile = java.io.File(System.getenv("RUNNER_TEMP") ?: "/tmp", "paperdeck-release.p12")
-            if (ciStoreBase64.isNotBlank() && !tempFile.exists()) {
-                java.util.Base64.getDecoder().decode(ciStoreBase64).also {
-                    tempFile.writeBytes(it)
-                }
-            }
-            "PKCS12"
+// Keep IDE sync, debug and profile tasks usable without distribution credentials.
+if (!signingReady && !allowDebugSigning) {
+    val requireReleaseKey = tasks.register("requireReleaseKey") {
+        doLast {
+            throw GradleException(
+                "Missing release credentials. Set PAPERDECK_KEYSTORE_FILE, PAPERDECK_KEYSTORE_PASSWORD, " +
+                    "PAPERDECK_KEY_ALIAS and PAPERDECK_KEY_PASSWORD or complete android/key.properties."
+            )
         }
-        else -> "jks"
     }
-    android.signingConfigs.create("release") {
-        storeFile = when {
-            ciStoreBase64.isNotBlank() -> java.io.File(System.getenv("RUNNER_TEMP") ?: "/tmp", "paperdeck-release.p12")
-            else -> rootProject.file(keystoreProperties.getProperty("storeFile", "../keystore/release.keystore"))
-        }
-        storePassword = ciStorePass.ifEmpty { keystoreProperties.getProperty("storePassword", "") }
-        keyAlias = ciKeyAlias.ifEmpty { keystoreProperties.getProperty("keyAlias", "") }
-        keyPassword = ciKeyPass.ifEmpty { keystoreProperties.getProperty("keyPassword", "") }
-        storeType = storeType
+    tasks.matching { it.name == "preReleaseBuild" }.configureEach {
+        dependsOn(requireReleaseKey)
     }
-    return null
 }
-
-createReleaseSigningConfig()
 
 android {
     namespace = "at.daschmidt.paperdeck"
-    compileSdk = flutter.compileSdkVersion
+    // flutter_local_notifications requires SDK 37 and core library desugaring.
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+        isCoreLibraryDesugaringEnabled = true
     }
 
     defaultConfig {
         applicationId = "at.daschmidt.paperdeck"
-        // Plugins requiring Android 26+: mobile_scanner, cunning_document_scanner,
-        // local_auth, pdfrx, flutter_local_notifications.
-        minSdk = 26
+        minSdk = 24
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
     }
 
-    // Strip native-debug symbols / info from APK/AAB to reduce size.
-    packaging {
-        jniLibs {
-            exclude("**/libsolver.so.debuginfo")
-            exclude("**/*.d")
+    dependenciesInfo {
+        includeInApk = false
+        includeInBundle = false
+    }
+
+    signingConfigs {
+        if (signingReady) {
+            create("release") {
+                storeFile = releaseStore
+                storePassword = releaseStorePassword
+                keyAlias = releaseAlias
+                keyPassword = releaseKeyPassword
+            }
         }
     }
 
     buildTypes {
         release {
-            if (useReleaseSigning) {
-                signingConfig = signingConfigs.getByName("release")
-            } else {
-                // CI release builds MUST NOT silently fall back to debug signing.
-                throw RuntimeException(
-                    """No release keystore found.
-                     |Set one of:
-                     |  • PAPERDECK_KEYSTORE_BASE64 / PAPERDECK_KEY_ALIAS / PAPERDECK_KEY_PASSWORD (CI secrets), OR
-                     |  • app/key.properties (local dev, gitignored)
-                     """.trimMargin()
-                )
+            when {
+                signingReady -> signingConfig = signingConfigs.getByName("release")
+                allowDebugSigning -> signingConfig = signingConfigs.getByName("debug")
             }
-            // R8 / shrinker — keep conservative until plugin conflicts are audited.
-            // If crashes appear due to ProGuard, add keep-rules per plugin docs.
+            // Revisit after release-mode plugin testing (docs/dev/decisions.md).
+            isShrinkResources = false
             isMinifyEnabled = false
-            proguardFiles(
-                getDefaultProguardFile("proguard-android-optimize.txt"),
-                "proguard-rules.pro"
-            )
-        }
-        debug {
-            // Only allow debug signing when explicitly requested from CLI:
-            //   flutter build apk --debug -Ppaperdeck.allowDebugSigning=true
-            val allowDebug = project.findProperty("paperdeck.allowDebugSigning") as String? ?: ""
-            if (allowDebug != "true") {
-                throw RuntimeException(
-                    "Debug builds without `-Ppaperdeck.allowDebugSigning=true` are blocked.\n" +
-                    "Local development requires explicit opt-in: `flutter build apk --debug -Ppaperdeck.allowDebugSigning=true`."
-                )
-            }
         }
     }
+}
+
+dependencies {
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
 }
 
 kotlin {
