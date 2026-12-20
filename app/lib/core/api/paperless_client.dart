@@ -179,6 +179,18 @@ class PaperlessClient {
     return Paginated.fromJson(r.data ?? const {}, Document.fromJson);
   });
 
+  /// Titles of the given documents (ids the user cannot see are simply missing from the result).
+  Future<Map<int, String>> documentTitles(Set<int> ids, {CancelToken? cancelToken}) => _wrap(() async {
+    if (ids.isEmpty) return const <int, String>{};
+    final r = await _dio.get<Map<String, dynamic>>(
+      '/api/documents/',
+      queryParameters: {'id__in': (ids.toList()..sort()).join(','), 'fields': 'id,title', 'page_size': ids.length},
+      cancelToken: cancelToken,
+    );
+    final page = Paginated.fromJson(r.data ?? const {}, Document.fromJson);
+    return {for (final d in page.results) d.id: d.title};
+  });
+
   Future<Document> document(int id) => _wrap(() async {
     final r = await _dio.get<Map<String, dynamic>>('/api/documents/$id/');
     return Document.fromJson(r.data ?? const {});
@@ -252,7 +264,10 @@ class PaperlessClient {
   });
 
   Future<List<String>> autocomplete(String term, {int limit = 10}) => _wrap(() async {
-    final r = await _dio.get<List<dynamic>>('/api/search/autocomplete/', queryParameters: {'term': term, 'limit': limit});
+    final r = await _dio.get<List<dynamic>>(
+      '/api/search/autocomplete/',
+      queryParameters: {'term': term, 'limit': limit},
+    );
     return (r.data ?? const []).map((e) => e.toString()).toList();
   });
 
@@ -486,7 +501,11 @@ class PaperlessClient {
   Future<int> countDocuments(DocumentQuery query) => _wrap(() async {
     final r = await _dio.get<Map<String, dynamic>>(
       '/api/documents/',
-      queryParameters: {...query.toQueryParameters(apiVersion: apiVersion), 'page_size': 1, 'fields': 'id'},
+      queryParameters: {
+        ...query.toQueryParameters(apiVersion: apiVersion),
+        'page_size': 1,
+        'fields': 'id',
+      },
     );
     return (r.data?['count'] as num?)?.toInt() ?? 0;
   });

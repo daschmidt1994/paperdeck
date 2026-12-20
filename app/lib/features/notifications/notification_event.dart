@@ -39,8 +39,7 @@ class PushEvent {
     'doc': doc,
   };
 
-  PushEvent asRead() =>
-      PushEvent(id: id, type: type, ts: ts, status: status, read: true, instance: instance, doc: doc);
+  PushEvent asRead() => PushEvent(id: id, type: type, ts: ts, status: status, read: true, instance: instance, doc: doc);
 
   PushCategory get category => PushPayload({'type': type}).category;
 
