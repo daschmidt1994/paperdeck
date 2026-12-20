@@ -16,5 +16,5 @@
 - [ ] Verify signed APKs and bundle on CI with the existing Android secrets. Test installation and upgrade using the same APK variant.
 - [ ] Test an unsigned iOS archive, then provision Apple signing and App Store Connect credentials for the signed route. Confirm TestFlight processing and APNs production delivery.
 - [ ] Check GHCR package permissions, both architecture scans, attestations and release assets after publication. Exercise backup and restore on a disposable deployment.
-- [ ] Capture original, anonymized app screenshots for `docs/screenshots/` and date the first changelog entry at release.
+- [x] Generate anonymized app screenshots for `docs/screenshots/` (`docs/dev/screenshots.md`).
 - [ ] Evaluate release shrinking on physical devices once scanner, PDF, notifications and authentication are integrated.
