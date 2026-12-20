@@ -288,9 +288,8 @@ class PaperlessClient {
       form.fields.add(
         MapEntry(
           'custom_fields',
-          jsonEncode([
-            for (final e in customFields.entries) {'field': e.key, 'value': e.value},
-          ]),
+          // post_document accepts an ID-to-value object, unlike document PATCH.
+          jsonEncode({for (final e in customFields.entries) '${e.key}': e.value}),
         ),
       );
     }
@@ -308,13 +307,23 @@ class PaperlessClient {
   // ---------------------------------------------------------------- tasks
 
   Future<List<PaperlessTask>> tasks({String? taskId, bool? acknowledged}) => _wrap(() async {
-    final r = await _dio.get<dynamic>(
-      '/api/tasks/',
-      queryParameters: {'task_id': ?taskId, 'acknowledged': ?acknowledged},
-    );
-    final d = r.data;
-    final list = d is List ? d : (d is Map ? (d['results'] as List? ?? const []) : const []);
-    return list.whereType<Map<String, dynamic>>().map(PaperlessTask.fromJson).toList();
+    // Include every page when acknowledging all completed tasks. Older APIs return a bare list.
+    final tasks = <PaperlessTask>[];
+    for (var page = 1; ; page++) {
+      final r = await _dio.get<dynamic>(
+        '/api/tasks/',
+        queryParameters: {
+          'task_id': ?taskId,
+          'acknowledged': ?acknowledged,
+          if (page > 1) 'page': page,
+        },
+      );
+      final d = r.data;
+      if (d is List) return d.whereType<Map<String, dynamic>>().map(PaperlessTask.fromJson).toList();
+      final batch = Paginated.fromJson(d as Map<String, dynamic>, PaperlessTask.fromJson);
+      tasks.addAll(batch.results);
+      if (!batch.hasMore || batch.results.isEmpty) return tasks;
+    }
   });
 
   Future<void> acknowledgeTasks(List<int> ids) => _wrap(() async {

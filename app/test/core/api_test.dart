@@ -218,15 +218,50 @@ void main() {
       final id = await client.uploadDocument(
         bytes: [1, 2, 3],
         fileName: 'scan.pdf',
-        title: 'Scan',
+        title: ' Scan ',
+        created: DateTime(2026, 5, 6),
+        correspondent: 7,
+        documentType: 8,
+        storagePath: 9,
+        archiveSerialNumber: 10,
         tags: [1, 2],
-        customFields: {4: 'x'},
+        customFields: {4: 'x', 5: false, 6: [1, 2]},
       );
       expect(id, 'uuid-1');
       final body = fake.requests.single.body!;
       expect(body, contains('name="document"; filename="scan.pdf"'));
       expect(RegExp('name="tags"').allMatches(body).length, 2);
-      expect(body, contains('[{"field":4,"value":"x"}]'));
+      for (final field in {
+        'custom_fields': '{"4":"x","5":false,"6":[1,2]}',
+        'title': 'Scan',
+        'created': '2026-05-06',
+        'correspondent': '7',
+        'document_type': '8',
+        'storage_path': '9',
+        'archive_serial_number': '10',
+      }.entries) {
+        expect(body, contains('name="${field.key}"\r\n\r\n${field.value}\r\n'));
+      }
+    });
+
+    test('tasks keep filters across pages and acknowledge by database ID', () async {
+      final fake = FakeAdapter()
+        ..on('GET', '/api/tasks/', (r) {
+          final first = !r.query.containsKey('page');
+          return FakeResponse(200, json: {
+            'next': first ? '/api/tasks/?page=2' : null,
+            'results': [
+              {'id': first ? 1 : 2, 'task_id': 'uuid', 'status': 'success', 'related_document_ids': [42]},
+            ],
+          });
+        })
+        ..on('POST', '/api/tasks/acknowledge/', (r) => FakeResponse(200, json: {'result': 2}));
+      final client = PaperlessClient(baseUrl: 'https://p.example.com', token: 't', dio: fakeDio(fake));
+      final tasks = await client.tasks(taskId: 'uuid', acknowledged: false);
+      expect(tasks.last.relatedDocumentIds, [42]);
+      expect(fake.requests.last.query, {'page': '2', 'task_id': 'uuid', 'acknowledged': 'false'});
+      await client.acknowledgeTasks(tasks.map((t) => t.id).toList());
+      expect(fake.requests.last.body, '{"tasks":[1,2]}');
     });
   });
 }

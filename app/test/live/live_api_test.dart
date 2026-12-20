@@ -31,6 +31,16 @@ void main() {
     await client.savedViews();
   }, skip: skip);
 
+  test('next ASN and task filters', () async {
+    expect(await client.nextAsn(), greaterThanOrEqualTo(0));
+    final tasks = await client.tasks(acknowledged: false);
+    expect(tasks.every((t) => !t.acknowledged), isTrue);
+    if (tasks.isEmpty) return;
+    final id = tasks.first.taskId;
+    final matches = await client.tasks(taskId: id);
+    expect(matches.any((t) => t.taskId == id), isTrue);
+  }, skip: skip);
+
   test('document list, detail, thumbnail, full text search', () async {
     final page = await client.documents(DocumentQuery.empty, pageSize: 5);
     if (page.results.isEmpty) return;
