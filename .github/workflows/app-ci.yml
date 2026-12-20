@@ -42,11 +42,20 @@ jobs:
   android:
     runs-on: ubuntu-latest
     steps:
+      # The hosted runner's free disk (~14 GB) is not enough for NDK + Gradle caches + a multi-ABI debug build.
+      - name: Free disk space
+        working-directory: .
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/node_modules /opt/ghc /usr/local/share/boost \
+            /usr/local/.ghcup /opt/hostedtoolcache/CodeQL /usr/share/swift "$AGENT_TOOLSDIRECTORY/PyPy"
+          sudo docker image prune --all --force > /dev/null || true
+          df -h /
       - uses: actions/checkout@v7.0.1
       - uses: ./.github/actions/prepare-app
         with:
           android: 'true'
-      - run: flutter build apk --debug
+      # arm64 only keeps the debug artifact small; release builds cover all ABIs.
+      - run: flutter build apk --debug --target-platform android-arm64
       - uses: actions/upload-artifact@v7.0.2
         with:
           name: android-debug
