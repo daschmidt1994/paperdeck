@@ -30,7 +30,7 @@ class _InboxState extends ConsumerState<_Inbox> {
   bool _hasNext = false;
   bool _loadingMore = false;
   bool _saving = false;
-  int? _dismissed;
+  final _dismissed = <int>{};
 
   Future<void> _refresh() async {
     ref.invalidate(statisticsProvider);
@@ -138,7 +138,7 @@ class _InboxState extends ConsumerState<_Inbox> {
         });
       },
       onDismissed: (direction) {
-        setState(() => _dismissed = doc.id);
+        setState(() => _dismissed.add(doc.id));
         final deleted = direction == DismissDirection.endToStart;
         _changed(deleted: deleted);
         if (!deleted) {
@@ -179,10 +179,12 @@ class _InboxState extends ConsumerState<_Inbox> {
     final stats = ref.watch(statisticsProvider);
     final l = context.l10n;
     ref.listen(inboxProvider, (_, next) {
-      if (next is AsyncData) {
+      // Riverpod retains the old AsyncData while refreshing. Restoring those
+      // rows would put an already dismissed Dismissible back in the tree.
+      if (next is AsyncData && !next.isLoading) {
         _extra.clear();
         _page = 1;
-        _dismissed = null;
+        _dismissed.clear();
       }
     });
     final first = ref.watch(inboxProvider);
@@ -191,7 +193,9 @@ class _InboxState extends ConsumerState<_Inbox> {
       child: CustomScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
         slivers: [
-          if (_saving) const SliverToBoxAdapter(child: LinearProgressIndicator()),
+          SliverToBoxAdapter(
+            child: _saving || stats.isRefreshing || first.isRefreshing ? const LinearProgressIndicator() : null,
+          ),
           if (stats.value?.fromCache == true || first.value?.fromCache == true)
             SliverToBoxAdapter(
               child: OfflineBanner(
@@ -229,7 +233,7 @@ class _InboxState extends ConsumerState<_Inbox> {
   }
 
   List<Widget> _documents(Paginated<Document> first, List<int> tags, bool offline) {
-    final docs = [...first.results, ..._extra]..removeWhere((d) => d.id == _dismissed);
+    final docs = [...first.results, ..._extra]..removeWhere((d) => _dismissed.contains(d.id));
     final l = context.l10n;
     if (docs.isEmpty) {
       return [
@@ -280,11 +284,11 @@ class _InboxState extends ConsumerState<_Inbox> {
                   const SizedBox(width: 8),
                   Text(l.navInbox, style: context.text.titleMedium),
                   const SizedBox(width: 8),
-                  CountBadge(first.count - (_dismissed == null ? 0 : 1)),
+                  CountBadge(first.count - _dismissed.length),
                 ],
               ),
               TextButton.icon(
-                onPressed: offline || _saving ? null : () => _markAll(first, tags),
+                onPressed: offline || _saving || _dismissed.isNotEmpty ? null : () => _markAll(first, tags),
                 icon: const Icon(Icons.done_all),
                 label: Text(l.inboxMarkAllDone),
               ),
