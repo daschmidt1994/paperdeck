@@ -49,6 +49,47 @@ void main() {
     expect(find.text('private'), findsNothing);
   });
 
+  testWidgets('cold start while inactive waits for the foreground and avoids repeated prompts', (tester) async {
+    final change = tester.binding.handleAppLifecycleStateChanged;
+    change(AppLifecycleState.inactive);
+    var attempts = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: const [AppLocalizations.delegate],
+        home: AppLock(enabled: true, authenticate: (_) async => ++attempts > 1, child: const Text('private')),
+      ),
+    );
+    expect(attempts, 0);
+    expect(find.text('private'), findsNothing);
+    change(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    expect(attempts, 1);
+    change(AppLifecycleState.inactive);
+    change(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    expect(attempts, 1);
+    expect(find.text('private'), findsNothing);
+    await tester.tap(find.text('Unlock'));
+    await tester.pumpAndSettle();
+    expect(find.text('private'), findsOneWidget);
+  });
+
+  testWidgets('screen privacy hides inactive routes without requiring an app lock', (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        localizationsDelegates: [AppLocalizations.delegate],
+        home: AppLock(enabled: false, protectScreen: true, child: Text('private')),
+      ),
+    );
+    final change = tester.binding.handleAppLifecycleStateChanged;
+    change(AppLifecycleState.inactive);
+    await tester.pump();
+    expect(find.text('private'), findsNothing);
+    change(AppLifecycleState.resumed);
+    await tester.pump();
+    expect(find.text('private'), findsOneWidget);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+
   testWidgets('applies FLAG_SECURE on start and when changed', (tester) async {
     const channel = MethodChannel('paperdeck/security');
     final messenger = tester.binding.defaultBinaryMessenger;
