@@ -1,27 +1,20 @@
-# TODO / progress
+# Integration and release checklist
 
-Legend: ✅ done and verified (build/test actually ran) · 🟡 implemented, not yet verified on a device/server ·
-⬜ open · ❌ not implemented (with reason)
+## Checked in this worktree
 
-## Phase 1 – Analysis
-- ✅ Paperless-ngx API captured from a live 3.6.2 server (API v10): `docs/research/paperless-ngx-3.6.2-openapi.json`
-- ✅ PaperNext public feature set researched: `docs/research/papernext-features.md`
-- ✅ Architecture, compatibility matrix, security concept: `docs/dev/architecture.md`, `docs/dev/security.md`
+- [x] Run Flutter localization generation, analysis, unit tests and read-only Paperless smoke tests.
+- [x] Run the push service test suite and Ruff against the locked environment.
+- [x] Check native minimums against resolved plugin declarations and parse the Runner signing configuration.
+- [x] Parse workflow YAML, check action metadata, lint workflows and exercise version, changelog and profile handling.
+- [x] Document the signing inputs, setup, contribution and private reporting paths.
 
-## Phase 2 – Foundation
-- ⬜ Gradle multi-module skeleton builds locally
-- ⬜ GitHub repo + CI
+## Before the first public release
 
-## Phase 3+ – see sections below (filled while implementing)
-
-## Push server (`push-server/`, `docker/`, `scripts/`)
-- ✅ Core, REST API, admin UI, sync/webhook/reminders/delivery, CLI – `uv run --extra dev pytest -q` and `ruff check .` pass
-- ✅ Alembic migration on empty SQLite (tested, incl. drift check against the models)
-- 🟡 `Dockerfile`, compose files, `scripts/backup.sh` / `restore.sh`: written, `sh -n` checked, **never executed** (no Docker here)
-- 🟡 ntfy `server.yml` and the `ntfy access` commands follow docs.ntfy.sh; not tried against a running ntfy server
-- 🟡 Workflow placeholders `{{doc_id}}` / `{{doc_url}}` and `custom_field_query` syntax: used as implemented earlier; the
-  Paperless docs site refused automated access (HTTP 403) when re-checking, so this is verified only against the OpenAPI schema
-- ⬜ Integration tests marked `@pytest.mark.paperless` against a real Paperless-ngx (no such tests written yet)
-- ⬜ CI workflow that builds/publishes `ghcr.io/daschmidt1994/papernext-push` (amd64 + arm64)
-- ❌ Backup/restore of PostgreSQL via the CLI (documented `pg_dump`/`pg_restore` instead)
-- ❌ App-side registration flow (Android app not part of this branch)
+- [ ] Integrate document browsing, search, labels, inbox, uploads, settings and push registration. Retest the combined app, account isolation and offline paths.
+- [ ] Verify the push worker's server configuration, APNs and FCM registration and Android notification permission handling. Align the root Compose image and update repository with the new package name.
+- [ ] Run hosted Android debug, iOS unsigned and server container builds. Confirm release builds reject absent keys and local debug signing remains opt-in.
+- [ ] Verify signed APKs and bundle on CI with the existing Android secrets. Test installation and upgrade using the same APK variant.
+- [ ] Test an unsigned iOS archive, then provision Apple signing and App Store Connect credentials for the signed route. Confirm TestFlight processing and APNs production delivery.
+- [ ] Check GHCR package permissions, both architecture scans, attestations and release assets after publication. Exercise backup and restore on a disposable deployment.
+- [ ] Capture original, anonymized app screenshots for `docs/screenshots/` and date the first changelog entry at release.
+- [ ] Evaluate release shrinking on physical devices once scanner, PDF, notifications and authentication are integrated.
