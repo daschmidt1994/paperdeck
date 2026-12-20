@@ -133,6 +133,10 @@ class WorkflowResult(BaseModel):
 
 
 class DeviceBase(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    apns_token: str | None = Field(default=None, pattern=r"^(?:[0-9a-fA-F]{2})+$", max_length=500)
+    fcm_token: str | None = Field(default=None, pattern=r"^\S+$", max_length=4096)
+
     @field_validator("quiet_start", "quiet_end", check_fields=False)
     @classmethod
     def _hhmm(cls, v: str | None) -> str | None:
@@ -158,17 +162,7 @@ class DeviceIn(DeviceBase):
     ntfy_server: str | None = None
     ntfy_topic: str | None = Field(default=None, max_length=64)
     ntfy_token: str | None = Field(default=None, max_length=200)
-    apns_token: str | None = Field(
-        default=None, max_length=500, description="APNs device token (hex)"
-    )
-    apns_environment: _APNS_ENV | None = "production"
-    apns_key_file: str | None = None
-    apns_key: str | None = Field(
-        default=None, max_length=10000, description="APNs .p8 key content (PEM)"
-    )
-    fcm_service_account: str | None = Field(
-        default=None, max_length=50000, description="FCM service account JSON"
-    )
+    apns_environment: _APNS_ENV | None = None
     instance_ids: list[str] = Field(default_factory=list, description="Empty = all of your instances")
     privacy: Literal["hidden", "minimal", "full"] = "minimal"
     quiet_start: str | None = None
@@ -190,11 +184,7 @@ class DevicePatch(DeviceBase):
     ntfy_server: str | None = None
     ntfy_topic: str | None = Field(default=None, max_length=64)
     ntfy_token: str | None = Field(default=None, max_length=200)
-    apns_token: str | None = Field(default=None, max_length=500)
     apns_environment: _APNS_ENV | None = None
-    apns_key_file: str | None = None
-    apns_key: str | None = Field(default=None, max_length=10000)
-    fcm_service_account: str | None = Field(default=None, max_length=50000)
     instance_ids: list[str] | None = None
     privacy: Literal["hidden", "minimal", "full"] | None = None
     quiet_start: str | None = None
@@ -218,6 +208,7 @@ class DeviceOut(BaseModel):
     ntfy_server: str | None
     ntfy_topic: str | None
     has_ntfy_token: bool
+    apns_environment: _APNS_ENV | None
     has_apns: bool
     has_fcm: bool
     instance_ids: list[str]

@@ -2,6 +2,7 @@
 {% block title %}{{ t('Push settings') }}{% endblock %}
 {% block content %}
 <h1>{{ t('Push settings') }}</h1>
+<p>{{ t('Available transports') }}: {{ transports | join(", ") }}</p>
 <section class="card">
   <h2>{{ t('Default ntfy server') }}</h2>
   <p class="muted">{{ t('Used by devices that deliver through ntfy and have no server of their own. Leave empty to use PAPERDECK_NTFY_URL.') }}

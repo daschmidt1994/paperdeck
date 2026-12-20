@@ -23,7 +23,7 @@ log = logging.getLogger("paperdeck.events")
 def _eligible(device: Device, instance: Instance | None) -> bool:
     if not device.enabled:
         return False
-    if device.transport == "unifiedpush" and device.endpoint_gone:
+    if device.endpoint_gone:
         return False
     return not (instance is not None and device.instance_ids and instance.id not in device.instance_ids)
 

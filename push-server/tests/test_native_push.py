@@ -1,240 +1,175 @@
-"""Tests for APNs and FCM native push providers."""
-
-from __future__ import annotations
+"""Exercise the actual signing and delivery paths without contacting Apple or Google."""
 
 import json
 import time
-from unittest.mock import AsyncMock, MagicMock, patch
+from urllib.parse import parse_qs
 
+import pytest
 import respx
-from fastapi.testclient import TestClient
+from cryptography.hazmat.primitives import hashes, serialization
+from cryptography.hazmat.primitives.asymmetric import ec, padding, rsa, utils
 
 from app.delivery import deliver_now
+from app.fcm import TOKEN_URL
+from app.models import Device, User
+from app.security import b64url_decode
+from tests.test_delivery import delivery, send_event
+
+APNS = "ab" * 32
+FCM = "registration:private"
+DEVICES = "/api/v1/devices"
+APPLE = f"https://api.push.apple.com/3/device/{APNS}"
+GOOGLE = "https://fcm.googleapis.com/v1/projects/project/messages:send"
 
 
-def make_apns_device(client: TestClient, auth: dict[str, str], **extra) -> dict:
-    body = {
-        "name": "iPhone",
-        "platform": "ios",
-        "transport": "apns",
-        "apns_token": "deadbeef1234567890abcdef12345678",
-        "apns_environment": "sandbox",
-        **extra,
-    }
-    resp = client.post("/api/v1/devices", json=body, headers=auth)
-    assert resp.status_code == 201, resp.text
-    return resp.json()
+def pem(key):
+    return key.private_bytes(
+        serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption()
+    ).decode()
 
 
-def _send_event(ctx, device_id: str, etype="test", doc_id=None, priority="default") -> str:
-    from sqlalchemy import select
-
-    from app.events import emit_event
-    from app.models import Delivery, Device
-
-    with ctx.scope() as db:
-        device = db.get(Device, device_id)
-        event = emit_event(
-            db, ctx, type=etype, route="device", device=device,
-            dedup_key=f"native-k:{time.time_ns()}", doc_id=doc_id,
-            instance=None, priority=priority,
-        )
-        return db.scalar(select(Delivery.id).where(Delivery.event_id == event.id))
-
-
-# -------------------------------------------------------------------------- status
-
-def test_status_includes_transports(client, auth):
-    status = client.get("/api/v1/status", headers=auth).json()
-    assert set(status["transports"]) == {"unifiedpush", "ntfy", "apns", "fcm"}
-
-
-# -------------------------------------------------------------------------- APNs validation
-
-def test_apns_requires_token(client, auth):
-    bad = client.post(
-        "/api/v1/devices",
-        json={"name": "x", "transport": "apns"},
-        headers=auth,
+@pytest.fixture
+def native(settings):
+    apple = ec.generate_private_key(ec.SECP256R1())
+    google = rsa.generate_private_key(65537, 2048)
+    settings.ntfy_url = "https://ntfy.example.org"
+    settings.apns_key = pem(apple)
+    settings.apns_team_id = "team"
+    settings.apns_key_id = "kid"
+    settings.fcm_service_account_json = json.dumps(
+        {"client_email": "test@example.com", "project_id": "project", "private_key": pem(google)}
     )
-    assert bad.status_code == 422
+    return apple.public_key(), google.public_key()
 
 
-# -------------------------------------------------------------------------- APNs delivery
-
-async def test_apns_success(client, auth, ctx):
-    dev = make_apns_device(client, auth)
-    did = _send_event(ctx, dev["id"], etype="document_added", doc_id=42)
-
-    from app.apns import Outcome as ApnsOutcome
-    mock_provider = MagicMock()
-    mock_provider.send = AsyncMock(return_value=ApnsOutcome("ok"))
-
-    with patch("app.delivery.ApnsProvider.from_settings", return_value=mock_provider):
-        with respx.mock(assert_all_called=False):
-            result = await deliver_now(ctx, did)
-
-    assert result == "sent"
-    call_args = mock_provider.send.call_args
-    payload_str = call_args[0][2]
-    payload = json.loads(payload_str)
-    assert payload["type"] == "document_added"
-    assert payload["doc"] == 42
-
-
-async def test_apns_410_marks_gone(client, auth, ctx):
-    dev = make_apns_device(client, auth)
-    did = _send_event(ctx, dev["id"])
-
-    from app.apns import Outcome as ApnsOutcome
-    mock_provider = MagicMock()
-    mock_provider.send = AsyncMock(return_value=ApnsOutcome("gone", "device gone (HTTP 410)"))
-
-    with patch("app.delivery.ApnsProvider.from_settings", return_value=mock_provider):
-        with respx.mock(assert_all_called=False):
-            assert await deliver_now(ctx, did) == "failed"
-
-    from app.models import Device
-    with ctx.scope() as db:
-        assert db.get(Device, dev["id"]).endpoint_gone is True
-
-
-async def test_apns_retry_on_5xx(client, auth, ctx):
-    dev = make_apns_device(client, auth)
-    did = _send_event(ctx, dev["id"])
-
-    from app.apns import Outcome as ApnsOutcome
-    mock_provider = MagicMock()
-    mock_provider.send = AsyncMock(return_value=ApnsOutcome("retry", "connection failed: ConnectError"))
-
-    with patch("app.delivery.ApnsProvider.from_settings", return_value=mock_provider):
-        with respx.mock(assert_all_called=False):
-            assert await deliver_now(ctx, did) == "pending"
-
-    from app.models import Device
-    with ctx.scope() as db:
-        assert db.get(Device, dev["id"]).endpoint_gone is False
-
-
-# -------------------------------------------------------------------------- FCM validation
-
-def test_fcm_missing_service_account_not_rejected_at_registration(client, auth):
-    """FCM devices can be registered without service account; it's configured server-side."""
-    body = {
-        "name": "PixelMini",
-        "transport": "fcm",
-        "endpoint": "reg-token-x",
+def body(transport):
+    return {
+        "transport": transport,
+        "name": "phone",
+        f"{transport}_token": APNS if transport == "apns" else FCM,
     }
-    resp = client.post("/api/v1/devices", json=body, headers=auth)
-    assert resp.status_code == 201
 
 
-# -------------------------------------------------------------------------- FCM delivery
-
-async def test_fcm_success(client, auth, ctx):
-    body = {
-        "name": "Pixel",
-        "transport": "fcm",
-        "endpoint": "dGVzdC1mbGMtdG9rZW4",
-        "fcm_service_account": json.dumps({
-            "type": "service_account",
-            "project_id": "test-project-123",
-            "private_key_id": "key123",
-            "private_key": "-----BEGIN RSA PRIVATE KEY-----\nMIIEpAIBAAKCAQEA0Z3VS5JJcds3xfn/ygWyF8PbnGy+AcY+oFCBPuEeHJFMVqOy\ndBQbLlTqNcFhXwMFj0mR5vXkNz3aM2kQ7D1g8I2S8t5KfMv0X9W2rR4U8sT6gJ3P\nz8x1qP5m3bL3dLq7J5n0T6R9vF2kM3gH8p5N3qL7dF1sT6x0R5m3bL3dLq7J5n0\n-----END RSA PRIVATE KEY-----\n",
-            "client_email": "test@test-project-123.iam.gserviceaccount.com",
-            "client_id": "123456789",
-            "auth_uri": "https://accounts.google.com/o/oauth2/auth",
-            "token_uri": "https://oauth2.googleapis.com/token",
-        }),
-    }
-    resp = client.post("/api/v1/devices", json=body, headers=auth)
-    assert resp.status_code == 201, resp.text
-    dev = resp.json()
-
-    did = _send_event(ctx, dev["id"], etype="document_added", doc_id=42)
-
-    from app.fcm import Outcome as FCMOutcome
-    mock_provider = MagicMock()
-    mock_provider.send = AsyncMock(return_value=FCMOutcome("ok"))
-
-    with patch("app.delivery.FCMProvider.from_settings", return_value=mock_provider):
-        with respx.mock(assert_all_called=False):
-            result = await deliver_now(ctx, did)
-
-    assert result == "sent"
-    call_args = mock_provider.send.call_args
-    token = call_args[0][1]
-    assert token == "dGVzdC1mbGMtdG9rZW4"
-    payload = call_args[0][2]
-    actual_meta = payload["message"]["data"]["meta"]
-    assert json.loads(actual_meta) == {"type": "document_added", "prio": "default", "doc": "42"}, f"got: {actual_meta}"
+def test_disabled(client, auth):
+    assert client.get("/api/v1/status", headers=auth).json()["transports"] == ["unifiedpush", "ntfy"]
+    for transport in ("apns", "fcm"):
+        assert client.post(DEVICES, headers=auth, json=body(transport)).status_code == 422
 
 
-async def test_fcm_bad_token_is_gone(client, auth, ctx):
-    body = {
-        "name": "PixelBad",
-        "transport": "fcm",
-        "endpoint": "invalid-token",
-        "fcm_service_account": json.dumps({
-            "type": "service_account",
-            "project_id": "test-project-123",
-            "private_key_id": "key123",
-            "private_key": "-----BEGIN RSA PRIVATE KEY-----\nMIIEpAIBAAKCAQEA0Z3VS5JJcds3xfn/ygWyF8PbnGy+AcY+oFCBPuEeHJFMVqOy\ndBQbLlTqNcFhXwMFj0mR5vXkNz3aM2kQ7D1g8I2S8t5KfMv0X9W2rR4U8sT6gJ3P\nz8x1qP5m3bL3dLq7J5n0T6R9vF2kM3gH8p5N3qL7dF1sT6x0R5m3bL3dLq7J5n0\n-----END RSA PRIVATE KEY-----\n",
-            "client_email": "test@test-project-123.iam.gserviceaccount.com",
-            "client_id": "123456789",
-            "auth_uri": "https://accounts.google.com/o/oauth2/auth",
-            "token_uri": "https://oauth2.googleapis.com/token",
-        }),
-    }
-    resp = client.post("/api/v1/devices", json=body, headers=auth)
-    assert resp.status_code == 201
-    dev = resp.json()
+def test_registration(native, client, auth, ctx):
+    assert client.get("/api/v1/status", headers=auth).json()["transports"] == [
+        "unifiedpush",
+        "ntfy",
+        "apns",
+        "fcm",
+    ]
+    for extra in (
+        {"apns_key_file": "/etc/hosts"},
+        {"fcm_service_account": "bad"},
+        {"apns_token": "not hex"},
+        {"endpoint": FCM},
+    ):
+        assert client.post(DEVICES, headers=auth, json=body("apns") | extra).status_code == 422
+    for transport in ("apns", "fcm"):
+        result = client.post(DEVICES, headers=auth, json=body(transport))
+        assert result.status_code == 201
+        token = body(transport)[f"{transport}_token"]
+        assert token not in result.text
+        with ctx.scope() as db:
+            device = db.get(Device, result.json()["id"])
+            encrypted = getattr(device, f"{transport}_token_enc")
+            assert device.endpoint is None and encrypted != token and ctx.crypto.decrypt(encrypted) == token
 
-    did = _send_event(ctx, dev["id"])
 
-    from app.fcm import Outcome as FCMOutcome
-    mock_provider = MagicMock()
-    mock_provider.send = AsyncMock(return_value=FCMOutcome("gone", "bad device token (HTTP 400)"))
-
-    with patch("app.delivery.FCMProvider.from_settings", return_value=mock_provider):
-        with respx.mock(assert_all_called=False):
-            assert await deliver_now(ctx, did) == "failed"
-
-    from app.models import Device
+async def test_apns(native, client, auth, ctx, admin_id):
     with ctx.scope() as db:
-        assert db.get(Device, dev["id"]).endpoint_gone is True
+        db.get(User, admin_id).locale = "de"
+    device = client.post(DEVICES, headers=auth, json=body("apns") | {"apns_environment": "sandbox"}).json()[
+        "id"
+    ]
+    with respx.mock() as router:
+        route = router.post(APPLE.replace("api.", "api.sandbox.")).respond(200)
+        for _ in range(2):
+            did = send_event(ctx, device, etype="document_added", doc_id=7)
+            assert await deliver_now(ctx, did) == "sent"
+    request = route.calls.last.request
+    h = request.headers
+    assert h["authorization"] == route.calls[0].request.headers["authorization"]
+    header, claims, sig = h["authorization"].split()[1].split(".")
+    assert json.loads(b64url_decode(header)) == {"alg": "ES256", "kid": "kid"}
+    assert json.loads(b64url_decode(claims))["iss"] == "team"
+    raw = b64url_decode(sig)
+    assert len(raw) == 64
+    native[0].verify(
+        utils.encode_dss_signature(int.from_bytes(raw[:32]), int.from_bytes(raw[32:])),
+        f"{header}.{claims}".encode(),
+        ec.ECDSA(hashes.SHA256()),
+    )
+    payload = json.loads(request.content)
+    assert payload["aps"]["alert"] == "Neues Dokument" and payload["doc"] == 7
+    assert payload["id"] == h["apns-collapse-id"] == delivery(ctx, did).event_id
+    assert h["apns-push-type"] == "alert" and h["apns-priority"] == "10"
+    assert h["apns-topic"] == ctx.settings.apns_topic and int(h["apns-expiration"]) > time.time()
 
 
-async def test_fcm_retry_on_429(client, auth, ctx):
-    body = {
-        "name": "PixelRate",
-        "transport": "fcm",
-        "endpoint": "rate-limited-token",
-        "fcm_service_account": json.dumps({
-            "type": "service_account",
-            "project_id": "test-project-123",
-            "private_key_id": "key123",
-            "private_key": "-----BEGIN RSA PRIVATE KEY-----\nMIIEpAIBAAKCAQEA0Z3VS5JJcds3xfn/ygWyF8PbnGy+AcY+oFCBPuEeHJFMVqOy\ndBQbLlTqNcFhXwMFj0mR5vXkNz3aM2kQ7D1g8I2S8t5KfMv0X9W2rR4U8sT6gJ3P\nz8x1qP5m3bL3dLq7J5n0T6R9vF2kM3gH8p5N3qL7dF1sT6x0R5m3bL3dLq7J5n0\n-----END RSA PRIVATE KEY-----\n",
-            "client_email": "test@test-project-123.iam.gserviceaccount.com",
-            "client_id": "123456789",
-            "auth_uri": "https://accounts.google.com/o/oauth2/auth",
-            "token_uri": "https://oauth2.googleapis.com/token",
-        }),
-    }
-    resp = client.post("/api/v1/devices", json=body, headers=auth)
-    assert resp.status_code == 201
-    dev = resp.json()
+async def test_fcm(native, client, auth, ctx):
+    device = client.post(DEVICES, headers=auth, json=body("fcm")).json()["id"]
+    with respx.mock() as router:
+        oauth = router.post(TOKEN_URL).respond(200, json={"access_token": "access", "expires_in": 3600})
+        route = router.post(GOOGLE).respond(200)
+        for _ in range(2):
+            did = send_event(ctx, device, doc_id=9)
+            assert await deliver_now(ctx, did) == "sent"
+    assert oauth.call_count == 1
+    header, claims, sig = parse_qs(oauth.calls.last.request.content.decode())["assertion"][0].split(".")
+    native[1].verify(b64url_decode(sig), f"{header}.{claims}".encode(), padding.PKCS1v15(), hashes.SHA256())
+    assert json.loads(b64url_decode(header))["alg"] == "RS256"
+    assert json.loads(b64url_decode(claims))["aud"] == TOKEN_URL
+    request = route.calls.last.request
+    assert request.headers["authorization"] == "Bearer access"
+    message = json.loads(request.content)["message"]
+    assert message["token"] == FCM and "notification" not in message
+    assert message["android"] == {"priority": "high", "ttl": "86400s"}
+    assert message["data"]["id"] == delivery(ctx, did).event_id and message["data"]["doc"] == "9"
 
-    did = _send_event(ctx, dev["id"])
 
-    from app.fcm import Outcome as FCMOutcome
-    mock_provider = MagicMock()
-    mock_provider.send = AsyncMock(return_value=FCMOutcome("retry", "push service returned HTTP 429"))
-
-    with patch("app.delivery.FCMProvider.from_settings", return_value=mock_provider):
-        with respx.mock(assert_all_called=False):
-            assert await deliver_now(ctx, did) == "pending"
-
-    from app.models import Device
+@pytest.mark.parametrize(
+    ("transport", "code", "reason", "expected"),
+    [
+        ("apns", 410, "", "gone"),
+        ("apns", 400, "BadDeviceToken", "gone"),
+        ("apns", 400, "Unregistered", "gone"),
+        ("fcm", 404, "UNREGISTERED", "gone"),
+        ("fcm", 404, "NOT_FOUND", "gone"),
+        ("fcm", 400, "INVALID_ARGUMENT", "gone"),
+        ("fcm", 400, "bad data", "failed"),
+        ("apns", 429, "", "pending"),
+        ("apns", 503, "", "pending"),
+        ("fcm", 429, "", "pending"),
+        ("fcm", 500, "", "pending"),
+    ],
+)
+async def test_delivery_errors(native, client, auth, ctx, transport, code, reason, expected):
+    device = client.post(DEVICES, headers=auth, json=body(transport) | {"privacy": "hidden"}).json()["id"]
+    with respx.mock() as router:
+        if transport == "fcm":
+            router.post(TOKEN_URL).respond(200, json={"access_token": "access"})
+            error = (
+                {"status": "INVALID_ARGUMENT", "message": reason}
+                if reason == "bad data"
+                else {"status": reason, "message": "Invalid registration token"}
+            )
+            route = router.post(GOOGLE).respond(code, json={"error": error})
+        else:
+            route = router.post(APPLE).respond(code, json={"reason": reason})
+        did = send_event(ctx, device, etype="document_added", doc_id=9)
+        assert await deliver_now(ctx, did) == ("failed" if expected == "gone" else expected)
+    assert (
+        b'"doc"' not in route.calls.last.request.content
+        and b"document_added" not in route.calls.last.request.content
+    )
     with ctx.scope() as db:
-        assert db.get(Device, dev["id"]).endpoint_gone is False
+        assert db.get(Device, device).endpoint_gone == (expected == "gone")
+    if expected == "gone":
+        patch = {f"{transport}_token": body(transport)[f"{transport}_token"]}
+        assert not client.patch(f"{DEVICES}/{device}", headers=auth, json=patch).json()["endpoint_gone"]
