@@ -60,10 +60,12 @@ class _AppLockState extends State<AppLock> {
   @override
   void initState() {
     super.initState();
+    final initial = WidgetsBinding.instance.lifecycleState;
+    _inactive = initial != null && initial != AppLifecycleState.resumed;
     _listener = AppLifecycleListener(onStateChange: _lifecycle);
     _applyProtection();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted && _locked) _unlock();
+      if (mounted && _locked && !_inactive) _unlock();
     });
   }
 
@@ -97,8 +99,11 @@ class _AppLockState extends State<AppLock> {
     _backgroundAt = null;
     if (widget.enabled && left != null && widget.now().difference(left) > const Duration(seconds: 30)) {
       _locked = true;
-      _unlock();
+      _failed = false;
     }
+    // A cold start may arrive while inactive. Wait for a foreground activity
+    // before showing the system prompt and leave failed attempts to Retry.
+    if (_locked && !_failed) _unlock();
   }
 
   Future<void> _unlock() async {
@@ -134,20 +139,23 @@ class _AppLockState extends State<AppLock> {
           Material(
             color: context.colors.surface,
             child: Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const IconTile(icon: Icons.lock_outline, size: 72),
-                  const SizedBox(height: 16),
-                  Text(l.appName, style: context.text.headlineSmall),
-                  const SizedBox(height: 24),
-                  if (_checking)
-                    const CircularProgressIndicator()
-                  else if (_locked) ...[
-                    if (_failed) Text(l.settingsAuthFailed, textAlign: TextAlign.center),
-                    FilledButton(onPressed: _unlock, child: Text(l.settingsUnlock)),
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const IconTile(icon: Icons.lock_outline, size: 72),
+                    const SizedBox(height: 16),
+                    Text(l.appName, style: context.text.headlineSmall),
+                    const SizedBox(height: 24),
+                    if (_checking)
+                      const CircularProgressIndicator()
+                    else if (_locked) ...[
+                      if (_failed) Text(l.settingsAuthFailed, textAlign: TextAlign.center),
+                      FilledButton(onPressed: _unlock, child: Text(l.settingsUnlock)),
+                    ],
                   ],
-                ],
+                ),
               ),
             ),
           )
