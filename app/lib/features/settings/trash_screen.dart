@@ -114,7 +114,8 @@ class _TrashPageState extends ConsumerState<_TrashPage> {
                     if (!ready) return;
                     _go(_page);
                     try {
-                      await ref.refresh(_trash(_page).future);
+                      ref.invalidate(_trash(_page));
+                      await ref.read(_trash(_page).future);
                     } catch (_) {
                       // AsyncView displays the provider error and a retry action.
                     }

@@ -1,0 +1,300 @@
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
+import 'package:share_plus/share_plus.dart';
+
+import '../../core/accounts/session.dart';
+import '../../core/storage/app_settings.dart';
+import '../../core/storage/cache_db.dart';
+import '../../core/widgets/common.dart';
+import '../../core/widgets/document_thumbnail.dart';
+import '../sync/offline_storage.dart';
+import '../sync/sync_service.dart';
+import 'settings_rows.dart';
+import 'trash_screen.dart';
+
+class SyncCard extends ConsumerWidget {
+  const SyncCard({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = context.l10n;
+    return ExpandableSectionCard(
+      icon: Icons.sync,
+      title: l.settingsSync,
+      summary: l.settingsSyncHint,
+      children: const [_SyncControls()],
+    );
+  }
+}
+
+class _SyncControls extends ConsumerWidget {
+  const _SyncControls();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = context.l10n;
+    final s = ref.watch(appSettingsProvider);
+    final id = ref.watch(activeAccountProvider).id;
+    final usage = ref.watch(storageUsageProvider);
+    final progress = ref.watch(syncServiceProvider);
+    final sync = ref.read(syncServiceProvider.notifier);
+    final busy = progress.busy;
+    void update(AppSettings Function(AppSettings) change) =>
+        runAction(context, () => ref.read(appSettingsProvider.notifier).update(change));
+    void maintain(Future<void> Function() task) => runAction(context, () => sync.maintain(task));
+    return Column(
+      children: [
+        heading(l.settingsSyncHeader),
+        ...separated([
+          toggle(
+            Icons.autorenew,
+            l.settingsSyncAutoStart,
+            s.autoSyncOnStart,
+            (v) => update((s) => s.copyWith(autoSyncOnStart: v)),
+            hint: l.settingsStartHint,
+          ),
+          choice(context, Icons.timer_outlined, l.settingsSyncInterval, s.syncIntervalMinutes, {
+            0: l.settingsIntervalOff,
+            for (final m in [5, 15, 30, 60]) m: l.settingsMinutes('$m'),
+          }, (v) => update((s) => s.copyWith(syncIntervalMinutes: v))),
+          setting(
+            Icons.refresh,
+            l.settingsSyncNow,
+            hint: switch (progress.phase) {
+              SyncPhase.idle => l.settingsSyncNowHint,
+              SyncPhase.maintenance => l.settingsStorageBusy,
+              SyncPhase.running when progress.total > 0 => l.settingsProgress(
+                '${progress.checked}',
+                '${progress.total}',
+              ),
+              SyncPhase.failed => errorMessage(context, progress.error!),
+              _ => _event(context, progress.phase.name),
+            },
+            tap: busy ? null : () => sync.syncNow(),
+          ),
+          if (busy)
+            LinearProgressIndicator(value: progress.total > 0 ? (progress.checked / progress.total).clamp(0, 1) : null),
+          setting(
+            Icons.history,
+            l.settingsSyncLogs,
+            hint: l.settingsSyncLogHint,
+            tap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SyncLogScreen())),
+          ),
+        ]),
+        heading(l.settingsOffline),
+        ...separated([
+          toggle(
+            Icons.offline_pin_outlined,
+            l.settingsOfflineEnable,
+            s.offlineEnabled,
+            (v) => update((s) => s.copyWith(offlineEnabled: v)),
+            hint: l.settingsOfflineHint,
+          ),
+          if (s.offlineEnabled) ...[
+            toggle(
+              Icons.cloud_download_outlined,
+              l.settingsDownloadAll,
+              s.offlineAutoDownload,
+              (v) => update((s) => s.copyWith(offlineAutoDownload: v)),
+              hint: l.settingsDownloadAllHint,
+            ),
+            toggle(
+              Icons.wifi,
+              l.settingsOfflineWifiOnly,
+              s.offlineWifiOnly,
+              (v) => update((s) => s.copyWith(offlineWifiOnly: v)),
+              hint: l.settingsWifiHint,
+            ),
+          ],
+          setting(
+            Icons.storage_outlined,
+            l.settingsStorageUsed,
+            hint: usage.when(data: formatBytes, loading: () => l.loading, error: (_, _) => l.errorUnknown),
+            trailing: IconButton(
+              tooltip: l.actionRefresh,
+              onPressed: busy ? null : () => ref.invalidate(storageUsageProvider),
+              icon: const Icon(Icons.refresh),
+            ),
+          ),
+          if (s.offlineEnabled)
+            setting(
+              Icons.download_outlined,
+              l.settingsRepair,
+              hint: l.settingsRepairHint,
+              tap: busy
+                  ? null
+                  : () async {
+                      final ok = await confirmDialog(
+                        context,
+                        title: l.settingsRepair,
+                        message: l.settingsRepairConfirm,
+                        confirmLabel: l.actionContinue,
+                      );
+                      if (ok && context.mounted && id == ref.read(activeAccountProvider).id) {
+                        await sync.syncNow(repair: true);
+                      }
+                    },
+            ),
+        ]),
+        heading(l.homeStorage),
+        ...separated([
+          setting(
+            Icons.cleaning_services_outlined,
+            l.settingsClearCache,
+            hint: l.settingsClearHint,
+            tap: busy
+                ? null
+                : () => maintain(() async {
+                    await ThumbnailCache.clear(accountId: id);
+                    if (context.mounted) showSnack(context, l.settingsCleared);
+                  }),
+          ),
+          setting(
+            Icons.archive_outlined,
+            l.settingsExportOffline,
+            hint: l.settingsExportHint,
+            tap: busy ? null : () => maintain(() => _export(context, ref.read(cacheDbProvider), id)),
+          ),
+          setting(
+            Icons.delete_sweep_outlined,
+            l.settingsDeleteLocal,
+            hint: l.settingsDeleteHint,
+            tap: busy
+                ? null
+                : () async {
+                    final ok = await confirmDialog(
+                      context,
+                      title: l.settingsDeleteLocalConfirmTitle,
+                      message: l.settingsDeleteLocalConfirmMessage,
+                      confirmLabel: l.actionDelete,
+                      destructive: true,
+                    );
+                    if (!ok || !context.mounted || id != ref.read(activeAccountProvider).id) return;
+                    maintain(() async {
+                      await clearLocalData(ref.read(cacheDbProvider), await ref.read(offlineRootProvider)(), id);
+                      if (context.mounted) showSnack(context, l.settingsDeleted);
+                    });
+                  },
+          ),
+        ]),
+        heading(l.settingsContentManage),
+        setting(
+          Icons.delete_outline,
+          l.settingsTrash,
+          hint: l.settingsTrashHint,
+          tap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TrashScreen())),
+        ),
+      ],
+    );
+  }
+
+  Future<void> _export(BuildContext context, CacheDb db, String id) async {
+    final l = context.l10n;
+    final dir = await (await getTemporaryDirectory()).createTemp('paperdeck-export-');
+    try {
+      const name = 'paperdeck.zip';
+      final file = File(p.join(dir.path, name));
+      final count = await writeOfflineZip(db, id, file);
+      if (!context.mounted) return;
+      if (count == 0) {
+        showSnack(context, l.settingsExportEmpty);
+        return;
+      }
+      const mime = 'application/zip';
+      if (FilePicker.supportsSaveFileFromStream) {
+        final uri = await FilePicker.saveFileFromStream(
+          fileName: name,
+          mimeType: mime,
+          data: file.openRead().map((bytes) => Uint8List.fromList(bytes)),
+        );
+        if (uri != null && context.mounted) showSnack(context, l.settingsExportDone);
+      } else {
+        // Share from disk on iOS so large archives never cross a channel as bytes.
+        final box = context.findRenderObject()! as RenderBox;
+        await SharePlus.instance.share(
+          ShareParams(
+            files: [XFile(file.path, mimeType: mime)],
+            sharePositionOrigin: box.localToGlobal(Offset.zero) & box.size,
+          ),
+        );
+      }
+    } on MissingOfflineFile {
+      if (context.mounted) showSnack(context, l.settingsExportMissing);
+    } finally {
+      await dir.delete(recursive: true);
+    }
+  }
+}
+
+String _event(BuildContext context, String code) {
+  final l = context.l10n;
+  return switch (code) {
+    'running' => l.settingsRunning,
+    'complete' => l.settingsComplete,
+    'failed' => l.settingsFailed,
+    'wifiRequired' => l.settingsWifiRequired,
+    _ => code,
+  };
+}
+
+final _logs = FutureProvider.autoDispose((ref) {
+  ref.watch(syncServiceProvider.select((p) => p.phase));
+  return ref.watch(cacheDbProvider).logs(ref.watch(activeAccountProvider).id);
+});
+
+class SyncLogScreen extends ConsumerWidget {
+  const SyncLogScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = context.l10n;
+    final fmt = DateFormat.yMd(Localizations.localeOf(context).toString()).add_Hms();
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(l.settingsSyncLogs),
+        actions: [
+          IconButton(tooltip: l.actionRefresh, onPressed: () => ref.invalidate(_logs), icon: const Icon(Icons.refresh)),
+        ],
+      ),
+      body: SafeArea(
+        child: AsyncView(
+          value: ref.watch(_logs),
+          onRetry: () => ref.invalidate(_logs),
+          data: (rows) => rows.isEmpty
+              ? EmptyState(icon: Icons.history, title: l.settingsLogEmpty)
+              : RefreshIndicator(
+                  onRefresh: () async {
+                    try {
+                      ref.invalidate(_logs);
+                      await ref.read(_logs.future);
+                    } catch (_) {
+                      // AsyncView shows the error.
+                    }
+                  },
+                  child: ListView.builder(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    itemCount: rows.length,
+                    itemBuilder: (_, index) {
+                      final row = rows[index];
+                      return ListTile(
+                        leading: row['level'] == 'error'
+                            ? Icon(Icons.error_outline, color: context.colors.error)
+                            : const Icon(Icons.sync),
+                        title: Text(_event(context, row['message'] as String)),
+                        subtitle: Text(fmt.format(DateTime.fromMillisecondsSinceEpoch(row['at'] as int))),
+                      );
+                    },
+                  ),
+                ),
+        ),
+      ),
+    );
+  }
+}
