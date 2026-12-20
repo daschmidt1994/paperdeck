@@ -7,6 +7,15 @@ inputs:
 runs:
   using: composite
   steps:
+    # Hosted ubuntu runners have ~14 GB free; NDK + Gradle caches + Android builds need more.
+    - name: Free disk space
+      if: inputs.android == 'true'
+      shell: bash
+      run: |
+        sudo rm -rf /usr/share/dotnet /usr/local/lib/node_modules /opt/ghc /usr/local/share/boost \
+          /usr/local/.ghcup /opt/hostedtoolcache/CodeQL /usr/share/swift "$AGENT_TOOLSDIRECTORY/PyPy"
+        sudo docker image prune --all --force > /dev/null || true
+        df -h /
     - uses: actions/setup-java@v6.3.0
       if: inputs.android == 'true'
       with:
