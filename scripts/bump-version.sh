@@ -1,66 +1,40 @@
 #!/usr/bin/env bash
-# bump-version.sh – bump version string across all places
-# Usage: ./scripts/bump-version.sh 1.2.3
-# Or for workflow_dispatch from GitHub: pass via env var BUMP_VERSION
-
+# Prepare the mobile release and its changelog without creating commits or tags.
 set -euo pipefail
-
-VERSION="${1:-${BUMP_VERSION:-}}"
-if [ -z "$VERSION" ]; then
-  echo "Usage: $0 <version>" >&2
-  exit 1
+cd "$(dirname "$0")/.."
+if [[ $# != 1 ]]; then
+  echo "Usage: $0 X.Y.Z" >&2
+  exit 2
 fi
+python3 - "$1" <<'PY'
+import re
+import sys
+from datetime import datetime, timezone
+from pathlib import Path
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
-
-# --- pubspec.yaml (app) ------------------------------------
-PUBSPEC="$ROOT/app/pubspec.yaml"
-sed -i '' "s/^version: .*/version: ${VERSION}+1/" "$PUBSPEC"
-echo "✅ Updated app/pubspec.yaml → version: ${VERSION}"
-
-# --- push-server pyproject.toml ---------------------------
-PYPROJECT="$ROOT/push-server/pyproject.toml"
-sed -i '' "s/^version = .*/version = \"${VERSION}\"/" "$PYPROJECT"
-echo "✅ Updated push-server/pyproject.toml → version = \"${VERSION}\""
-
-# --- CHANGELOG.md (add Unreleased header if missing) ------
-CHANGELOG="$ROOT/CHANGELOG.md"
-if [ ! -f "$CHANGELOG" ]; then
-  cat > "$CHANGELOG" <<EOF
-# Changelog
-
-All notable changes to this project will be documented in this file.
-
-The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
-and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
-
-EOF
-fi
-
-# Insert new section right after the header
-UNRELEASED_HEADER="## [Unreleased]"
-NEW_SECTION="## [v$VERSION] - $(date +%Y-%m-%d)
-
-### Added
-- Initial release."
-
-if grep -qF "$UNRELEASED_HEADER" "$CHANGELOG"; then
-  # Replace the stub Unreleased with actual version section
-  sed -i '' "s|## \[Unreleased\]|## [v$VERSION] - $(date +%Y-%m-%d)|" "$CHANGELOG"
-else
-  sed -i '' "1a\\
-## [v$VERSION] - $(date +%Y-%m-%d)\\
-\\
-### Added\\
-- Initial release.\\
-" "$CHANGELOG"
-fi
-
-echo "✅ Updated CHANGELOG.md"
-
-echo ""
-echo "Done. Don't forget to:"
-echo "  git add app/pubspec.yaml push-server/pyproject.toml CHANGELOG.md"
-echo "  git commit -m \"chore(version): bump to v$VERSION\""
-echo "  git tag v$VERSION"
+version = sys.argv[1]
+number = r"(?:0|[1-9][0-9]*)"
+if not re.fullmatch(rf"{number}\.{number}\.{number}", version):
+    sys.exit("Expected a stable version X.Y.Z")
+spec = Path("app/pubspec.yaml")
+log = Path("CHANGELOG.md")
+source = spec.read_text()
+changes = log.read_text()
+match = re.search(r"^version: (\d+\.\d+\.\d+)\+(\d+)$", source, re.M)
+if not match:
+    sys.exit("Expected pubspec version X.Y.Z+N")
+current, build = match.groups()
+if tuple(map(int, version.split("."))) <= tuple(map(int, current.split("."))):
+    sys.exit("Version must increase")
+heading = "## [Unreleased]"
+if changes.count(heading) != 1 or f"## [{version}]" in changes:
+    sys.exit("Check changelog headings")
+notes = changes.split(heading)[1].split("\n## ")[0].strip()
+if not notes:
+    sys.exit("Add release notes under [Unreleased] first")
+today = datetime.now(timezone.utc).date()
+release = f"{version}+{int(build) + 1}"
+spec.write_text(source[:match.start()] + f"version: {release}" + source[match.end():])
+log.write_text(changes.replace(heading, f"{heading}\n\n## [{version}] - {today}"))
+print(f"Prepared {release}. Review app/pubspec.yaml and CHANGELOG.md before tagging v{version}.")
+PY

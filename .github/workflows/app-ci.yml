@@ -1,10 +1,10 @@
 name: App CI
 on:
   pull_request:
-    paths: ['app/**', '.github/actions/prepare-app/**', '.github/workflows/app-ci.yml']
+    paths: ['app/**', '.github/**', 'scripts/bump-version.sh', 'CHANGELOG.md']
   push:
     branches: [main]
-    paths: ['app/**', '.github/actions/prepare-app/**', '.github/workflows/app-ci.yml']
+    paths: ['app/**', '.github/**', 'scripts/bump-version.sh', 'CHANGELOG.md']
   workflow_dispatch:
 
 permissions:
@@ -19,6 +19,13 @@ defaults:
     working-directory: app
 
 jobs:
+  release-tools:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - run: python3 -m unittest discover -s .github/tests
+        working-directory: .
+
   analyze-test:
     runs-on: ubuntu-latest
     steps:

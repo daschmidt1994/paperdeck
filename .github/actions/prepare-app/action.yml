@@ -14,7 +14,7 @@ runs:
         java-version: '17'
     - if: inputs.android == 'true'
       shell: bash
-      run: sdkmanager "platforms;android-37" "build-tools;37.0.0"
+      run: sdkmanager "platforms;android-37.0" "build-tools;37.0.0"
     - uses: subosito/flutter-action@v2.24.0
       with:
         flutter-version: '3.50.3'
