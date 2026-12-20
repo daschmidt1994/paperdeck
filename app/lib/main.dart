@@ -6,15 +6,20 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite/sqflite.dart';
 
 import 'app/app.dart';
+import 'features/push/push_bootstrap.dart';
 import 'core/accounts/session.dart';
 import 'core/storage/app_settings.dart';
 import 'core/storage/cache_db.dart';
 
-Future<void> main() async {
+Future<void> main(List<String> args) async {
   WidgetsFlutterBinding.ensureInitialized();
+  // UnifiedPush starts a headless Flutter engine for background delivery.
+  if (args.contains("--unifiedpush-bg")) return unifiedPushBackground();
   SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   final prefs = await SharedPreferences.getInstance();
-  final db = await CacheDb.open(p.join(await getDatabasesPath(), 'paperdeck_cache.db'));
+  final db = await CacheDb.open(
+    p.join(await getDatabasesPath(), 'paperdeck_cache.db'),
+  );
   runApp(
     ProviderScope(
       overrides: [
