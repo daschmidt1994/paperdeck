@@ -1,53 +1,64 @@
-/// Persists push-server connection credentials per Paperless account.
-/// Stores URL + API token in secure storage using keys like `push.<accountId>`.
-
 import 'dart:convert';
-import 'package:flutter/foundation.dart';
-import '../accounts/account_store.dart';
 
-/// Connection details for a single push server.
+import '../../core/accounts/account_store.dart';
+import 'push_server_client.dart';
+
 class PushServerConnection {
-  final String url;       // e.g. https://push.example.com
-  final String apiToken;  // bearer token shown once at creation
+  const PushServerConnection({
+    required this.url,
+    required this.apiToken,
+    this.instanceId,
+    this.deviceId,
+    this.transport,
+    this.vapid,
+  });
+  final String url, apiToken;
+  final String? instanceId, deviceId, transport, vapid;
 
-  const PushServerConnection({required this.url, required this.apiToken});
-
-  Map<String, dynamic> toJson() => {'url': url, 'token': apiToken};
-  static PushServerConnection fromJson(Map<String, dynamic> json) =>
-      PushServerConnection(url: json['url'] as String, apiToken: json['token'] as String);
-
-  factory PushServerConnection.fromJsonString(String s) =>
-      fromJson(jsonDecode(s) as Map<String, dynamic>);
-  String toJsonString() => jsonEncode(toJson());
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) || other is PushServerConnection && url == other.url && apiToken == other.apiToken;
-  @override
-  int get hashCode => Object.hash(url, apiToken);
+  PushServerClient client() => PushServerClient(baseUrl: url, token: apiToken);
+  PushServerConnection registered(
+    String instance,
+    String device,
+    String via,
+    String? publicKey,
+  ) => PushServerConnection(
+    url: url,
+    apiToken: apiToken,
+    instanceId: instance,
+    deviceId: device,
+    transport: via,
+    vapid: publicKey,
+  );
 }
 
-/// Thin wrapper that reads/writes push connections from secure storage.
-/// Key pattern: `push.<accountId>` → stores [PushServerConnection].
 class PushServerStore {
   PushServerStore(this._kv);
-
   final SecureKeyValue _kv;
 
-  static String keyForAccount(String accountId) => 'push.$accountId';
-
   Future<PushServerConnection?> load(String accountId) async {
-    final raw = await _kv.read(keyForAccount(accountId));
+    final raw = await _kv.read('push.$accountId');
     if (raw == null) return null;
-    try {
-      return PushServerConnection.fromJsonString(raw);
-    } catch (_) {
-      return null;
-    }
+    final j = jsonDecode(raw) as Json;
+    return PushServerConnection(
+      url: j['url'],
+      apiToken: j['token'],
+      instanceId: j['instance'],
+      deviceId: j['device'],
+      transport: j['transport'],
+      vapid: j['vapid'],
+    );
   }
 
-  Future<void> save(String accountId, PushServerConnection conn) =>
-      _kv.write(keyForAccount(accountId), conn.toJsonString());
-
-  Future<void> clear(String accountId) => _kv.delete(keyForAccount(accountId));
+  Future<void> save(String accountId, PushServerConnection c) => _kv.write(
+    'push.$accountId',
+    jsonEncode({
+      'url': c.url,
+      'token': c.apiToken,
+      'instance': c.instanceId,
+      'device': c.deviceId,
+      'transport': c.transport,
+      'vapid': c.vapid,
+    }),
+  );
+  Future<void> clear(String accountId) => _kv.delete('push.$accountId');
 }

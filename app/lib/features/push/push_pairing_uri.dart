@@ -1,29 +1,40 @@
-/// Parses `paperdeck://push-pair?url=<url>&token=<token>` deep-link URIs.
-
-import 'package:url_launcher/url_launcher_string.dart';
-
+/// A scanned code only fills the form. The user reviews the origin before pairing.
 final class PushPairingUri {
+  const PushPairingUri({required this.url, required this.token});
   final String url;
   final String token;
 
-  const PushPairingUri({required this.url, required this.token});
-
-  /// Try to parse a URI string. Returns null if not a matching scheme.
-  static PushPairingUri? tryParse(String uriString) {
-    if (!uriString.startsWith('paperdeck://push-pair')) return null;
-    final parsed = Uri.parse(uriString);
-    final url = parsed.queryParameters['url'];
-    final token = parsed.queryParameters['token'];
-    if (url == null || url.isEmpty || token == null || token.isEmpty) return null;
-    // Validate URLs are http/https
-    final urlUri = Uri.tryParse(url);
-    if (urlUri == null || !['http', 'https'].contains(urlUri.scheme)) return null;
-    return PushPairingUri(url: url, token: token);
+  static PushPairingUri? fromFields(String url, String token) {
+    final base = Uri.tryParse(url.trim());
+    if (base == null ||
+        !{'https', 'http'}.contains(base.scheme) ||
+        base.host.isEmpty ||
+        base.authority.contains('@') ||
+        base.hasQuery ||
+        base.hasFragment ||
+        RegExp(r'\s').hasMatch(url.trim()) ||
+        !RegExp(r'^[!-~]+$').hasMatch(token.trim()))
+      return null;
+    return PushPairingUri(
+      url: base.toString().replaceFirst(RegExp(r'/+$'), ''),
+      token: token.trim(),
+    );
   }
 
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) || other is PushPairingUri && url == other.url && token == other.token;
-  @override
-  int get hashCode => Object.hash(url, token);
+  static PushPairingUri? tryParse(String value) {
+    try {
+      final uri = Uri.tryParse(value);
+      if (uri == null ||
+          uri.scheme != 'paperdeck' ||
+          uri.authority != 'push-pair' ||
+          uri.path.isNotEmpty ||
+          uri.hasFragment)
+        return null;
+      final args = uri.queryParametersAll;
+      if (args['url']?.length != 1 || args['token']?.length != 1) return null;
+      return fromFields(args['url']!.single, args['token']!.single);
+    } on FormatException {
+      return null;
+    }
+  }
 }
