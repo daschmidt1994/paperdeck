@@ -33,6 +33,21 @@ void main() {
     );
   });
 
+  test('bakes camera orientation before manual rotation and strips EXIF', () async {
+    final scan = img.Image(width: 64, height: 100);
+    scan.exif.imageIfd.orientation = 6;
+    scan.exif.imageIfd.make = 'Camera';
+    final file = File('${dir.path}/camera.jpg')..writeAsBytesSync(img.encodeJpg(scan));
+    final page = ScanPage(file.path);
+    final images = await assembleScan([page, page.rotate()], asPdf: false);
+    final upright = img.decodeJpg(images.first)!;
+    final rotated = img.decodeJpg(images.last)!;
+    expect((upright.width, upright.height), (100, 64));
+    expect((rotated.width, rotated.height), (64, 100));
+    expect(upright.exif.imageIfd.make, isNull);
+    expect(rotated.exif.imageIfd.orientation, isNull);
+  });
+
   test('individual JPEGs apply rotation and limit the long edge', () async {
     final images = await assembleScan([
       page(2700, 270).rotate(),
