@@ -236,6 +236,7 @@ class _SyncControls extends ConsumerWidget {
 String _event(BuildContext context, String code) {
   final l = context.l10n;
   return switch (code) {
+    'idle' => l.settingsSyncStopped,
     'running' => l.settingsRunning,
     'complete' => l.settingsComplete,
     'failed' => l.settingsFailed,

@@ -122,6 +122,7 @@
   "settingsSyncNowHint": "Refresh metadata, statistics and offline files",
   "settingsSyncLogHint": "Review recent sync activity",
   "settingsLogEmpty": "No sync activity yet",
+  "settingsSyncStopped": "Sync stopped",
   "settingsRunning": "Sync started",
   "settingsProgress": "Checked {done} of {total} documents",
   "@settingsProgress": {

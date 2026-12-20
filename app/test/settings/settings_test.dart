@@ -103,7 +103,7 @@ void main() {
     expect(AppSettings.load(prefs).localeCode, isNull);
   });
 
-  Future<void> render(WidgetTester tester) async {
+  Future<void> render(WidgetTester tester, {String language = 'en'}) async {
     tester.view.physicalSize = const Size(375, 812);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -112,7 +112,9 @@ void main() {
         container: container,
         child: MaterialApp(
           theme: AppTheme.dark(),
-          localizationsDelegates: const [AppLocalizations.delegate],
+          locale: Locale(language),
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
           home: const SettingsScreen(),
         ),
       ),
@@ -156,6 +158,23 @@ void main() {
     expect(s.offlineEnabled, true);
     expect(s.offlineAutoDownload, true);
     expect(s.screenshotProtection, true);
+  });
+
+  testWidgets('German settings confirm logout and reopen setup without exposing secrets', (tester) async {
+    await render(tester, language: 'de');
+    expect(find.text('Einstellungen'), findsOneWidget);
+    expect(find.text('Synchronisierung & Speicher'), findsOneWidget);
+    await tap(tester, 'Abmelden');
+    expect(find.text('Abmelden?'), findsOneWidget);
+    expect(find.textContaining('Home server (Sam)'), findsOneWidget);
+    await tap(tester, 'Abbrechen');
+    expect(container.read(activeAccountProvider).id, 'a');
+    await tap(tester, 'Konto');
+    await tap(tester, 'Einrichtung wiederholen');
+    expect(find.text('https://test.example'), findsOneWidget);
+    expect(find.text('Sam'), findsOneWidget);
+    expect(find.text('original'), findsNothing);
+    expect(find.text('token'), findsNothing);
   });
 
   testWidgets('rename, change a masked header, forget trust and switch active client', (tester) async {

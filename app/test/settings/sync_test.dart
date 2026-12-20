@@ -203,7 +203,18 @@ void main() {
     await (await ThumbnailCache.fileFor('b', 1, '')).writeAsBytes([4]);
     await db.put('b', 'test', 'ä');
     expect(await container.read(storageUsageProvider.future), 7 + await db.cacheSizeBytes(accountId: 'a'));
+    await db.raw.insert('upload_queue', {
+      'id': 'pending',
+      'account_id': 'a',
+      'file_path': 'incoming.pdf',
+      'file_name': 'incoming.pdf',
+      'metadata': '{}',
+      'created_at': 1,
+      'state': 'queued',
+    });
     await clearLocalData(db, root, 'a');
+    expect((await db.raw.query('upload_queue')).single['id'], 'pending');
+    expect(await db.logs('a'), isEmpty);
     expect(await ThumbnailCache.sizeBytes(), 1);
     expect(await db.cacheSizeBytes(), 4);
     expect(await offlineDirectory(root, 'a').exists(), false);
