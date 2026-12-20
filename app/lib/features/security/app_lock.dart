@@ -3,9 +3,18 @@ import 'package:flutter/services.dart';
 import 'package:local_auth/local_auth.dart';
 import 'package:local_auth_android/local_auth_android.dart';
 import 'package:local_auth_darwin/local_auth_darwin.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/widgets/common.dart';
+
+/// True while the lock screen (or the privacy cover) hides the app content. Lets flows that start native UI on
+/// their own, like widget shortcuts, wait for the unlock.
+final appLockCoverProvider = Provider<ValueNotifier<bool>>((ref) {
+  final notifier = ValueNotifier<bool>(false);
+  ref.onDispose(notifier.dispose);
+  return notifier;
+});
 
 Future<bool> authenticateDevice(BuildContext context) async {
   final l = context.l10n;
@@ -35,6 +44,7 @@ class AppLock extends StatefulWidget {
     this.protectScreen = false,
     this.authenticate = authenticateDevice,
     this.now = DateTime.now,
+    this.covered,
   });
 
   final bool enabled;
@@ -42,6 +52,9 @@ class AppLock extends StatefulWidget {
   final Widget child;
   final Future<bool> Function(BuildContext) authenticate;
   final DateTime Function() now;
+
+  /// Mirrors whether the content is covered, see [appLockCoverProvider].
+  final ValueNotifier<bool>? covered;
 
   @override
   State<AppLock> createState() => _AppLockState();
@@ -128,6 +141,12 @@ class _AppLockState extends State<AppLock> {
   Widget build(BuildContext context) {
     final l = context.l10n;
     final covered = _locked || (_inactive && (widget.enabled || widget.protectScreen));
+    final mirror = widget.covered;
+    if (mirror != null && mirror.value != covered) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && widget.covered == mirror) mirror.value = covered;
+      });
+    }
     return Stack(
       fit: StackFit.expand,
       children: [

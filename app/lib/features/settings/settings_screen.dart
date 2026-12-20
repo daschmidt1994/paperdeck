@@ -123,6 +123,16 @@ class SettingsScreen extends ConsumerWidget {
                           (v) => update((s) => s.copyWith(showDashboardStorage: v)),
                         ),
                       ]),
+                      if (defaultTargetPlatform == TargetPlatform.android) ...[
+                        heading(l.widgetSettingsHeading),
+                        toggle(
+                          Icons.widgets_outlined,
+                          l.widgetShowTitles,
+                          s.widgetShowTitles,
+                          (v) => update((s) => s.copyWith(widgetShowTitles: v)),
+                          hint: l.widgetShowTitlesHint,
+                        ),
+                      ],
                     ],
                   ),
                   ExpandableSectionCard(
