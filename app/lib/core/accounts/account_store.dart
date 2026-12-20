@@ -99,4 +99,9 @@ class AccountStore {
       }
     }
   }
+
+  /// Update secrets for an account (e.g. after editing custom headers).
+  Future<void> updateSecrets(String id, AccountSecrets secrets) async {
+    await _kv.write(_secretsKey(id), jsonEncode(secrets.toJson()));
+  }
 }

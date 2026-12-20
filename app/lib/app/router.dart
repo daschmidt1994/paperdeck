@@ -11,6 +11,7 @@ import '../features/labels/labels_screen.dart';
 import '../features/onboarding/login_screen.dart';
 import '../features/search/search_screen.dart';
 import '../features/settings/settings_screen.dart';
+import '../features/settings/trash_screen.dart';
 import 'shell.dart';
 
 final rootNavigatorKey = GlobalKey<NavigatorState>();
@@ -94,6 +95,11 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: Routes.settings,
         parentNavigatorKey: rootNavigatorKey,
         builder: (context, state) => const SettingsScreen(),
+      ),
+      GoRoute(
+        path: '${Routes.settings}/trash',
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, state) => const TrashScreen(),
       ),
     ],
   );
