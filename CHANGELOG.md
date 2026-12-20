@@ -5,11 +5,18 @@ and [Semantic Versioning](https://semver.org/). Dates indicate publication.
 
 ## [Unreleased]
 
+## [0.1.7] - 2026-12-20
+
 ### Added
 
-- Android home-screen widget (4x2, resizable 2x1 to 5x3): inbox and document counts, the latest inbox titles
-  (optional, Settings › Appearance › Home-screen widget), shortcuts for scanning and uploading, and a direct link to the
-  inbox and to documents. Refreshed whenever the app loads statistics, after uploads, sync and push messages.
+- Android home-screen widget (resizable 2x1 to 5x3): inbox and document counts, up to three latest inbox titles
+  (can be hidden in Settings › Appearance › Home-screen widget), buttons for scanning and uploading, taps open the inbox or the document.
+  Updated by the app when data loads, after uploads, on push notifications, account switch and logout.
+
+### Changed
+
+- New launcher icon: stacked documents on the Paperdeck blue (adaptive icon with themed monochrome variant on
+  Android 13+, iOS icon set); app name shown as "Paperdeck".
 
 ## [0.1.6] - 2026-12-20
 
