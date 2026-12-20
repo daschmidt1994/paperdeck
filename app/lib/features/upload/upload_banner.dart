@@ -108,17 +108,17 @@ class _UploadBannerState extends ConsumerState<UploadBanner> with WidgetsBinding
                     },
                     child: Text(doc == null ? l.uploadTasks : l.uploadOpen),
                   ),
+                // This banner is above the Navigator. Use semantic labels here because
+                // tooltips require the Navigator's Overlay.
                 if (item.phase == UploadPhase.sending)
                   IconButton(
-                    tooltip: l.actionCancel,
                     onPressed: () => controller.cancel(item.id),
-                    icon: const Icon(Icons.close),
+                    icon: Icon(Icons.close, semanticLabel: l.actionCancel),
                   )
                 else if (!item.active)
                   IconButton(
-                    tooltip: l.actionClose,
                     onPressed: () => controller.dismiss(item.id),
-                    icon: const Icon(Icons.close),
+                    icon: Icon(Icons.close, semanticLabel: l.actionClose),
                   ),
               ],
             ),
