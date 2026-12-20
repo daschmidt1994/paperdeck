@@ -1,81 +1,98 @@
-/// Utility functions for formatting and parsing CustomField values per data type.
+import '../../core/api/models.dart';
 
-import '../../../core/api/models.dart';
-
-/// Formats a custom field value for display (details screen).
-String formatCustomFieldValue(CustomField field, Object? value) {
+String formatCustomFieldValue(
+  CustomField field,
+  Object? value, {
+  String Function(bool)? booleanLabel,
+  String Function(DateTime)? dateLabel,
+}) {
   if (value == null || value == '') return '';
   switch (field.dataType) {
     case CustomFieldType.monetary:
-      final raw = value.toString();
-      String currency;
-      String amountStr;
-      final currencyMatch = RegExp(r'(EUR|USD|GBP|CHF|JPY|CAD|AUD|CNY)').firstMatch(raw);
-      final stripped = raw.replaceAll(RegExp(r'[A-Za-z]+'), '').trim();
-      currency = currencyMatch?.group(1) ?? field.defaultCurrency ?? 'EUR';
-      amountStr = stripped.isEmpty ? raw : stripped;
-      final amount = double.tryParse(amountStr) ?? 0.0;
-      return '${currency}${amount.toStringAsFixed(2)}';
-    case CustomFieldType.url:
-      return value.toString();
+      return _money(field, '$value') ?? '$value';
     case CustomFieldType.date:
-      final d = DateTime.tryParse(value.toString());
-      return d != null ? '${d.day}.${d.month}.${d.year}' : '$value';
+      final date = DateTime.tryParse('$value');
+      return date == null ? '$value' : (dateLabel ?? ymd)(date);
     case CustomFieldType.boolean:
-      return value == true ? 'Yes' : 'No';
-    case CustomFieldType.integer:
-      return '${(value is num) ? value.toInt() : value}';
-    case CustomFieldType.float:
-      return '${(value is num) ? value.toDouble() : value}';
+      final flag = parseCustomFieldValueText(field, '$value');
+      if (flag is bool && booleanLabel != null) return booleanLabel(flag);
+      return '$value';
     case CustomFieldType.select:
-      final options = field.selectOptions;
-      if (options.isNotEmpty && options.length <= 50) {
-        for (final opt in options) {
-          if (opt.id == value.toString()) return opt.label;
-        }
-        return '$value';
+      for (final option in field.selectOptions) {
+        if (option.id == '$value') return option.label;
       }
-      final idx = int.tryParse('$value');
-      if (idx != null && idx >= 0 && idx < options.length) return options[idx].label;
       return '$value';
     case CustomFieldType.documentlink:
-      final s = value.toString();
-      if (s.startsWith('document://')) {
-        final id = int.tryParse(s.substring('document://'.length));
-        if (id != null) return 'Document #$id';
-      }
-      return 'Document $value';
-    case CustomFieldType.longtext:
-    case CustomFieldType.string:
-      return value.toString();
+      final links = value is List ? value : [value];
+      return links.map((id) => '#$id').join(', ');
+    default:
+      return '$value';
   }
 }
 
-/// Parses formatted text back into a value suitable for sending to the API.
+// Work with digits so that rounding and binary floating point never alter an amount.
+String? _money(CustomField field, String text) {
+  final match = RegExp(r'^([a-zA-Z]{3})?\s*(-?\d+)(?:[.,](\d{1,2}))?$')
+      .firstMatch(text);
+  if (match == null) return null;
+  final currency = (match[1] ?? field.defaultCurrency ?? 'EUR').toUpperCase();
+  return '$currency${match[2]}.${(match[3] ?? '').padRight(2, '0')}';
+}
+
+/// Null means an empty value or invalid input. The form distinguishes these before saving.
 Object? parseCustomFieldValueText(CustomField field, String text) {
-  if (text.trim().isEmpty) return null;
+  final raw = text.trim();
+  if (raw.isEmpty) return null;
   switch (field.dataType) {
     case CustomFieldType.monetary:
-      return text.trim();
-    case CustomFieldType.date:
-      return text.trim();
-    case CustomFieldType.boolean:
-      return text.toLowerCase() == 'true' || text == '1' || text == 'yes';
+      return _money(field, raw);
     case CustomFieldType.integer:
-      return int.tryParse(text);
+      return int.tryParse(raw, radix: 10);
     case CustomFieldType.float:
-      return double.tryParse(text);
+      final number = double.tryParse(raw.replaceAll(',', '.'));
+      return number != null && number.isFinite ? number : null;
+    case CustomFieldType.url:
+      final url = Uri.tryParse(raw);
+      return url != null &&
+              ['http', 'https'].contains(url.scheme) &&
+              url.host.isNotEmpty
+          ? raw
+          : null;
+    case CustomFieldType.boolean:
+      return switch (raw.toLowerCase()) {
+        'true' || '1' || 'yes' => true,
+        'false' || '0' || 'no' => false,
+        _ => null,
+      };
+    case CustomFieldType.date:
+      final date = DateTime.tryParse(raw);
+      return date != null && ymd(date) == raw ? raw : null;
     case CustomFieldType.select:
       final options = field.selectOptions;
-      if (options.isNotEmpty) {
-        for (final opt in options) {
-          if (opt.label.toLowerCase() == text.toLowerCase()) return opt.id;
-          if (opt.id == text) return opt.id;
-        }
-        return text;
-      }
-      return int.tryParse(text);
-    default:
-      return text.trim();
+      final option =
+          options.where((o) => o.id == raw).firstOrNull ??
+          options
+              .where((o) => o.label.toLowerCase() == raw.toLowerCase())
+              .firstOrNull;
+      if (option == null) return null;
+      final items = field.extraData['select_options'] as List;
+      return items.first is String ? int.parse(option.id) : option.id;
+    case CustomFieldType.documentlink:
+      final ids = raw
+          .split(',')
+          .map((part) => int.tryParse(part.trim()))
+          .toList();
+      return ids.every((id) => id != null && id > 0)
+          ? ids.cast<int>().toSet().toList()
+          : null;
+    case CustomFieldType.string:
+    case CustomFieldType.longtext:
+      return text;
   }
+}
+
+bool validAsn(String raw) {
+  final number = int.tryParse(raw.trim(), radix: 10);
+  return raw.trim().isEmpty ||
+      (number != null && number >= 0 && number <= 4294967295);
 }
