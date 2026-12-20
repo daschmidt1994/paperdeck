@@ -1,304 +1,314 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/router.dart';
-import '../../core/api/document_query.dart';
+import '../../core/accounts/session.dart';
 import '../../core/api/models.dart';
-import '../../core/api/paperless_client.dart';
 import '../../core/data/repository.dart';
 import '../../core/widgets/common.dart';
-import '../../l10n/gen/app_localizations.dart';
+import '../../core/widgets/document_card.dart';
 import 'inbox_providers.dart';
 
-/// Inbox tab (tab 4): documents with inbox tag, swipe right = mark done, swipe left = delete.
-class InboxScreen extends ConsumerStatefulWidget {
+class InboxScreen extends ConsumerWidget {
   const InboxScreen({super.key});
 
   @override
-  ConsumerState<InboxScreen> createState() => _InboxScreenState();
+  Widget build(BuildContext context, WidgetRef ref) => _Inbox(key: ObjectKey(ref.watch(clientProvider)));
 }
 
-class _InboxScreenState extends ConsumerState<InboxScreen> {
-  int _page = 1;
+class _Inbox extends ConsumerStatefulWidget {
+  const _Inbox({super.key});
 
   @override
-  void initState() {
-    super.initState();
-    _load();
+  ConsumerState<_Inbox> createState() => _InboxState();
+}
+
+class _InboxState extends ConsumerState<_Inbox> {
+  final _extra = <Document>[];
+  int _page = 1;
+  bool _hasNext = false;
+  bool _loadingMore = false;
+  bool _saving = false;
+  int? _dismissed;
+
+  Future<void> _refresh() async {
+    ref.invalidate(statisticsProvider);
+    ref.invalidate(inboxProvider);
+    try {
+      final stats = await ref.read(statisticsProvider.future);
+      if (mounted && stats.data.inboxTags.isNotEmpty) {
+        await ref.read(inboxProvider.future);
+      }
+    } catch (_) {
+      // The watched providers display errors with a retry action.
+    }
   }
 
-  Future<void> _load() async {
-    invalidateMetadata(ref.invalidate);
-    await Future.delayed(const Duration(milliseconds: 50));
-    if (mounted) setState(() {});
+  Future<void> _loadMore(Paginated<Document> first) async {
+    setState(() => _loadingMore = true);
+    try {
+      final next = await ref.read(clientProvider).documents(inboxQuery, page: _page + 1);
+      if (!mounted || ref.read(inboxProvider).value?.data != first) return;
+      final seen = {
+        for (final doc in [...first.results, ..._extra]) doc.id,
+      };
+      _extra.addAll(next.results.where((d) => seen.add(d.id)));
+      _hasNext = next.hasMore && next.results.isNotEmpty;
+      _page++;
+    } catch (e) {
+      if (mounted) showErrorSnack(context, e);
+    } finally {
+      if (mounted) setState(() => _loadingMore = false);
+    }
   }
+
+  Future<bool> _write(Future<TaskStatus> Function() operation) async {
+    if (_saving) return false;
+    setState(() => _saving = true);
+    try {
+      final status = await operation();
+      if (!mounted) return false;
+      if (status == TaskStatus.success) return true;
+      showSnack(context, status == TaskStatus.pending ? context.l10n.inboxQueued : context.l10n.inboxFailed);
+      await _refresh();
+    } catch (e) {
+      if (mounted) showErrorSnack(context, e);
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+    return false;
+  }
+
+  void _changed({bool deleted = false}) {
+    if (deleted) {
+      invalidateMetadata(ref.invalidate);
+    } else {
+      ref.invalidate(labelsProvider(LabelKind.tag));
+    }
+    _refresh();
+  }
+
+  Future<void> _markAll(Paginated<Document> first, List<int> tags) async {
+    final l = context.l10n;
+    final confirmed = await confirmDialog(
+      context,
+      title: l.inboxMarkAllDone,
+      message: l.inboxMarkAllDoneConfirm(first.count),
+      confirmLabel: l.inboxMarkAllDone,
+    );
+    if (!confirmed || !mounted) return;
+    final ids = first.all.length == first.count ? first.all : null;
+    final ok = await _write(() => editInboxTags(ref.read(clientProvider), ids, tags));
+    if (mounted && ok) _changed();
+  }
+
+  Widget _card(Document doc, List<int> tags, bool offline) {
+    final card = DocumentCard(
+      document: doc,
+      onTap: () async {
+        await context.push(Routes.document(doc.id));
+        if (mounted) await _refresh();
+      },
+    );
+    if (offline || !doc.userCanChange) return card;
+    final removed = doc.tags.where(tags.contains).toSet().toList();
+    final l = context.l10n;
+    final client = ref.read(clientProvider);
+    return Dismissible(
+      key: ValueKey(doc.id),
+      direction: removed.isEmpty ? DismissDirection.endToStart : DismissDirection.horizontal,
+      background: _background(false),
+      secondaryBackground: _background(true),
+      confirmDismiss: (direction) async {
+        if (direction == DismissDirection.startToEnd) {
+          return _write(() => editInboxTags(client, [doc.id], removed));
+        }
+        final confirmed = await confirmDialog(
+          context,
+          title: l.actionDelete,
+          message: l.inboxDeleteConfirm(doc.title),
+          confirmLabel: l.actionDelete,
+          destructive: true,
+        );
+        if (!confirmed || !mounted) return false;
+        return _write(() async {
+          await client.deleteDocument(doc.id);
+          return TaskStatus.success;
+        });
+      },
+      onDismissed: (direction) {
+        setState(() => _dismissed = doc.id);
+        final deleted = direction == DismissDirection.endToStart;
+        _changed(deleted: deleted);
+        if (!deleted) {
+          showSnack(
+            context,
+            l.inboxDone,
+            action: SnackBarAction(
+              label: l.actionUndo,
+              onPressed: () async {
+                if (!mounted) return;
+                final ok = await _write(() => editInboxTags(client, [doc.id], removed, undo: true));
+                if (mounted && ok) _changed();
+              },
+            ),
+          );
+        }
+      },
+      child: card,
+    );
+  }
+
+  Widget _background(bool delete) => Container(
+    alignment: delete ? Alignment.centerRight : Alignment.centerLeft,
+    padding: const EdgeInsets.symmetric(horizontal: 20),
+    decoration: BoxDecoration(
+      borderRadius: BorderRadius.circular(20),
+      color: delete ? context.colors.errorContainer : context.colors.primaryContainer,
+    ),
+    child: Icon(
+      delete ? Icons.delete_outline : Icons.done,
+      semanticLabel: delete ? context.l10n.actionDelete : context.l10n.inboxMarkDone,
+      color: delete ? context.colors.onErrorContainer : context.colors.onPrimaryContainer,
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
-    final l = context.l10n;
     final stats = ref.watch(statisticsProvider);
-    final hasTag = ref.watch(hasInboxTagProvider);
-    final inboxDocs = ref.watch(inboxProvider(_page));
-    final total = ref.watch(inboxTotalProvider);
-
-    final documents = switch (inboxDocs) {
-      AsyncData(:final value) => value,
-      _ => const [],
-    };
-
+    final l = context.l10n;
+    ref.listen(inboxProvider, (_, next) {
+      if (next is AsyncData) {
+        _extra.clear();
+        _page = 1;
+        _dismissed = null;
+      }
+    });
+    final first = ref.watch(inboxProvider);
     return RefreshIndicator(
-      onRefresh: _load,
-      child: Column(
-        children: [
-          // Header
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-            child: Row(
-              children: [
-                Icon(Icons.inbox_outlined, size: 20, color: context.colors.primary),
-                const SizedBox(width: 8),
-                Text(
-                  l.inboxTitle,
-                  style: context.text.titleMedium?.copyWith(fontWeight: FontWeight.w600),
-                ),
-                const SizedBox(width: 8),
-                CountBadge(total ?? 0),
-                const Spacer(),
-                if (documents.isNotEmpty)
-                  TextButton.icon(
-                    onPressed: () => _markAllDone(context, documents),
-                    icon: const Icon(Icons.check_all_outlined, size: 18),
-                    label: Text(l.inboxMarkAllDone),
-                  ),
-              ],
-            ),
-          ),
-          // Content
-          Expanded(
-            child: switch (inboxDocs) {
-              AsyncData(:final docs) => _buildContent(context, docs, hasTag ?? false),
-              AsyncError() => ErrorView(
-                error: ApiException(ApiErrorKind.network),
-                onRetry: _load,
+      onRefresh: _refresh,
+      child: CustomScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        slivers: [
+          if (_saving) const SliverToBoxAdapter(child: LinearProgressIndicator()),
+          if (stats.value?.fromCache == true || first.value?.fromCache == true)
+            SliverToBoxAdapter(
+              child: OfflineBanner(
+                updatedAt: first.value?.fromCache == true ? first.value?.updatedAt : stats.value?.updatedAt,
               ),
-              _ => const Center(child: CircularProgressIndicator()),
-            },
-          ),
+            ),
+          if (stats.hasError)
+            SliverFillRemaining(
+              hasScrollBody: false,
+              child: ErrorView(error: stats.error!, onRetry: _refresh),
+            )
+          else if (stats.value == null)
+            const SliverFillRemaining(child: Center(child: CircularProgressIndicator()))
+          else if (stats.value!.data.inboxTags.isEmpty)
+            SliverFillRemaining(
+              hasScrollBody: false,
+              child: EmptyState(icon: Icons.inbox_outlined, title: l.inboxNoTagTitle, message: l.inboxNoTagMessage),
+            )
+          else if (first.hasError)
+            SliverFillRemaining(
+              hasScrollBody: false,
+              child: ErrorView(error: first.error!, onRetry: _refresh),
+            )
+          else if (first.value == null)
+            const SliverFillRemaining(child: Center(child: CircularProgressIndicator()))
+          else
+            ..._documents(
+              first.value!.data,
+              stats.value!.data.inboxTags,
+              first.value!.fromCache || stats.value!.fromCache,
+            ),
         ],
       ),
     );
   }
 
-  Widget _buildContent(BuildContext context, List<Document> docs, bool hasTag) {
+  List<Widget> _documents(Paginated<Document> first, List<int> tags, bool offline) {
+    final docs = [...first.results, ..._extra]..removeWhere((d) => d.id == _dismissed);
     final l = context.l10n;
-
-    if (!hasTag) {
-      return EmptyState(
-        icon: Icons.inbox_outlined,
-        title: l.inboxEmptyTitle,
-        message: l.inboxEmptyNoInboxTag,
-      );
-    }
     if (docs.isEmpty) {
-      return EmptyState(
-        icon: Icons.task_alt,
-        title: l.inboxEmptyTitle,
-        message: l.inboxEmptyMessage,
-      );
-    }
-
-    return ListView.separated(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      itemCount: docs.length,
-      separatorBuilder: (_, __) => const Divider(height: 1),
-      itemBuilder: (context, index) {
-        final doc = docs[index];
-        return SwipeableCard(
-          onSwipeRight: () => _markDone(context, doc),
-          onSwipeLeft: () => _deleteDoc(context, doc),
-          child: DocumentCard(
-            document: doc,
-            onTap: () {
-              StatefulNavigationShell.maybeOf(context)?.goBranch(1);
-              context.go('${Routes.documents}/${doc.id}');
-            },
+      return [
+        SliverFillRemaining(
+          hasScrollBody: false,
+          child: Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    Icon(Icons.folder_outlined, size: 96, color: context.colors.onSurfaceVariant),
+                    Padding(
+                      padding: const EdgeInsets.only(top: 12),
+                      child: Icon(Icons.check, size: 34, color: context.colors.primary),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 24),
+                Text(l.inboxEmptyTitle, style: context.text.titleLarge?.copyWith(fontWeight: FontWeight.w600)),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(32, 12, 32, 0),
+                  child: Text(
+                    l.inboxEmptyMessage,
+                    textAlign: TextAlign.center,
+                    style: context.text.bodyLarge?.copyWith(color: context.colors.onSurfaceVariant),
+                  ),
+                ),
+              ],
+            ),
           ),
-        );
-      },
-    );
-  }
-
-  void _markDone(BuildContext context, Document doc) async {
-    final l = context.l10n;
-    final stats = ref.watch(statisticsProvider);
-    final client = ref.read(clientProvider);
-    try {
-      // Remove all inbox tags from the document
-      await client.bulkEdit([doc.id], 'modify_tags', {
-        'add': [],
-        'remove': stats.data.inboxTags,
-      });
-      // Show undo snackbar
-      showSnack(
-        context,
-        l.inboxSwipeRight,
-        action: SnackBarAction(
-          label: l.inboxUndo,
-          onPressed: () async {
-            // Re-add inbox tags
-            await client.bulkEdit([doc.id], 'add_tag', {'tags': stats.data.inboxTags});
-            if (mounted) _load();
-          },
         ),
-      );
-      if (mounted) _load();
-    } catch (e) {
-      showErrorSnack(context, e);
+      ];
     }
-  }
-
-  void _deleteDoc(BuildContext context, Document doc) async {
-    final l = context.l10n;
-    final confirmed = await confirmDialog(
-      context,
-      title: l.actionDelete,
-      message: l.inboxDeleteConfirm,
-      confirmLabel: l.actionDelete,
-      destructive: true,
-    );
-    if (!confirmed || !mounted) return;
-
-    final client = ref.read(clientProvider);
-    try {
-      await client.deleteDocument(doc.id);
-      if (mounted) _load();
-    } catch (e) {
-      showErrorSnack(context, e);
-    }
-  }
-
-  Future<void> _markAllDone(BuildContext context, List<Document> docs) async {
-    final l = context.l10n;
-    final stats = ref.watch(statisticsProvider);
-    final confirmed = await confirmDialog(
-      context,
-      title: l.inboxMarkAllDone,
-      message: l.inboxMarkAllDoneConfirm(count: docs.length),
-      confirmLabel: l.actionOk,
-      destructive: true,
-    );
-    if (!confirmed || !mounted) return;
-
-    final client = ref.read(clientProvider);
-    try {
-      final ids = docs.map((d) => d.id).toList();
-      await client.bulkEdit(ids, 'modify_tags', {
-        'add': [],
-        'remove': stats.data.inboxTags,
-      });
-      if (mounted) _load();
-    } catch (e) {
-      showErrorSnack(context, e);
-    }
-  }
-}
-
-/// Card that supports swipe right (mark done) and swipe left (delete).
-class SwipeableCard extends StatefulWidget {
-  const SwipeableCard({
-    super.key,
-    required this.child,
-    required this.onSwipeRight,
-    required this.onSwipeLeft,
-  });
-
-  final Widget child;
-  final VoidCallback onSwipeRight;
-  final VoidCallback onSwipeLeft;
-
-  @override
-  State<SwipeableCard> createState() => _SwipeableCardState();
-}
-
-class _SwipeableCardState extends State<SwipeableCard> {
-  double _offset = 0;
-  static const _threshold = 100.0;
-
-  @override
-  Widget build(BuildContext context) {
-    final isRight = _offset > 0;
-    final isLeft = _offset < 0;
-    final progress = _offset.abs().clamp(0.0, 1.0);
-
-    return GestureDetector(
-      onPanUpdate: (details) {
-        setState(() {
-          _offset = details.delta.dx;
-        });
-      },
-      onPanEnd: (details) {
-        if (_offset.abs() > _threshold) {
-          setState(() => _offset = _offset > 0 ? _threshold : -_threshold);
-          Future.delayed(const Duration(milliseconds: 200), () {
-            if (mounted) {
-              setState(() => _offset = 0);
-              if (_offset > 0) {
-                widget.onSwipeRight();
-              } else {
-                widget.onSwipeLeft();
-              }
-            }
-          });
-        } else {
-          setState(() => _offset = 0);
-        }
-      },
-      child: Transform.translate(
-        offset: Offset(_offset, 0),
-        child: Stack(
-          children: [
-            widget.child,
-            if (isRight)
-              Positioned.fill(
-                child: Container(
-                  color: Colors.green.withValues(alpha: 0.3 * progress),
-                  child: Center(
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(Icons.check, color: Colors.green, size: 32 * progress),
-                        const SizedBox(width: 8),
-                        Text(
-                          'Done',
-                          style: TextStyle(color: Colors.green, fontSize: 24 * progress),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
+    return [
+      SliverToBoxAdapter(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          child: Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.inbox_outlined, color: context.colors.primary),
+                  const SizedBox(width: 8),
+                  Text(l.navInbox, style: context.text.titleMedium),
+                  const SizedBox(width: 8),
+                  CountBadge(first.count - (_dismissed == null ? 0 : 1)),
+                ],
               ),
-            if (isLeft)
-              Positioned.fill(
-                child: Container(
-                  color: Colors.red.withValues(alpha: 0.3 * progress),
-                  child: Center(
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(Icons.delete, color: Colors.red, size: 32 * progress),
-                        const SizedBox(width: 8),
-                        Text(
-                          'Delete',
-                          style: TextStyle(color: Colors.red, fontSize: 24 * progress),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
+              TextButton.icon(
+                onPressed: offline || _saving ? null : () => _markAll(first, tags),
+                icon: const Icon(Icons.done_all),
+                label: Text(l.inboxMarkAllDone),
               ),
-          ],
+            ],
+          ),
         ),
       ),
-    );
+      SliverPadding(
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        sliver: SliverList.separated(
+          itemCount: docs.length,
+          separatorBuilder: (_, _) => const SizedBox(height: 8),
+          itemBuilder: (_, index) => _card(docs[index], tags, offline),
+        ),
+      ),
+      if (!offline && (_page == 1 ? first.hasMore : _hasNext))
+        SliverToBoxAdapter(
+          child: Center(
+            child: _loadingMore
+                ? const CircularProgressIndicator()
+                : TextButton(onPressed: () => _loadMore(first), child: Text(l.inboxLoadMore)),
+          ),
+        ),
+      const SliverToBoxAdapter(child: SizedBox(height: 16)),
+    ];
   }
 }
