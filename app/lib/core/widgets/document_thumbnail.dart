@@ -31,8 +31,14 @@ class ThumbnailCache {
     return File(p.join(dir.path, '$docId-${version.hashCode.toUnsigned(32)}.img'));
   }
 
-  static Future<int> sizeBytes() async {
-    final dir = await root();
+  static Future<Directory> _directory(String? accountId) async {
+    final base = await root();
+    return accountId == null ? base : Directory(p.join(base.path, accountId));
+  }
+
+  static Future<int> sizeBytes({String? accountId}) async {
+    final dir = await _directory(accountId);
+    if (!await dir.exists()) return 0;
     var total = 0;
     await for (final e in dir.list(recursive: true)) {
       if (e is File) total += await e.length();
@@ -40,10 +46,10 @@ class ThumbnailCache {
     return total;
   }
 
-  static Future<void> clear() async {
-    final dir = await root();
+  static Future<void> clear({String? accountId}) async {
+    final dir = await _directory(accountId);
     if (await dir.exists()) await dir.delete(recursive: true);
-    await dir.create(recursive: true);
+    if (accountId == null) await dir.create(recursive: true);
   }
 }
 
