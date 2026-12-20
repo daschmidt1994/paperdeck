@@ -1,195 +1,129 @@
-/// Typed Dio client for the push server REST API.
-/// All endpoints are read from [docs/dev/push-server-api.md] (the canonical source of truth).
-
 import 'package:dio/dio.dart';
 
-final class PushServerClient {
+import '../../core/api/api_exception.dart';
+
+typedef Json = Map<String, dynamic>;
+
+/// Dedicated client. Never forward a push or Paperless token to a redirect.
+class PushServerClient {
+  PushServerClient({required String baseUrl, required String token, Dio? dio})
+    : _dio = dio ?? Dio() {
+    _dio.options
+      ..baseUrl = '${baseUrl.replaceFirst(RegExp(r'/+$'), '')}/api/v1/'
+      ..headers = {'Authorization': 'Bearer $token'}
+      ..followRedirects = false
+      ..connectTimeout = const Duration(seconds: 12)
+      ..receiveTimeout = const Duration(seconds: 30);
+  }
   final Dio _dio;
-  final String baseUrl;
+  void close() => _dio.close();
 
-  PushServerClient({required Dio dio, required this.baseUrl})
-    : _dio = dio..options.baseUrl = baseUrl;
-
-  /// Auth header helper – called before each request via an interceptor in production code.
-  void setAuth(String token) => _dio.options.headers['Authorization'] = 'Bearer $token';
-  void clearAuth() => _dio.options.headers.remove('Authorization');
-
-  // ── status / me / vapid ──────────────────────────────────────────────
-
-  Future<Map<String, dynamic>> status() async {
-    final r = await _dio.get('/api/v1/status');
-    return r.data as Map<String, dynamic>;
-  }
-
-  Future<Map<String, dynamic>> me() async {
-    final r = await _dio.get('/api/v1/me');
-    return r.data as Map<String, dynamic>;
-  }
-
-  Future<String> vapidPublicKey() async {
-    final r = await _dio.get('/api/v1/vapid');
-    return (r.data as Map<String, dynamic>)['public_key'] as String;
-  }
-
-  // ── instances ────────────────────────────────────────────────────────
-
-  Future<List<Map<String, dynamic>>> listInstances() async {
-    final r = await _dio.get('/api/v1/instances');
-    return List<Map<String, dynamic>>.from(r.data);
-  }
-
-  Future<Map<String, dynamic>> createInstance({
-    required String name, required String baseUrl, required String token,
-    Map<String, String>? headers, String? caPem, bool verifyTls = true, int? pollInterval,
+  Future<T> _request<T>(
+    String path, {
+    String method = 'GET',
+    Json? data,
+    Json? query,
   }) async {
-    final r = await _dio.post('/api/v1/instances', data: {
-      'name': name, 'base_url': baseUrl, 'token': token,
-      if (headers != null) 'headers': headers,
-      if (caPem != null) 'ca_pem': caPem,
-      'verify_tls': verifyTls,
-      if (pollInterval != null) 'poll_interval': pollInterval,
-    });
-    return r.data as Map<String, dynamic>;
+    try {
+      final response = await _dio.request<dynamic>(
+        path,
+        data: data,
+        queryParameters: query,
+        options: Options(method: method),
+      );
+      return response.data as T;
+    } on DioException catch (e) {
+      // Validation errors can echo request fields. Do not retain them.
+      final status = e.response?.statusCode;
+      throw ApiException(switch (status) {
+        400 || 409 || 422 => ApiErrorKind.validation,
+        _ => ApiException.from(e).kind,
+      }, statusCode: status);
+    }
   }
 
-  Future<void> deleteInstance(String id) async =>
-      _dio.delete('/api/v1/instances/$id');
-
-  Future<void> testInstance(String instanceId) async {
-    final r = await _dio.post('/api/v1/instances/$instanceId/test');
-    return r.data as Map<String, dynamic>;
-  }
-
-  Future<Map<String, dynamic>> setupWorkflow(String instanceId, {bool rotateSecret = false}) async {
-    final r = await _dio.post(
-      '/api/v1/instances/$instanceId/paperless-workflow',
-      data: {'rotate_secret': rotateSecret},
-    );
-    return r.data as Map<String, dynamic>;
-  }
-
-  // ── devices ──────────────────────────────────────────────────────────
-
-  Future<List<Map<String, dynamic>>> listDevices() async {
-    final r = await _dio.get('/api/v1/devices');
-    return List<Map<String, dynamic>>.from(r.data);
-  }
-
-  /// Register a device with the server. Returns the created device object.
-  Future<Map<String, dynamic>> registerDevice({
+  Future<List<Json>> _list(String path) async =>
+      (await _request<List>(path)).cast<Json>();
+  Future<Json> status() => _request('status');
+  Future<Json> me() => _request('me');
+  Future<String> vapidPublicKey() async =>
+      (await _request<Json>('vapid'))['public_key'] as String;
+  Future<List<Json>> listInstances() => _list('instances');
+  Future<Json> createInstance({
     required String name,
-    String platform = 'android',
-    required String transport,  // unifiedpush | ntfy | apns | fcm
-    String? endpoint,           // UnifiedPush endpoint, FCM registration token, or ntfy topic
-    String? p256dh,             // UnifiedPush pubKeySet.pubKey
-    String? auth,               // UnifiedPush pubKeySet.auth
-    String? ntfyServer,
-    String? ntfyTopic,
-    String? ntfyToken,
-    String? apnsToken,          // APNs device token (hex)
-    String? apnsEnvironment,    // sandbox | production (apns only)
-    String? fcmServiceAccount,  // JSON service account (fcm only)
-    List<String>? instanceIds,
-    String privacy = 'minimal',
-    String? quietStart,
-    String? quietEnd,
-    String quietTz = 'UTC',
-    bool enabled = true,
-  }) async {
-    final data = <String, dynamic>{
+    required String baseUrl,
+    required String token,
+  }) => _request(
+    'instances',
+    method: 'POST',
+    data: {'name': name, 'base_url': baseUrl, 'token': token},
+  );
+  Future<Json> setupWorkflow(String id, {String? webhookSecret}) => _request(
+    'instances/$id/paperless-workflow',
+    method: 'POST',
+    data: {
+      'rotate_secret': webhookSecret == null,
+      if (webhookSecret != null) 'webhook_secret': webhookSecret,
+    },
+  );
+
+  Future<List<Json>> listDevices() => _list('devices');
+  Future<Json> getDevice(String id) => _request('devices/$id');
+  Future<Json> registerDevice({
+    required String name,
+    required String transport,
+    required String instanceId,
+    required Json subscription,
+    Json preferences = const {},
+  }) => _request(
+    'devices',
+    method: 'POST',
+    data: {
+      ...preferences,
+      ...subscription,
       'name': name,
-      'platform': platform,
+      'platform': transport == 'apns' ? 'ios' : 'android',
       'transport': transport,
-      if (endpoint != null) 'endpoint': endpoint,
-      if (p256dh != null) 'p256dh': p256dh,
-      if (auth != null) 'auth': auth,
-      if (ntfyServer != null) 'ntfy_server': ntfyServer,
-      if (ntfyTopic != null) 'ntfy_topic': ntfyTopic,
-      if (ntfyToken != null) 'ntfy_token': ntfyToken,
-      if (apnsToken != null) 'apns_token': apnsToken,
-      if (apnsEnvironment != null) 'apns_environment': apnsEnvironment,
-      if (fcmServiceAccount != null) 'fcm_service_account': fcmServiceAccount,
-      if (instanceIds != null && instanceIds.isNotEmpty) 'instance_ids': instanceIds,
-      'privacy': privacy,
-      if (quietStart != null) 'quiet_start': quietStart,
-      if (quietEnd != null) 'quiet_end': quietEnd,
-      'quiet_tz': quietTz,
-      'enabled': enabled,
-    };
-    final r = await _dio.post('/api/v1/devices', data: data);
-    return r.data as Map<String, dynamic>;
-  }
+      'instance_ids': [instanceId],
+    },
+  );
+  Future<Json> patchDevice(String id, Json fields) =>
+      _request('devices/$id', method: 'PATCH', data: fields);
+  Future<void> deleteDevice(String id) =>
+      _request('devices/$id', method: 'DELETE');
+  Future<Json> testDevice(String id) =>
+      _request('devices/$id/test', method: 'POST');
 
-  Future<void> patchDevice(String id, Map<String, dynamic> fields) async =>
-      _dio.patch('/api/v1/devices/$id', data: fields);
+  Future<List<Json>> listRules() => _list('rules');
+  Future<Json> getRule(String id) => _request('rules/$id');
+  Future<Json> createRule(Json fields) =>
+      _request('rules', method: 'POST', data: fields);
+  Future<Json> patchRule(String id, Json fields) =>
+      _request('rules/$id', method: 'PATCH', data: fields);
+  Future<void> deleteRule(String id) => _request('rules/$id', method: 'DELETE');
 
-  Future<void> deleteDevice(String id) async =>
-      _dio.delete('/api/v1/devices/$id');
-
-  Future<Map<String, dynamic>> testDevice(String deviceId) async {
-    final r = await _dio.post('/api/v1/devices/$deviceId/test');
-    return r.data as Map<String, dynamic>;
-  }
-
-  // ── rules ────────────────────────────────────────────────────────────
-
-  Future<List<Map<String, dynamic>>> listRules() async {
-    final r = await _dio.get('/api/v1/rules');
-    return List<Map<String, dynamic>>.from(r.data);
-  }
-
-  Future<Map<String, dynamic>> createRule({
-    required String name,
-    String? instanceId,
-    List<String>? eventTypes,
-    Map<String, dynamic>? conditions,
-    String priority = 'default',
-    String? channel_id,
-    bool bypassQuietHours = false,
-  }) async {
-    final r = await _dio.post('/api/v1/rules', data: {
-      'name': name,
-      if (instanceId != null) 'instance_id': instanceId,
-      if (eventTypes != null && eventTypes.isNotEmpty) 'event_types': eventTypes,
-      if (conditions != null) 'conditions': conditions,
-      'priority': priority,
-      if (channel_id != null) 'channel_id': channel_id,
-      'bypass_quiet_hours': bypassQuietHours,
-    });
-    return r.data as Map<String, dynamic>;
-  }
-
-  Future<Map<String, dynamic>> patchRule(String id, Map<String, dynamic> fields) async =>
-      _dio.patch('/api/v1/rules/$id', data: fields);
-
-  Future<void> deleteRule(String id) async => _dio.delete('/api/v1/rules/$id');
-
-  // ── events (history) ─────────────────────────────────────────────────
-
-  Future<Map<String, dynamic>> listEvents({
+  Future<Json> listEvents({
     String? device,
-    bool? unread,
+    bool unread = false,
     String? cursor,
     int limit = 50,
-  }) async {
-    final query = <String, dynamic>{};
-    if (device != null) query['device'] = device;
-    if (unread != null) query['unread'] = unread;
-    if (cursor != null) query['cursor'] = cursor;
-    query['limit'] = limit.clamp(1, 200);
-    final r = await _dio.get('/api/v1/events', queryParameters: query);
-    return r.data as Map<String, dynamic>;
-  }
-
-  Future<Map<String, dynamic>> markRead(String eventId, {String? device}) async {
-    final query = device != null ? {'device': device} : null;
-    final r = await _dio.post('/api/v1/events/$eventId/read', queryParameters: query);
-    return r.data as Map<String, dynamic>;
-  }
-
-  Future<Map<String, dynamic>> markAllRead({String? device}) async {
-    final body = device != null ? {'device': device} : null;
-    final r = await _dio.post('/api/v1/events/read-all', data: body);
-    return r.data as Map<String, dynamic>;
-  }
+  }) => _request(
+    'events',
+    query: {
+      if (device != null) 'device': device,
+      'unread': unread,
+      if (cursor != null) 'cursor': cursor,
+      'limit': limit,
+    },
+  );
+  Future<Json> markRead(String eventId, {String? device}) => _request(
+    'events/$eventId/read',
+    method: 'POST',
+    query: {if (device != null) 'device': device},
+  );
+  Future<Json> markAllRead({String? device}) => _request(
+    'events/read-all',
+    method: 'POST',
+    data: {if (device != null) 'device': device},
+  );
 }

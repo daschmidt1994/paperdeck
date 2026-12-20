@@ -91,6 +91,7 @@ class AccountStore {
       ..removeWhere((a) => a.id == id);
     await _kv.write(_accountsKey, ServerAccount.listToJson(list));
     await _kv.delete(_secretsKey(id));
+    await _kv.delete('push.$id'); // Remove the paired push server's credentials too.
     if (await activeId() == id) {
       if (list.isEmpty) {
         await _kv.delete(_activeKey);
