@@ -14,7 +14,8 @@ runs:
         java-version: '17'
     - if: inputs.android == 'true'
       shell: bash
-      run: sdkmanager "platforms;android-37.0" "build-tools;37.0.0"
+      # sdkmanager is not on PATH on ubuntu runners; use the preinstalled cmdline-tools.
+      run: (yes || true) | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;37.0.0" > /dev/null
     - uses: subosito/flutter-action@v2.24.0
       with:
         flutter-version: '3.50.3'
