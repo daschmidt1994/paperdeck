@@ -23,7 +23,8 @@ LABEL org.opencontainers.image.title="Paperdeck push server" \
 ENV PATH="/opt/venv/bin:$PATH" \
     PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
-    PAPERDECK_DATA_DIR=/data
+    PAPERDECK_DATA_DIR=/data \
+    PAPERDECK_BUILD_VERSION=${VERSION}
 
 RUN groupadd --gid 10001 paperdeck \
  && useradd --uid 10001 --gid 10001 --no-create-home --shell /usr/sbin/nologin paperdeck \
