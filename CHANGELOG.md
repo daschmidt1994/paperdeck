@@ -5,6 +5,14 @@ and [Semantic Versioning](https://semver.org/). Dates indicate publication.
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-20
+
+### Added
+
+- Quick edit: tapping the tag row or the correspondent line of a document card (documents, inbox, search) or the
+  header of the document view opens a sheet with all tags, correspondents and document types as chips. Every tap is
+  saved immediately; searching shows matches across all three and offers to create a missing tag.
+
 ## [0.1.0] - 2026-12-20
 
 First test release. Android is the primary target; iOS builds are best effort.

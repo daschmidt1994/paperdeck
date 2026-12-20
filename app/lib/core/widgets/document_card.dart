@@ -20,6 +20,7 @@ class DocumentCard extends ConsumerWidget {
     this.trailing,
     this.highlight,
     this.hero = false,
+    this.onQuickEdit,
   });
 
   final Document document;
@@ -32,6 +33,9 @@ class DocumentCard extends ConsumerWidget {
   /// Optional search highlight snippet (plain text).
   final String? highlight;
   final bool hero;
+
+  /// Tapping the correspondent line or the tag row opens the quick editor instead of the document.
+  final VoidCallback? onQuickEdit;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -90,6 +94,8 @@ class DocumentCard extends ConsumerWidget {
     }
 
     final compact = mode == DocumentViewMode.compact;
+    Widget quick(Widget child) =>
+        onQuickEdit == null ? child : InkWell(onTap: onQuickEdit, borderRadius: BorderRadius.circular(8), child: child);
     Widget fact(IconData icon, String text) => Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -148,11 +154,13 @@ class DocumentCard extends ConsumerWidget {
                     ),
                     const SizedBox(height: 4),
                     if (correspondent != null || (!compact && type != null))
-                      Text(
-                        [correspondent?.name, if (!compact) type?.name].whereType<String>().join(' · '),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: context.text.bodyMedium?.copyWith(color: context.colors.onSurfaceVariant),
+                      quick(
+                        Text(
+                          [correspondent?.name, if (!compact) type?.name].whereType<String>().join(' · '),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: context.text.bodyMedium?.copyWith(color: context.colors.onSurfaceVariant),
+                        ),
                       ),
                     if (document.created != null || document.archiveSerialNumber != null)
                       Padding(
@@ -178,16 +186,39 @@ class DocumentCard extends ConsumerWidget {
                           style: context.text.bodySmall?.copyWith(fontStyle: FontStyle.italic),
                         ),
                       ),
-                    if (!compact && tags.isNotEmpty)
+                    if (!compact && (tags.isNotEmpty || onQuickEdit != null))
                       Padding(
-                        padding: const EdgeInsets.only(top: 8),
-                        child: Wrap(
-                          spacing: 6,
-                          runSpacing: 4,
-                          children: [
-                            for (final t in tags.take(4)) TagChip(name: t.name, color: t.color, textColor: t.textColor),
-                            if (tags.length > 4) TagChip(name: '+${tags.length - 4}'),
-                          ],
+                        padding: const EdgeInsets.only(top: 6),
+                        child: quick(
+                          Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 2),
+                            child: Wrap(
+                              spacing: 6,
+                              runSpacing: 4,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              children: [
+                                for (final t in tags.take(4))
+                                  TagChip(name: t.name, color: t.color, textColor: t.textColor),
+                                if (tags.length > 4) TagChip(name: '+${tags.length - 4}'),
+                                if (onQuickEdit != null)
+                                  Tooltip(
+                                    message: context.l10n.docsQuickEdit,
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                      decoration: BoxDecoration(
+                                        borderRadius: BorderRadius.circular(8),
+                                        border: Border.all(color: context.colors.outlineVariant),
+                                      ),
+                                      child: Icon(
+                                        Icons.edit_outlined,
+                                        size: 16,
+                                        color: context.colors.onSurfaceVariant,
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
                         ),
                       ),
                   ],

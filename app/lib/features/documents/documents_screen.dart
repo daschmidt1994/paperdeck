@@ -377,6 +377,7 @@ class _DocumentsScreenState extends ConsumerState<DocumentsScreen> {
               query: query,
               mode: mode,
               selected: selected.keys.toSet(),
+              quickEdit: selected.isEmpty,
               onLongPress: toggle,
               onTap: (doc) {
                 if (selected.isNotEmpty) {
