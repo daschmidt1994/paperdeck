@@ -45,13 +45,16 @@ void main() {
   test('account boundaries protect failed rows and explicit retry clears errors', () async {
     await queue.save('id', 'file', Uint8List(1), const UploadMetadata());
     final item = (await queue.list()).single;
+    await queue.pause(item.id);
+    expect((await queue.find(item.id))!.pending, isFalse);
+    expect(await db.queuedUpload('b', item.id), isNull);
     await queue.mark(item, 'server error');
     expect(await db.uploadQueue('b'), isEmpty);
     await db.setUploadError('b', 'id', null);
     await db.removeUploadQueue('b', 'id');
     expect((await queue.list()).single.error, 'server error');
     await queue.mark(item, null);
-    expect((await queue.list()).single.error, isNull);
+    expect((await queue.list()).single.pending, isTrue);
     await db.clearAccount('a', support: dir);
     expect(await CacheDb.uploadDirectory(dir, 'a').exists(), isFalse);
     expect(await queue.list(), isEmpty);

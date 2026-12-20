@@ -64,10 +64,27 @@ class _Network extends Fake implements Connectivity {
 
 class _Queue extends Fake implements UploadQueue {
   final entries = <QueuedUpload>[];
+  Completer<void>? writing;
+  @override
+  Future<QueuedUpload?> find(String id) async => entries.where((e) => e.id == id).firstOrNull;
+  @override
+  Future<void> pause(String id) async {
+    final item = (await find(id))!;
+    entries[entries.indexOf(item)] = QueuedUpload(
+      id: id,
+      path: id,
+      name: item.name,
+      created: item.created,
+      metadata: item.metadata,
+      paused: true,
+    );
+  }
+
   @override
   Future<List<QueuedUpload>> list() async => entries.toList();
   @override
   Future<void> save(String id, String name, Uint8List bytes, UploadMetadata metadata) async {
+    if (writing != null) await writing!.future;
     entries.add(QueuedUpload(id: id, path: id, name: name, created: DateTime.now(), metadata: metadata.toJson()));
   }
 
@@ -170,6 +187,45 @@ void main() {
     await sending;
     expect(current().phase, UploadPhase.cancelled);
     expect(queue.entries, isEmpty);
+    container.dispose();
+  });
+
+  testWidgets('cancelling a queued transfer keeps the copy until explicit retry', (tester) async {
+    await start(tester);
+    network.online = false;
+    await send();
+    client.block = true;
+    network.online = true;
+    network.stream.add([ConnectivityResult.wifi]);
+    await tester.pump();
+    controller.cancel(current().id);
+    await tester.pump();
+    expect(current().phase, UploadPhase.cancelled);
+    expect(queue.entries.single.paused, isTrue);
+    client.block = false;
+    await controller.retryPending();
+    expect(client.posts, 1);
+    await controller.retry(queue.entries.single);
+    expect(client.posts, 2);
+    expect(queue.entries, isEmpty);
+    container.dispose();
+  });
+
+  testWidgets('a reconnect during an offline write does not strand the new file', (tester) async {
+    await start(tester);
+    network.online = false;
+    queue.writing = Completer<void>();
+    final sending = send();
+    await tester.pump();
+    network.online = true;
+    network.stream.add([ConnectivityResult.wifi]);
+    await tester.pump();
+    queue.writing!.complete();
+    await sending;
+    await tester.pump();
+    expect(client.posts, 1);
+    expect(queue.entries, isEmpty);
+    expect(current().phase, UploadPhase.processing);
     container.dispose();
   });
 

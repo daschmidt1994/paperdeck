@@ -40,6 +40,8 @@ class UploadController extends Notifier<List<UploadStatus>> {
   final _timers = <Timer>{};
   final _locked = <String>{};
   bool _draining = false;
+  bool _drainAgain = false;
+  int _connections = 0;
 
   @override
   List<UploadStatus> build() {
@@ -49,7 +51,10 @@ class UploadController extends Notifier<List<UploadStatus>> {
     final network = ref.watch(connectivityProvider);
     final subscription = network.onConnectivityChanged.listen(
       (types) {
-        if (session.mounted && _online(types)) unawaited(retryPending());
+        if (session.mounted && _online(types)) {
+          _connections++;
+          unawaited(retryPending());
+        }
       },
       onError: (Object _) {
         // The upload itself still detects network failures without radio information.
@@ -67,6 +72,7 @@ class UploadController extends Notifier<List<UploadStatus>> {
       _transfers.clear();
       _locked.clear();
       _draining = false;
+      _drainAgain = false;
     });
     scheduleMicrotask(() {
       if (session.mounted) unawaited(retryPending());
@@ -105,7 +111,10 @@ class UploadController extends Notifier<List<UploadStatus>> {
   }
 
   Future<void> retryPending() async {
-    if (_draining) return;
+    if (_draining) {
+      _drainAgain = true;
+      return;
+    }
     _draining = true;
     final session = ref;
     final queue = ref.read(uploadQueueProvider);
@@ -113,12 +122,18 @@ class UploadController extends Notifier<List<UploadStatus>> {
       if (!await _connected() || !session.mounted) return;
       for (final item in await queue.list()) {
         if (!session.mounted) return;
-        if (item.error == null) await retry(item, automatic: true);
+        if (item.pending) await retry(item, automatic: true);
       }
     } catch (_) {
       if (session.mounted) session.invalidate(queuedUploadsProvider);
     } finally {
-      if (session.mounted) _draining = false;
+      if (session.mounted) {
+        _draining = false;
+        if (_drainAgain) {
+          _drainAgain = false;
+          unawaited(retryPending());
+        }
+      }
     }
   }
 
@@ -128,8 +143,8 @@ class UploadController extends Notifier<List<UploadStatus>> {
     final queue = ref.read(uploadQueueProvider);
     try {
       // A manual retry or delete can finish while an earlier batch drains.
-      final current = (await queue.list()).where((e) => e.id == item.id).firstOrNull;
-      if (!session.mounted || current == null || (automatic && current.error != null)) return;
+      final current = await queue.find(item.id);
+      if (!session.mounted || current == null || (automatic && !current.pending)) return;
       await _send(item.id, queue.source(current), UploadMetadata.fromJson(current.metadata), queued: current);
     } catch (e) {
       if (session.mounted) _emit(UploadStatus(item.id, item.name, UploadPhase.failed, error: e));
@@ -156,9 +171,15 @@ class UploadController extends Notifier<List<UploadStatus>> {
     final session = ref;
     final client = ref.read(clientProvider);
     final queue = ref.read(uploadQueueProvider);
+    final connections = _connections;
     final token = _transfers[id] = CancelToken();
     void update(UploadPhase phase, {double? progress, Object? error}) {
       if (session.mounted) _emit(UploadStatus(id, file.name, phase, progress: progress, error: error));
+    }
+
+    Future<void> cancelled() async {
+      if (queued != null) await queue.pause(id);
+      update(UploadPhase.cancelled);
     }
 
     update(UploadPhase.sending);
@@ -167,7 +188,7 @@ class UploadController extends Notifier<List<UploadStatus>> {
       if (!session.mounted) return;
       final online = await _connected();
       if (!session.mounted) return;
-      if (token.isCancelled) return update(UploadPhase.cancelled);
+      if (token.isCancelled) return await cancelled();
       final String taskId;
       try {
         if (!online) throw ApiException(ApiErrorKind.network);
@@ -189,11 +210,18 @@ class UploadController extends Notifier<List<UploadStatus>> {
         );
       } on ApiException catch (e) {
         if (!session.mounted) return;
-        if (token.isCancelled || e.kind == ApiErrorKind.cancelled) return update(UploadPhase.cancelled);
+        if (token.isCancelled || e.kind == ApiErrorKind.cancelled) return await cancelled();
         if (!e.isOfflineError) rethrow;
         if (queued == null) {
           await queue.save(id, file.name, bytes, metadata);
-        } else if (queued.error != null) {
+          if (!session.mounted) return;
+          if (token.isCancelled) {
+            await queue.pause(id);
+            return update(UploadPhase.cancelled);
+          }
+          // A reconnect can happen before the row is visible to the retry loop.
+          if (_connections != connections) unawaited(retryPending());
+        } else if (!queued.pending) {
           await queue.mark(queued, null);
         }
         return update(UploadPhase.queued);
