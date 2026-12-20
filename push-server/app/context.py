@@ -10,8 +10,10 @@ from datetime import timedelta
 from sqlalchemy import Engine, delete
 from sqlalchemy.orm import Session, sessionmaker
 
+from .apns import ApnsProvider
 from .config import Settings
 from .db import session_scope, utcnow
+from .fcm import FCMProvider
 from .ratelimit import Limiters
 from .security import Crypto, sanitize
 
@@ -29,6 +31,31 @@ class AppContext:
     etags: dict[str, str] = field(default_factory=dict)
     background: set[asyncio.Task] = field(default_factory=set)
     _error_events: dict[str, float] = field(default_factory=dict)
+
+    apns: ApnsProvider | None = field(init=False, default=None)
+    fcm: FCMProvider | None = field(init=False, default=None)
+
+    def __post_init__(self):
+        cfg = self.settings
+        if (cfg.apns_key or cfg.apns_key_file) and cfg.apns_team_id and cfg.apns_key_id and cfg.apns_topic:
+            try:
+                self.apns = ApnsProvider(cfg)
+            except Exception:
+                log.error("Invalid APNs operator configuration, disabling APNs")
+        if cfg.fcm_service_account_json or cfg.fcm_service_account_file:
+            try:
+                self.fcm = FCMProvider(cfg)
+            except Exception:
+                log.error("Invalid FCM operator configuration, disabling FCM")
+
+    @property
+    def transports(self) -> list[str]:
+        names = ["unifiedpush", "ntfy"]
+        if self.apns:
+            names.append("apns")
+        if self.fcm:
+            names.append("fcm")
+        return names
 
     def lock_for(self, instance_id: str) -> asyncio.Lock:
         return self.instance_locks.setdefault(instance_id, asyncio.Lock())

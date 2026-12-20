@@ -88,13 +88,16 @@ class Device(Base):
     user_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
     name: Mapped[str] = mapped_column(String(100))
     platform: Mapped[str] = mapped_column(String(20), default="android")
-    transport: Mapped[str] = mapped_column(String(20))  # unifiedpush | ntfy
+    transport: Mapped[str] = mapped_column(String(20))  # unifiedpush | ntfy | apns | fcm
     endpoint: Mapped[str | None] = mapped_column(Text, nullable=True)
     p256dh_enc: Mapped[str | None] = mapped_column(Text, nullable=True)
     auth_enc: Mapped[str | None] = mapped_column(Text, nullable=True)
     ntfy_server: Mapped[str | None] = mapped_column(String(500), nullable=True)
     ntfy_topic: Mapped[str | None] = mapped_column(String(100), nullable=True)
     ntfy_token_enc: Mapped[str | None] = mapped_column(Text, nullable=True)
+    apns_token_enc: Mapped[str | None] = mapped_column(Text, nullable=True)
+    apns_environment: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    fcm_token_enc: Mapped[str | None] = mapped_column(Text, nullable=True)
     instance_ids: Mapped[list[str]] = mapped_column(JSON, default=list)  # empty = all of the user's instances
     privacy: Mapped[str] = mapped_column(String(20), default="minimal")  # hidden | minimal | full
     quiet_start: Mapped[str | None] = mapped_column(String(5), nullable=True)

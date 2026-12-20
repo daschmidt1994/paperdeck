@@ -1,0 +1,202 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../app/router.dart';
+import '../../core/accounts/account_store.dart';
+import '../../core/accounts/session.dart';
+import 'push_notifications.dart';
+import 'push_payload.dart';
+import 'push_server_client.dart';
+import 'push_server_store.dart';
+import 'unified_push.dart';
+
+const _options = FirebaseOptions(
+  apiKey: String.fromEnvironment('FIREBASE_API_KEY'),
+  appId: String.fromEnvironment('FIREBASE_APP_ID'),
+  projectId: String.fromEnvironment('FIREBASE_PROJECT_ID'),
+  messagingSenderId: String.fromEnvironment('FIREBASE_SENDER_ID'),
+);
+bool get firebaseConfigured => [
+  _options.apiKey,
+  _options.appId,
+  _options.projectId,
+  _options.messagingSenderId,
+].every((v) => v.isNotEmpty);
+const _apple = MethodChannel('paperdeck/push');
+Future<FirebaseApp>? _firebase;
+Future<FirebaseApp> _initFirebase() =>
+    _firebase ??= Firebase.initializeApp(options: _options);
+
+@pragma('vm:entry-point')
+Future<void> firebaseBackgroundMessage(RemoteMessage message) async {
+  if (!firebaseConfigured) return;
+  await _initFirebase();
+  await initNotifications();
+  await showPush(message.data);
+}
+
+/// Use registration tokens for the server's HTTP v1 message.token contract.
+/// The newer Firebase installation-ID API requires a different sender contract.
+Future<String> _registrationToken() async {
+  // ignore: deprecated_member_use
+  final token = await FirebaseMessaging.instance.getToken();
+  if (token == null || token.isEmpty) throw StateError('No FCM token');
+  return token;
+}
+
+Future<Json> nativeSubscription(String transport) async {
+  if (transport == 'apns') {
+    final fields = await _apple
+        .invokeMapMethod<String, dynamic>('register')
+        .timeout(const Duration(seconds: 60));
+    if (fields != null) return fields;
+  } else if (transport == 'fcm' && firebaseConfigured) {
+    await _initFirebase();
+    return {'fcm_token': await _registrationToken()};
+  }
+  throw StateError('Transport unavailable');
+}
+
+Future<Map<String, PushServerConnection>> _connections(
+  SecureKeyValue kv,
+) async {
+  final store = PushServerStore(kv);
+  final result = <String, PushServerConnection>{};
+  for (final a in await AccountStore(kv).accounts()) {
+    final c = await store.load(a.id);
+    if (c != null && c.deviceId != null) result[a.id] = c;
+  }
+  return result;
+}
+
+Future<void> _refresh(
+  SecureKeyValue kv,
+  String transport,
+  Json fields, [
+  String? account,
+]) async {
+  for (final entry in (await _connections(kv)).entries) {
+    final c = entry.value;
+    if (c.transport != transport || (account != null && account != entry.key)) {
+      continue;
+    }
+    final api = c.client();
+    try {
+      await api.patchDevice(c.deviceId!, fields);
+    } finally {
+      api.close();
+    }
+  }
+}
+
+Future<void> _initUnified(SecureKeyValue kv) async {
+  await UnifiedPush.initialize(
+    onRefresh: (data, id) =>
+        _refresh(kv, 'unifiedpush', data, id).ignoreErrors(),
+    onMessage: (data, id) async {
+      final c = await PushServerStore(kv).load(id);
+      if (c?.transport == 'unifiedpush') await showPush(data);
+    },
+  );
+}
+
+Future<void> unifiedPushBackground() async {
+  await initNotifications();
+  await _initUnified(PlatformSecureKeyValue());
+}
+
+// Optional platform services must not prevent login or interrupt the other transport.
+// The settings card retries registration interactively and reports failures.
+extension on Future<void> {
+  Future<void> ignoreErrors() async {
+    try {
+      await this;
+    } catch (_) {
+      return;
+    }
+  }
+}
+
+final pushBootstrapProvider = Provider<void>((ref) {
+  unawaited(initPush(ref).ignoreErrors());
+});
+
+Future<void> initPush(Ref ref) async {
+  if (!Platform.isIOS && !Platform.isAndroid) return;
+  final kv = ref.read(secureKeyValueProvider);
+  Future<void> open(Json data) async {
+    final session = await ref.read(sessionProvider.future);
+    if (!session.isLoggedIn) return;
+    final map = <String, String>{};
+    for (final entry in (await _connections(kv)).entries) {
+      final instance = entry.value.instanceId;
+      if (instance != null) map[instance] = entry.key;
+    }
+    final route = PushPayload(data).route(map);
+    if (route != null && ref.mounted) ref.read(routerProvider).go(route);
+  }
+
+  void tap(Json data) => unawaited(open(data).ignoreErrors());
+
+  if (Platform.isIOS) {
+    _apple.setMethodCallHandler((call) async {
+      if (call.arguments is! Map) return;
+      final data = Json.from(call.arguments as Map);
+      if (call.method == 'tap') tap(data);
+      if (call.method == 'token') {
+        await _refresh(kv, 'apns', data).ignoreErrors();
+      }
+    });
+    final launch = await _apple.invokeMapMethod<String, dynamic>(
+      'launchPayload',
+    );
+    if (launch != null) tap(launch);
+    if ((await _connections(kv)).values.any((c) => c.transport == 'apns')) {
+      await _apple.invokeMethod<void>('renew');
+    }
+    return;
+  }
+  await initNotifications(tap).ignoreErrors();
+  unawaited(_restoreUnified(kv).ignoreErrors());
+  if (!firebaseConfigured) return;
+  await _initFirebase();
+  FirebaseMessaging.onBackgroundMessage(firebaseBackgroundMessage);
+  final messaging = FirebaseMessaging.instance;
+  final foreground = FirebaseMessaging.onMessage.listen(
+    (m) => showPush(m.data).ignoreErrors(),
+  );
+  final opened = FirebaseMessaging.onMessageOpenedApp.listen(
+    (m) => tap(m.data),
+  );
+  void refresh(String token) =>
+      unawaited(_refresh(kv, 'fcm', {'fcm_token': token}).ignoreErrors());
+  // Server addresses FCM registration tokens, not installation IDs.
+  // ignore: deprecated_member_use
+  final refreshed = messaging.onTokenRefresh.listen(refresh);
+  ref.onDispose(() {
+    foreground.cancel();
+    opened.cancel();
+    refreshed.cancel();
+  });
+  final initial = await messaging.getInitialMessage();
+  if (initial != null) tap(initial.data);
+  if ((await _connections(kv)).values.any((c) => c.transport == 'fcm')) {
+    refresh(await _registrationToken());
+  }
+}
+
+Future<void> _restoreUnified(SecureKeyValue kv) async {
+  await _initUnified(kv);
+  if (await UnifiedPush.current() == null) return;
+  for (final entry in (await _connections(kv)).entries) {
+    final c = entry.value;
+    if (c.transport == 'unifiedpush' && c.vapid != null) {
+      await UnifiedPush.renew(entry.key, c.vapid!).ignoreErrors();
+    }
+  }
+}

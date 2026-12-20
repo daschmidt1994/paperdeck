@@ -537,6 +537,7 @@ def push_page(
         ntfy_url=get_setting(db, "default_ntfy_url") or "",
         env_ntfy_url=ctx.settings.ntfy_url,
         has_token=bool(defaults.ntfy_token),
+        transports=ctx.transports,
         vapid=public_key_b64(load_vapid(ctx)),
         msg=flash(request),
     )

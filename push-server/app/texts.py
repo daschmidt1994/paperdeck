@@ -1,4 +1,4 @@
-"""Human readable notification texts (only used for ntfy-transport devices; UnifiedPush carries ids only)."""
+"""Human readable notification texts (used for APNs and ntfy; UnifiedPush carries ids only)."""
 
 from __future__ import annotations
 
