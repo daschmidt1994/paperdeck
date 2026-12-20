@@ -1,7 +1,9 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:paperdeck/core/widgets/common.dart';
 import 'package:paperdeck/core/api/document_query.dart';
 import 'package:paperdeck/core/data/document_filter.dart';
 import 'package:paperdeck/features/labels/labels_screen.dart';
@@ -128,10 +130,12 @@ void main() {
       ),
     );
     adapter.on('PATCH', '/api/custom_fields/9/', (_) => FakeResponse(200, json: {'id': 9}));
-    await pumpTab(tester, adapter, const LabelsScreen(), locale: 'de');
+    final container = await pumpTab(tester, adapter, const LabelsScreen(), locale: 'de');
     await tester.tap(find.byIcon(Icons.tune));
     await tester.pumpAndSettle();
     expect(find.text('Auswahl · 4 Dokumente'), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.filter_list));
+    expect(jsonDecode(container.read(documentQueryProvider).customFieldQuery!), [9, 'exists', true]);
     await tester.tap(find.byIcon(Icons.edit));
     await tester.pumpAndSettle();
     await tester.tap(find.byIcon(Icons.remove_circle_outline).first);
@@ -173,5 +177,66 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Invoice.pdf'), findsOneWidget);
     expect(jsonDecode(adapter.requests.last.body!), {'document': 31, 'path': '{{ title }}'});
+  });
+
+  testWidgets('displays cached labels offline and surfaces permission errors on refresh', (tester) async {
+    await pumpTab(tester, adapter, const LabelsScreen());
+    adapter.on('GET', '/api/tags/', (_) => throw const SocketException('offline'));
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, 350));
+    await tester.pumpAndSettle();
+    expect(find.byType(OfflineBanner), findsOneWidget);
+    expect(find.text('Work'), findsOneWidget);
+    expect(tester.widget<IconButton>(find.widgetWithIcon(IconButton, Icons.edit)).onPressed, isNull);
+    adapter.on('GET', '/api/tags/', (_) => FakeResponse(403));
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, 350));
+    await tester.pumpAndSettle();
+    expect(find.byType(OfflineBanner), findsNothing);
+    expect(find.text('Work'), findsNothing);
+    expect(find.byType(ErrorView), findsOneWidget);
+  });
+
+  testWidgets('deletion identifies affected documents and only runs after confirmation', (tester) async {
+    adapter.on('DELETE', '/api/tags/2/', (_) => FakeResponse(204));
+    await pumpTab(tester, adapter, const LabelsScreen());
+    await tester.tap(find.byIcon(Icons.delete));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('affects 7 documents'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(adapter.requests.where((r) => r.method == 'DELETE'), isEmpty);
+    await tester.tap(find.byIcon(Icons.delete));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Delete'));
+    await tester.pumpAndSettle();
+    expect(adapter.requests.singleWhere((r) => r.method == 'DELETE').path, '/api/tags/2/');
+    expect(adapter.requests.where((r) => r.path == '/api/tags/'), hasLength(2));
+  });
+
+  testWidgets('creates a monetary field only after validating the currency', (tester) async {
+    adapter.on('GET', '/api/custom_fields/', (_) => FakeResponse(200, json: {'results': []}));
+    adapter.on('POST', '/api/custom_fields/', (_) => FakeResponse(201, json: {'id': 12}));
+    await pumpTab(tester, adapter, const LabelsScreen());
+    await tester.tap(find.byIcon(Icons.tune));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.add_circle_outline));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField).first, 'Total');
+    await tester.tap(find.text('Text').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Amount').last);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField).last, 'EU');
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(adapter.requests.where((r) => r.method == 'POST'), isEmpty);
+    expect(find.text('Use three letters, e.g. EUR.'), findsWidgets);
+    await tester.enterText(find.byType(TextFormField).last, 'eur');
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(jsonDecode(adapter.requests.singleWhere((r) => r.method == 'POST').body!), {
+      'name': 'Total',
+      'data_type': 'monetary',
+      'extra_data': {'default_currency': 'EUR'},
+    });
   });
 }

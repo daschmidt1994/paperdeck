@@ -22,7 +22,15 @@ Future<ProviderContainer> pumpTab(WidgetTester tester, FakeAdapter adapter, Widg
   SharedPreferences.setMockInitialValues({});
   final prefs = await SharedPreferences.getInstance();
   final cache = _Cache();
-  when(() => cache.put(any(), any(), any())).thenAnswer((_) async {});
+  final entries = <(String, String), CachedValue>{};
+  when(() => cache.put(any(), any(), any())).thenAnswer((call) async {
+    final args = call.positionalArguments;
+    entries[(args[0] as String, args[1] as String)] = CachedValue(args[2], DateTime.now());
+  });
+  when(() => cache.get(any(), any())).thenAnswer((call) async {
+    final args = call.positionalArguments;
+    return entries[(args[0], args[1])];
+  });
   final dio = fakeDio(adapter);
   final client = PaperlessClient(baseUrl: dio.options.baseUrl, token: '', dio: dio);
   addTearDown(client.close);
