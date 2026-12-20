@@ -356,4 +356,177 @@ void main() {
     expect(requests().last.options.uri.host, 'b.example');
     expect(requests().where((r) => r.options.uri.host == 'b.example' && r.query.containsValue('Private')), isEmpty);
   });
+
+  testWidgets('tag picker applies only on confirmation and supports any, none and reset', (t) async {
+    await show(t, const DocumentsScreen());
+    await t.tap(find.text('Filter'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Tags'));
+    await t.pumpAndSettle();
+    await t.enterText(find.byType(EditableText).last, 'fin');
+    await t.pumpAndSettle();
+    await t.tap(find.text('Finance'));
+    await t.tap(find.text('Apply').last);
+    await t.pumpAndSettle();
+    await t.tap(find.text('At least one'));
+    await t.tap(find.text('None').first);
+    await t.pumpAndSettle();
+    expect(requests().length, 1);
+    await t.tap(find.text('Apply'));
+    await t.pumpAndSettle();
+    expect(requests().last.query['tags__id__in'], '7');
+    expect(requests().last.query['correspondent__isnull'], '1');
+    expect(find.text('Filter (2)'), findsOneWidget);
+    await t.tap(find.text('Reset'));
+    await t.pumpAndSettle();
+    expect(requests().last.query.containsKey('tags__id__in'), isFalse);
+  });
+
+  testWidgets('persists grid mode, sort field and direction and opens saved views', (t) async {
+    adapter.on(
+      'GET',
+      '/api/saved_views/',
+      (_) => FakeResponse(
+        200,
+        json: {
+          'results': [
+            {
+              'id': 4,
+              'name': 'Unread',
+              'sort_field': 'added',
+              'filter_rules': [
+                {'rule_type': 5, 'value': 'true'},
+              ],
+            },
+          ],
+        },
+      ),
+    );
+    await show(t, const DocumentsScreen());
+    for (final name in ['Detailed', 'Grid', 'Sort', 'Ascending', 'Title', 'Apply']) {
+      await t.tap(find.text(name));
+      await t.pumpAndSettle();
+    }
+    expect(prefs.getString('viewMode'), 'grid');
+    expect(prefs.getString('sortField'), 'title');
+    expect(prefs.getBool('sortReverse'), isFalse);
+    expect(requests().last.query['ordering'], 'title');
+    await t.tap(find.text('Saved views'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Unread'));
+    await t.pumpAndSettle();
+    expect(requests().last.query['is_in_inbox'], '1');
+    expect(requests().last.query['ordering'], 'added');
+  });
+
+  testWidgets('edit applies suggestions, next ASN, money and inbox removal in one patch', (t) async {
+    await prefs.setBool('removeInboxTagsOnSave', true);
+    adapter.on(
+      'GET',
+      '/api/custom_fields/',
+      (_) => FakeResponse(
+        200,
+        json: {
+          'results': [
+            {'id': 2, 'name': 'Cost', 'data_type': 'monetary'},
+          ],
+        },
+      ),
+    );
+    adapter.on(
+      'GET',
+      '/api/document_types/',
+      (_) => FakeResponse(
+        200,
+        json: {
+          'results': [
+            {'id': 3, 'name': 'Bills'},
+          ],
+        },
+      ),
+    );
+    adapter.on(
+      'GET',
+      '${path}1/suggestions/',
+      (_) => FakeResponse(
+        200,
+        json: {
+          'document_types': [3],
+        },
+      ),
+    );
+    adapter.on('GET', '${path}next_asn/', (_) => FakeResponse(200, json: 88));
+    adapter.on('PATCH', '${path}1/', (_) => FakeResponse(200, json: item));
+    await show(
+      t,
+      Builder(
+        builder: (context) => TextButton(
+          onPressed: () => Navigator.push<Document>(
+            context,
+            MaterialPageRoute(
+              builder: (_) => const EditDocumentScreen(
+                document: Document(
+                  id: 1,
+                  title: 'Invoice',
+                  tags: [7, 9],
+                  customFields: [CustomFieldValue(field: 2, value: 'EUR1.00')],
+                ),
+              ),
+            ),
+          ),
+          child: const Text('Open'),
+        ),
+      ),
+    );
+    await t.tap(find.text('Open'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Document type · Bills'));
+    await t.pumpAndSettle();
+    await t.ensureVisible(find.text('Next ASN'));
+    await t.tap(find.text('Next ASN'));
+    await t.pumpAndSettle();
+    await t.enterText(find.byType(TextFormField).last, '12,5');
+    await t.tap(find.text('Save'));
+    await t.pumpAndSettle();
+    expect(jsonDecode(adapter.requests.singleWhere((r) => r.method == 'PATCH').body!), {
+      'archive_serial_number': 88,
+      'document_type': 3,
+      'tags': [9],
+      'custom_fields': [
+        {'field': 2, 'value': 'EUR12.50'},
+      ],
+    });
+    expect(find.byType(EditDocumentScreen), findsNothing);
+  });
+
+  testWidgets('notes refresh after add and confirmed deletion', (t) async {
+    const endpoint = '${path}1/notes/';
+    final notes = <Map<String, dynamic>>[];
+    adapter.on('GET', '${path}1/', (_) => FakeResponse(200, json: item));
+    adapter.on('GET', endpoint, (_) => FakeResponse(200, json: notes));
+    adapter.on('POST', endpoint, (r) {
+      notes.add({'id': 23, 'note': jsonDecode(r.body!)['note']});
+      return FakeResponse(200, json: notes);
+    });
+    adapter.on('DELETE', endpoint, (r) {
+      notes.removeWhere((n) => n['id'].toString() == r.query['id']);
+      return FakeResponse(200, json: notes);
+    });
+    await show(t, const DocumentDetailScreen(documentId: 1));
+    await t.tap(find.text('Notes'));
+    await t.pumpAndSettle();
+    expect(find.text('No notes yet'), findsOneWidget);
+    await t.enterText(find.byType(EditableText), 'Review invoice');
+    await t.pump();
+    await t.tap(find.byTooltip('Add note'));
+    await t.pumpAndSettle();
+    expect(find.text('Review invoice'), findsOneWidget);
+    await t.tap(find.byTooltip('Delete'));
+    await t.pumpAndSettle();
+    expect(notes, hasLength(1));
+    await t.tap(find.text('Delete'));
+    await t.pumpAndSettle();
+    expect(find.text('No notes yet'), findsOneWidget);
+    expect(notes, isEmpty);
+  });
 }
