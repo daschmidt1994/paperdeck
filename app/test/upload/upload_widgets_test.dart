@@ -1,16 +1,22 @@
 import 'dart:async';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:connectivity_plus/connectivity_plus.dart';
+import 'package:cunning_document_scanner/cunning_document_scanner.dart';
 import 'package:cupertino_ui/cupertino_ui.dart' show GlobalCupertinoLocalizations;
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter_localizations/flutter_localizations.dart' show GlobalWidgetsLocalizations;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:image/image.dart' as img;
 import 'package:material_ui/material_ui.dart';
 import 'package:paperdeck/core/accounts/session.dart';
 import 'package:paperdeck/core/api/models.dart';
 import 'package:paperdeck/core/api/paperless_client.dart';
+import 'package:paperdeck/core/api/server_account.dart';
 import 'package:paperdeck/core/data/repository.dart';
+import 'package:paperdeck/core/storage/app_settings.dart';
 import 'package:paperdeck/core/storage/cache_db.dart';
 import 'package:paperdeck/core/theme/app_theme.dart';
 import 'package:paperdeck/features/upload/add_document_sheet.dart';
@@ -20,6 +26,64 @@ import 'package:paperdeck/features/upload/upload_controller.dart';
 import 'package:paperdeck/features/upload/upload_form.dart';
 import 'package:paperdeck/features/upload/upload_queue.dart';
 import 'package:paperdeck/l10n/gen/app_localizations.dart';
+
+import '../helpers/fake_adapter.dart';
+
+final class _File extends PlatformFile {
+  _File(this.name);
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+
+  @override
+  final String name;
+  @override
+  Future<Uint8List> readAsBytes() async => Uint8List.fromList(name.codeUnits);
+}
+
+class _Scanner implements CunningDocumentScannerPlatform {
+  _Scanner(this.dir);
+  final Directory dir;
+  bool cleaned = false;
+  int scans = 0;
+  @override
+  Future<ScanResult?> scanDocuments({
+    required int noOfPages,
+    required ScannerSource scannerSource,
+    required ScanOutput output,
+    required AndroidScannerMode androidScannerMode,
+    IosScannerOptions? iosScannerOptions,
+  }) async {
+    expect(scannerSource, ScannerSource.camera);
+    expect(output, ScanOutput.images);
+    expect(androidScannerMode, AndroidScannerMode.full);
+    final file = File('${dir.path}/${++scans}.png');
+    file.writeAsBytesSync(img.encodePng(img.Image(width: 50, height: 80)));
+    return ScanResult(images: [file.path]);
+  }
+
+  @override
+  Future<void> cleanCache() async => cleaned = true;
+}
+
+class _Picker extends FilePickerPlatform {
+  @override
+  Future<List<PlatformFile>> pickFiles({
+    String? dialogTitle,
+    String? initialDirectory,
+    FileType type = FileType.any,
+    List<String>? allowedExtensions,
+    Function(FilePickerStatus)? onFileLoading,
+    int compressionQuality = 0,
+    AndroidOptions androidOptions = const AndroidOptions(),
+    DarwinOptions darwinOptions = const DarwinOptions(),
+    WindowsOptions windowsOptions = const WindowsOptions(),
+    LinuxOptions linuxOptions = const LinuxOptions(),
+    WebOptions webOptions = const WebOptions(),
+  }) async {
+    expect(type, FileType.any);
+    return [_File('a.unknown'), _File('b.pdf')];
+  }
+}
 
 class _Client extends Fake implements PaperlessClient {
   final acknowledged = <int>[];
@@ -57,57 +121,179 @@ class _Client extends Fake implements PaperlessClient {
   Future<void> acknowledgeTasks(List<int> ids) async => acknowledged.addAll(ids);
 }
 
-class _Offline extends Fake implements Connectivity {
+class _Network extends Fake implements Connectivity {
+  _Network(this.online);
+  final bool online;
   @override
   Stream<List<ConnectivityResult>> get onConnectivityChanged => const Stream.empty();
   @override
-  Future<List<ConnectivityResult>> checkConnectivity() async => [ConnectivityResult.none];
-}
-
-class _Queue extends Fake implements UploadQueue {
-  @override
-  Future<List<QueuedUpload>> list() async => [
-    QueuedUpload(id: 'local', path: 'local', name: 'queued.pdf', created: DateTime(2026), metadata: {}),
+  Future<List<ConnectivityResult>> checkConnectivity() async => [
+    online ? ConnectivityResult.wifi : ConnectivityResult.none,
   ];
 }
 
-Widget _app(Widget home, {String locale = 'en', _Client? client}) => ProviderScope(
-  overrides: [
-    clientProvider.overrideWithValue(client ?? _Client()),
-    connectivityProvider.overrideWithValue(_Offline()),
-    uploadQueueProvider.overrideWithValue(_Queue()),
-    for (final kind in LabelKind.values)
-      labelsProvider(kind).overrideWith(
-        (_) async => Cached([Label(kind: kind, id: 3, name: 'Test ${kind.name}', isInboxTag: kind == LabelKind.tag)]),
-      ),
-    customFieldsProvider.overrideWith(
-      (_) async => const Cached([
-        CustomField(id: 4, name: 'Number', dataType: CustomFieldType.integer),
-        CustomField(id: 5, name: 'Paid', dataType: CustomFieldType.boolean),
-      ]),
-    ),
-  ],
-  child: MaterialApp(
-    locale: Locale(locale),
-    theme: AppTheme.dark(),
-    localizationsDelegates: const [
-      AppLocalizations.delegate,
-      GlobalWidgetsLocalizations.delegate,
-      GlobalMaterialLocalizations.delegate,
-      GlobalCupertinoLocalizations.delegate,
-    ],
-    supportedLocales: AppLocalizations.supportedLocales,
-    home: home,
-    builder: (_, child) => Column(
-      children: [
-        Expanded(child: child!),
-        const UploadBanner(),
+class _Queue extends Fake implements UploadQueue {
+  _Queue(this.pending);
+  final bool pending;
+  @override
+  Future<List<QueuedUpload>> list() async => [
+    if (pending) QueuedUpload(id: 'local', path: 'local', name: 'queued.pdf', created: DateTime(2026), metadata: {}),
+  ];
+}
+
+const _account = ServerAccount(id: 'test', baseUrl: 'https://p.example.com', username: 'test');
+
+Widget _app(Widget home, {String locale = 'en', PaperlessClient? client, bool editor = true, bool online = false}) =>
+    ProviderScope(
+      overrides: [
+        clientProvider.overrideWithValue(client ?? _Client()),
+        sessionProvider.overrideWithBuild((_, _) => Session(accounts: [_account], active: _account, client: client)),
+        appSettingsProvider.overrideWithBuild((_, _) => AppSettings(uploadOpenEditor: editor)),
+        connectivityProvider.overrideWithValue(_Network(online)),
+        uploadQueueProvider.overrideWithValue(_Queue(!online)),
+        for (final kind in LabelKind.values)
+          labelsProvider(kind).overrideWith(
+            (_) async =>
+                Cached([Label(kind: kind, id: 3, name: 'Test ${kind.name}', isInboxTag: kind == LabelKind.tag)]),
+          ),
+        customFieldsProvider.overrideWith(
+          (_) async => const Cached([
+            CustomField(id: 4, name: 'Number', dataType: CustomFieldType.integer),
+            CustomField(id: 5, name: 'Paid', dataType: CustomFieldType.boolean),
+          ]),
+        ),
       ],
-    ),
+      child: MaterialApp(
+        locale: Locale(locale),
+        theme: AppTheme.dark(),
+        localizationsDelegates: const [
+          AppLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+          GlobalMaterialLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+        ],
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: home,
+        builder: (_, child) => Column(
+          children: [
+            Expanded(child: child!),
+            const UploadBanner(),
+          ],
+        ),
+      ),
+    );
+
+Widget _addButton() => Builder(
+  builder: (context) => Scaffold(
+    body: IconButton(onPressed: () => showAddDocumentSheet(context), icon: const Icon(Icons.add)),
   ),
 );
 
 void main() {
+  testWidgets('review adds, rotates, reorders and removes scanned pages before cleaning up', (tester) async {
+    final original = CunningDocumentScannerPlatform.instance;
+    final dir = Directory.systemTemp.createTempSync();
+    addTearDown(() {
+      CunningDocumentScannerPlatform.instance = original;
+      dir.deleteSync(recursive: true);
+    });
+    final scanner = _Scanner(dir);
+    CunningDocumentScannerPlatform.instance = scanner;
+    await tester.pumpWidget(_app(_addButton()));
+    await tester.pumpAndSettle();
+    for (final finder in [
+      find.byIcon(Icons.add),
+      find.text('Scanner'),
+      find.byIcon(Icons.rotate_right),
+      find.text('Add pages'),
+    ]) {
+      await tester.tap(finder);
+      await tester.pumpAndSettle();
+    }
+    expect(scanner.scans, 2);
+    expect(tester.widgetList<RotatedBox>(find.byType(RotatedBox)).map((box) => box.quarterTurns), [1, 0]);
+    final handle = find.byIcon(Icons.drag_handle).first;
+    final drag = await tester.startGesture(tester.getCenter(handle));
+    await tester.pump();
+    await drag.moveBy(const Offset(0, 24));
+    await tester.pump();
+    await drag.moveBy(const Offset(0, 94));
+    await tester.pumpAndSettle();
+    await drag.up();
+    await tester.pumpAndSettle();
+    expect(tester.widgetList<RotatedBox>(find.byType(RotatedBox)).map((box) => box.quarterTurns), [0, 1]);
+    await tester.tap(find.byIcon(Icons.delete_outline).first);
+    await tester.pumpAndSettle();
+    expect(find.text('Page 2'), findsNothing);
+    expect(scanner.cleaned, isFalse);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(scanner.cleaned, isTrue);
+  });
+
+  for (final editor in [false, true]) {
+    testWidgets('multi-file picker sends each file and displays server errors (editor $editor)', (tester) async {
+      final original = FilePickerPlatform.instance;
+      addTearDown(() => FilePickerPlatform.instance = original);
+      FilePickerPlatform.instance = _Picker();
+      final fake = FakeAdapter()
+        ..on(
+          'POST',
+          '/api/documents/post_document/',
+          (r) => r.body!.contains('a.unknown')
+              ? FakeResponse(
+                  400,
+                  json: {
+                    'document': ['Unsupported file type'],
+                  },
+                )
+              : FakeResponse(200, json: 'task'),
+        )
+        ..on(
+          'GET',
+          '/api/tasks/',
+          (r) => FakeResponse(
+            200,
+            json: [
+              {
+                'id': 42,
+                'status': 'success',
+                'task_id': 'task',
+                'related_document_ids': [2],
+              },
+            ],
+          ),
+        );
+      final client = PaperlessClient(baseUrl: _account.baseUrl, token: 't', dio: fakeDio(fake));
+      await tester.pumpWidget(_app(_addButton(), client: client, editor: editor, online: true));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byIcon(Icons.add));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Upload file'));
+      await tester.pumpAndSettle();
+      if (editor) {
+        expect(find.text('a.unknown, b.pdf'), findsOneWidget);
+        await tester.ensureVisible(find.byType(FilterChip));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byType(FilterChip));
+        await tester.tap(find.text('Upload'));
+        await tester.pumpAndSettle();
+      }
+      final posts = fake.requests.where((r) => r.method == 'POST').toList();
+      expect(posts, hasLength(2));
+      for (final (index, title) in ['a', 'b'].indexed) {
+        expect(posts[index].body, contains('name="title"\r\n\r\n$title\r\n'));
+        expect(posts[index].body!.contains('name="tags"\r\n\r\n3'), editor);
+      }
+      expect(find.text('document: Unsupported file type'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 3));
+      await tester.tap(find.byIcon(Icons.close));
+      await tester.pumpAndSettle();
+      expect(find.text('Open document'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
+  }
+
   testWidgets('global banner can cancel a pending file and dismiss the result', (tester) async {
     await tester.pumpWidget(_app(const Scaffold()));
     await tester.pumpAndSettle();
@@ -129,16 +315,7 @@ void main() {
   });
 
   testWidgets('German add sheet offers exactly the scanner and the file picker', (tester) async {
-    await tester.pumpWidget(
-      _app(
-        Builder(
-          builder: (context) => Scaffold(
-            body: IconButton(onPressed: () => showAddDocumentSheet(context), icon: const Icon(Icons.add)),
-          ),
-        ),
-        locale: 'de',
-      ),
-    );
+    await tester.pumpWidget(_app(_addButton(), locale: 'de'));
     await tester.pumpAndSettle();
     await tester.tap(find.byIcon(Icons.add));
     await tester.pumpAndSettle();
