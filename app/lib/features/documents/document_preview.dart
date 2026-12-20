@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -24,10 +25,10 @@ class _DocumentPreviewState extends ConsumerState<DocumentPreview> with Automati
   bool get wantKeepAlive => true;
   final token = CancelToken();
   final progress = ValueNotifier<double?>(null);
+  late final files = DocumentFiles(ref);
   late Future<Object> future = load();
 
   Future<Object> load() async {
-    final files = DocumentFiles(ref);
     final doc = widget.doc;
     if (doc.isPdf) {
       return files.file(
@@ -47,6 +48,8 @@ class _DocumentPreviewState extends ConsumerState<DocumentPreview> with Automati
   @override
   void dispose() {
     token.cancel();
+    // Wait for any outstanding file operation before releasing its directory.
+    unawaited(future.then((_) => files.release(), onError: (Object _) => files.release()));
     progress.dispose();
     super.dispose();
   }
