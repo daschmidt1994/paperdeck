@@ -38,8 +38,8 @@ if (!signingReady && !allowDebugSigning) {
 
 android {
     namespace = "at.daschmidt.paperdeck"
-    // flutter_local_notifications requires SDK 37 and core library desugaring.
-    compileSdk = 37
+    // flutter_local_notifications 23 requires SDK 37 and core library desugaring.
+    compileSdk = maxOf(37, flutter.compileSdkVersion)
     ndkVersion = flutter.ndkVersion
 
     compileOptions {

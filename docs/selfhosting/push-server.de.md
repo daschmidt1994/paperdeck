@@ -12,13 +12,36 @@ Was er tut:
   Paperless-Workflow),
 - wertet deine Regeln und Erinnerungen aus,
 - sendet **datensparsame** Push-Nachrichten (nur IDs und Ereignistyp, keine Titel oder Inhalte, außer du aktivierst das
-  pro Gerät) über **UnifiedPush** (verschlüsseltes WebPush) oder ein einfaches **ntfy**-Topic an dein Handy.
+  pro Gerät) über APNs, FCM, **UnifiedPush** (verschlüsseltes WebPush) oder ein einfaches **ntfy**-Topic an dein Handy.
 
 Er speichert keine Kopie deiner Dokumente, hat keine Telemetrie und stellt nur Verbindungen zu deinen Paperless-Servern,
-deinen Push-Endpunkten bzw. deinem ntfy-Server und – optional – zur GitHub-Releases-API (Hinweis auf neue App-Version)
+konfigurierten Apple-/Google-Diensten, deinen Push-Endpunkten bzw. deinem ntfy-Server und – optional – zur GitHub-Releases-API (Hinweis auf neue App-Version)
 her. `PAPERDECK_UPDATE_CHECK=false` schaltet Letzteres ab.
 
 ## 1. Wie der Push zum Handy kommt
+
+### Nativer Push (optional)
+
+Nur der Betreiber richtet die Zugangsdaten über Umgebungsvariablen am Push-Server ein. Binde Schlüsseldateien
+unter dem angegebenen Containerpfad schreibgeschützt und für UID 10001 lesbar ein. Starte den Server neu.
+Signaturschlüssel und Dienstkonten gehören weder in die App noch in die Geräteanmeldung.
+
+- **iOS** — Aktiviere Push-Benachrichtigungen für die App-ID und das Bereitstellungsprofil. Setze
+  `PAPERDECK_APNS_KEY_FILE` (Apple-Datei .p8) oder `PAPERDECK_APNS_KEY` (PEM-Inhalt) sowie
+  `PAPERDECK_APNS_KEY_ID`, `PAPERDECK_APNS_TEAM_ID` und `PAPERDECK_APNS_TOPIC` (Bundle-ID,
+  Standard `at.daschmidt.paperdeck`). Entwicklung nutzt die Sandbox, TestFlight und App Store die Produktion.
+- **Android** — Aktiviere FCM HTTP v1 und hinterlege ein Dienstkonto mit Sendeberechtigung über
+  `PAPERDECK_FCM_SERVICE_ACCOUNT_FILE` oder `PAPERDECK_FCM_SERVICE_ACCOUNT_JSON`. Die Projekt-ID steht im JSON.
+  Übergib beim Bau der Android-App die Werte der Android-App desselben Projekts mit je einem
+  `--dart-define=NAME=Wert` für `FIREBASE_API_KEY`, `FIREBASE_APP_ID`, `FIREBASE_PROJECT_ID` und
+  `FIREBASE_SENDER_ID`. Ohne diese Werte wähle UnifiedPush. Eine google-services.json ist nicht erforderlich.
+
+Unter **Push-Einstellungen** siehst du die verfügbaren Transportwege. Der Server speichert Gerätetokens
+verschlüsselt. Apple oder Google erhält die gewählten Nutzdaten, bei voller Anzeige auch Dokumenttitel.
+Bei ausgeblendeten Inhalten entfallen Dokument-IDs und Titel. Kopple jedes Paperless-Konto einzeln.
+Beim Erstellen einer Instanz fragt die App vor der Weitergabe des Paperless-API-Tokens nach deiner Zustimmung.
+
+### UnifiedPush (Android)
 
 ```
 Paperless-ngx ──(Polling / Webhook)──▶ Paperdeck Push-Server ──(verschlüsseltes WebPush)──▶ Push-Endpunkt ──▶ Distributor-App ──▶ Paperdeck-App
@@ -26,8 +49,8 @@ Paperless-ngx ──(Polling / Webhook)──▶ Paperdeck Push-Server ──(ve
 
 **UnifiedPush benötigt eine Distributor-App auf dem Handy**, zum Beispiel die **ntfy**-App (F-Droid oder Google Play)
 oder einen anderen UnifiedPush-Distributor. Installiere sie zuerst und wähle sie in der Paperdeck-App aus. Ohne
-Distributor kann der UnifiedPush-Transport nicht funktionieren. Wenn du nur die ntfy-App direkt nutzen willst, wähle in
-den Geräteeinstellungen stattdessen den einfachen **ntfy-Transport** (Topic-basiert, nur durch HTTPS geschützt).
+Distributor kann der UnifiedPush-Transport nicht funktionieren. Wenn du nur die ntfy-App direkt nutzen willst, wähle über die
+Geräte-API den einfachen **ntfy-Transport** (Topic-basiert, nur durch HTTPS geschützt).
 
 Den Push-Endpunkt stellt der Server des Distributors bereit: entweder das öffentliche `ntfy.sh` (oder ein anderer
 öffentlicher UnifiedPush-Server) oder dein eigener ntfy-Server (Abschnitt 8).
@@ -60,8 +83,8 @@ Den Push-Endpunkt stellt der Server des Distributors bereit: entweder das öffen
 ## 3. Schnellstart (Docker Compose)
 
 ```sh
-git clone https://github.com/daschmidt1994/PaperNext-Selfhosted.git
-cd PaperNext-Selfhosted
+git clone https://github.com/daschmidt1994/paperdeck.git
+cd paperdeck
 cp .env.example .env
 $EDITOR .env                # mindestens PAPERDECK_PUBLIC_URL setzen
 docker compose up -d
@@ -75,8 +98,8 @@ docker compose logs push
 - Datenbankmigrationen laufen bei jedem Containerstart automatisch.
 
 `docker/compose.yml` ist derselbe Dienst für die Verwendung mit `-f`; `docker/compose-ntfy.yml` ergänzt einen eigenen
-ntfy-Server (Abschnitt 8). Image: `ghcr.io/daschmidt1994/papernext-push` (Tags `latest` und Release-Versionen, wie vom
-CI des Projekts veröffentlicht). Selbst bauen: `docker build -t papernext-push push-server`; diesen Namen dann in der
+ntfy-Server (Abschnitt 8). Image: `ghcr.io/daschmidt1994/paperdeck-push` (Tags `latest` und Release-Versionen, wie vom
+CI des Projekts veröffentlicht). Selbst bauen: `docker build -t paperdeck-push push-server`; diesen Namen dann in der
 Compose-Datei eintragen.
 
 ### Konfiguration
@@ -105,7 +128,7 @@ Paperless-Tokens sind mit dem Schlüssel verschlüsselt und ohne ihn nicht wiede
    angezeigt.
 2. **App-Kopplung** (`/tokens`): zeigt einen QR-Code `paperdeck://push-pair?url=…&token=…`. In der Paperdeck-App
    scannen (Push-Server-Einstellungen) oder URL und Token einfügen. Tokens lassen sich jederzeit widerrufen.
-3. Registriere das Handy in der App als Gerät (UnifiedPush oder ntfy). Es erscheint unter **Geräte**; mit *Test*
+3. Registriere das Handy in der App als Gerät (APNs, FCM oder UnifiedPush). Es erscheint unter **Geräte**; mit *Test*
    sendest du eine Benachrichtigung.
 4. **Regeln**: Ereignisse wählen (neues Dokument, Posteingang, Tag hinzugefügt, Import fehlgeschlagen, …), Bedingungen
    (Tags beliebig/alle/keiner, Korrespondent, Dokumenttyp, Speicherpfad, benutzerdefinierte Felder; UND/ODER-Gruppen)

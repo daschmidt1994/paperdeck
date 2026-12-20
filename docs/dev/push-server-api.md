@@ -1,6 +1,6 @@
 # Paperdeck push server – REST API
 
-The API used by the Android app (and usable by any script). The machine-readable schema is
+The API used by the Android and iOS apps (and usable by any script). The machine-readable schema is
 [`push-server-openapi.json`](push-server-openapi.json), exported from the application with
 `cd push-server && uv run python ../scripts/export-openapi.py`; a test fails if the file is out of date. A running server
 serves the same schema at `/api/v1/openapi.json` (the Swagger UI is disabled because it would load assets from a CDN).
@@ -25,7 +25,7 @@ bad/missing token, `404` unknown id, `409` conflicts (e.g. duplicate names), `42
 
 | Method | Path | Purpose |
 | --- | --- | --- |
-| GET | `/status` | server version, time, per-instance reachability, device count, background loop health |
+| GET | `/status` | server version, time, per-instance reachability, device count, background loop health, available `transports` |
 | GET | `/me` | current user (`id`, `username`, `is_admin`, `locale`) |
 | GET, POST | `/instances` | list / add a Paperless-ngx instance (`name`, `base_url`, `token`, optional `headers`, `ca_pem`, `verify_tls`, `poll_interval`, `enabled`). The create response contains the one-time `webhook_secret`. |
 | GET, PATCH, DELETE | `/instances/{id}` | read / change / remove. The Paperless token and header *values* are never returned (`header_names`, `has_ca` only). |
@@ -34,7 +34,7 @@ bad/missing token, `404` unknown id, `409` conflicts (e.g. duplicate names), `42
 | POST | `/instances/{id}/paperless-workflow` | create or update the "Paperdeck Push" workflow in Paperless via `/api/workflows/` (idempotent; only URL/headers of an existing workflow are touched). Body `{"rotate_secret": bool, "webhook_secret": str?}`. |
 | GET | `/vapid` | `{"public_key": "<base64url>"}`: the server's VAPID public key (application server key for the UnifiedPush connector) |
 | GET, POST | `/devices` | list / register a device (see below) |
-| GET, PATCH, DELETE | `/devices/{id}` | read / change / remove (registering the same endpoint again updates it and clears `endpoint_gone`) |
+| GET, PATCH, DELETE | `/devices/{id}` | read / change / remove (PATCH the existing device with fresh subscription keys or token to clear `endpoint_gone`) |
 | POST | `/devices/{id}/test` | sends a `test` event to this device and reports `status` / `error` |
 | GET, POST | `/rules` | notification rules |
 | GET, PATCH, DELETE | `/rules/{id}` | |
@@ -66,14 +66,22 @@ background loop has died, body lists the problems).
 ```
 
 - `transport`: `unifiedpush` (needs `endpoint`, `p256dh`, `auth` from the UnifiedPush connector) or `ntfy`
-  (needs `ntfy_topic`; `ntfy_server` falls back to the server-wide default; optional write-only `ntfy_token`).
+  (needs `ntfy_topic`; `ntfy_server` falls back to the server-wide default; optional write-only `ntfy_token`)
+  or `apns` (Apple Push Notification service, needs `apns_token` device token in hex + optional `apns_environment`)
+  or `fcm` (Firebase Cloud Messaging, needs `fcm_token` = FCM registration token).
 - `instance_ids`: empty = all of the user's instances.
 - `privacy`: `hidden` (generic text, no document reference), `minimal` (type + ids, localised generic text; default),
   `full` (additionally the document title, fetched from Paperless just before sending).
 - Quiet hours (`HH:MM`, time zone `quiet_tz`): non-urgent notifications are held until the quiet period ends. Rules with
   `bypass_quiet_hours` and `urgent` priority are delivered immediately.
-- Secrets (`p256dh`, `auth`, `ntfy_token`) are stored encrypted and never returned; the output shows
+- Secrets (`p256dh`, `auth`, `ntfy_token`, `apns_token`, `fcm_token`) are stored encrypted and never returned; the output shows
   `endpoint_host`, `has_ntfy_token`, `endpoint_gone`, `last_success_at`, `failure_count`.
+
+Native transports require operator configuration via environment variables only (see
+[setup](../selfhosting/push-server.en.md)). Unavailable transports, unknown fields and mismatched transport
+credentials return 422. APNs defaults to `production`, with `sandbox` for development provisioning.
+Use `platform: "ios"` for APNs. Supply only the subscription fields for the chosen transport.
+Each registration creates a device. Save its id for PATCH and DELETE.
 
 ## Push payload
 
@@ -88,11 +96,16 @@ Further optional keys: `title` (only `privacy: full`), `tag` (changed tag id for
 `reminder`, `release`, `component`. By default the payload carries **no titles or content**. The app resolves the
 document itself via the Paperless API.
 
+FCM HTTP v1 delivers these same fields as strings in `message.data` with high Android priority and a
+one-day TTL. APNs sends the fields at the top level next to `aps`, with a localized alert in the push user's
+language. A full-privacy title appears only in the APNs alert. Hidden messages carry just `v`, `id`,
+`ts` and `type: "hidden"` on all three transports.
+
 The `ntfy` transport publishes JSON to the ntfy server (`topic`, `title`, `message`, `priority` 2–5, `tags`, and
 `click: paperdeck://document/<id>?instance=<uuid>` unless `privacy` is `hidden`) with an optional
 `Authorization: Bearer` token.
 
-Delivery: `HTTP 404/410` from the push service marks the endpoint as gone (the device must re-register);
+Delivery: UnifiedPush 404/410, APNs 410/BadDeviceToken/Unregistered and FCM UNREGISTERED/NOT_FOUND or token-specific INVALID_ARGUMENT mark the endpoint as gone (the device must re-register);
 `429`/`5xx`/network errors are retried with exponential backoff (30 s doubling, max 6 h, honouring `Retry-After`) up
 to `max_delivery_attempts` (8).
 

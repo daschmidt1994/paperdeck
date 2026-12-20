@@ -28,11 +28,22 @@ class Settings(BaseSettings):
     default_poll_seconds: int = Field(default=300, ge=15)
     ntfy_url: str | None = None
     ntfy_token: str | None = None
-    update_repo: str = "daschmidt1994/PaperNext-Selfhosted"
+    update_repo: str = "daschmidt1994/paperdeck"
     update_token: str | None = None
     update_check: bool = True
     trusted_proxies: str = ""
     session_cookie_secure: bool | None = None
+
+    # --- APNs -----------------------------------------------------------------------
+    apns_key_file: str | None = None  # path to .p8 key file
+    apns_key: str | None = None       # inline PEM content
+    apns_key_id: str | None = None
+    apns_team_id: str | None = None
+    apns_topic: str = "at.daschmidt.paperdeck"
+
+    # --- FCM ------------------------------------------------------------------------
+    fcm_service_account_file: str | None = None
+    fcm_service_account_json: str | None = None
 
     # Tunables that are not part of the documented minimum configuration.
     max_delivery_attempts: int = Field(default=8, ge=1)

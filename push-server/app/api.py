@@ -1,4 +1,4 @@
-"""REST API for the Android app (``/api/v1``, Bearer token)."""
+"""REST API for the mobile app (``/api/v1``, Bearer token)."""
 
 from __future__ import annotations
 
@@ -61,6 +61,7 @@ def status(
         ],
         devices=len(devices),
         loops=loops,
+        transports=ctx.transports,
     )
 
 

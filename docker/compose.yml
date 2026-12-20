@@ -5,7 +5,7 @@ name: paperdeck
 
 services:
   push:
-    image: ghcr.io/daschmidt1994/papernext-push:${PAPERDECK_IMAGE_TAG:-latest}
+    image: ghcr.io/daschmidt1994/paperdeck-push:${PAPERDECK_IMAGE_TAG:-latest}
     container_name: paperdeck-push
     restart: unless-stopped
     env_file:

@@ -1,8 +1,8 @@
 # Paperdeck Push Server – implementation spec
 
-Optional, lightweight backend. The Android app works fully without it. It watches one or more Paperless-ngx
-instances, evaluates notification rules/reminders and delivers privacy-preserving push messages to Android devices
-via **UnifiedPush** (WebPush-encrypted, any distributor such as ntfy) or directly to an **ntfy** topic.
+Optional, lightweight backend. The mobile app works fully without it. It watches one or more Paperless-ngx
+instances, evaluates notification rules/reminders and delivers privacy-preserving push messages to mobile devices via APNs (iOS), FCM (Android),
+**UnifiedPush** (WebPush-encrypted, any distributor such as ntfy) or directly to an **ntfy** topic.
 It must NOT keep a copy of the Paperless document database.
 
 ## Stack
@@ -21,7 +21,7 @@ generated once into `$DATA_DIR/secret.key`, 0600 – never hard-code), `PAPERDEC
 `$DATA_DIR/initial-admin-password.txt` 0600 and log only the file path), `PAPERDECK_PUBLIC_URL` (used for webhook
 URLs and pairing QR), `PAPERDECK_LOG_LEVEL`, `PAPERDECK_LOG_JSON` (true), `PAPERDECK_DEFAULT_POLL_SECONDS` (300),
 `PAPERDECK_NTFY_URL` / `PAPERDECK_NTFY_TOKEN` (optional default ntfy server), `PAPERDECK_UPDATE_REPO`
-(`daschmidt1994/PaperNext-Selfhosted`), `PAPERDECK_UPDATE_TOKEN` (optional, for private repos),
+(`daschmidt1994/paperdeck`), `PAPERDECK_UPDATE_TOKEN` (optional, for private repos),
 `PAPERDECK_TRUSTED_PROXIES`, `PAPERDECK_SESSION_COOKIE_SECURE` (auto from public URL scheme).
 
 ## Data model (keep it small)
@@ -34,7 +34,7 @@ URLs and pairing QR), `PAPERDECK_LOG_LEVEL`, `PAPERDECK_LOG_JSON` (true), `PAPER
   reachable flag)
 - `doc_snapshots` minimal per-document state only for change detection (instance, doc_id, tag ids, correspondent,
   document_type, modified) – prune entries untouched for N days; never titles or content
-- `devices` (user, name, platform, transport `unifiedpush|ntfy`, endpoint URL, webpush p256dh + auth (encrypted),
+- `devices` (user, name, platform, transport `unifiedpush|ntfy|apns|fcm`, encrypted native registration token and APNs environment, endpoint URL, webpush p256dh + auth (encrypted),
   ntfy topic/server/token (encrypted), instance subscriptions, lock-screen privacy level, quiet hours, enabled,
   last_success, failure_count)
 - `rules` (user, instance or all, name, enabled, trigger event types, condition tree JSON with AND/OR groups over:
@@ -83,6 +83,9 @@ Event types (string enum, shared with the app): `document_added`, `document_inbo
 - Payload (JSON, ≤ 2 KB): `{"v":1,"id":"<event uuid>","type":"document_added","instance":"<instance uuid>",
   "doc":123,"prio":"high","ts":"…","rule":"<rule id>"}` – **no titles/contents by default**. Optional per device
   "include title" opt-in (privacy level `full`), then add `"title"`.
+- APNs and FCM use operator credentials only (environment variables in `.env.example`). Advertise configured
+  transports in status and reject unavailable registrations. Send APNs localized alerts with custom ids over HTTP/2
+  and FCM HTTP v1 high-priority data messages. See [API](push-server-api.md) for privacy and retry behavior.
 - UnifiedPush: device registers `endpoint`, `p256dh`, `auth` (from UnifiedPush connector 3 `PushEndpoint.pubKeySet`)
   → WebPush encrypted POST (pywebpush), handle 404/410 → mark device endpoint gone, 429/5xx → retry.
   Expose the server VAPID public key at `GET /api/v1/vapid` (generated once, stored encrypted) so the app can pass

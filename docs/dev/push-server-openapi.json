@@ -2,7 +2,36 @@
   "components": {
     "schemas": {
       "DeviceIn": {
+        "additionalProperties": false,
         "properties": {
+          "apns_environment": {
+            "anyOf": [
+              {
+                "enum": [
+                  "production",
+                  "sandbox"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Apns Environment"
+          },
+          "apns_token": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "pattern": "^(?:[0-9a-fA-F]{2})+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Apns Token"
+          },
           "auth": {
             "anyOf": [
               {
@@ -32,6 +61,19 @@
               }
             ],
             "title": "Endpoint"
+          },
+          "fcm_token": {
+            "anyOf": [
+              {
+                "maxLength": 4096,
+                "pattern": "^\\S+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fcm Token"
           },
           "instance_ids": {
             "description": "Empty = all of your instances",
@@ -141,7 +183,9 @@
           "transport": {
             "enum": [
               "unifiedpush",
-              "ntfy"
+              "ntfy",
+              "apns",
+              "fcm"
             ],
             "title": "Transport",
             "type": "string"
@@ -156,6 +200,21 @@
       },
       "DeviceOut": {
         "properties": {
+          "apns_environment": {
+            "anyOf": [
+              {
+                "enum": [
+                  "production",
+                  "sandbox"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Apns Environment"
+          },
           "created_at": {
             "format": "date-time",
             "title": "Created At",
@@ -183,6 +242,14 @@
           "failure_count": {
             "title": "Failure Count",
             "type": "integer"
+          },
+          "has_apns": {
+            "title": "Has Apns",
+            "type": "boolean"
+          },
+          "has_fcm": {
+            "title": "Has Fcm",
+            "type": "boolean"
           },
           "has_ntfy_token": {
             "title": "Has Ntfy Token",
@@ -286,6 +353,9 @@
           "ntfy_server",
           "ntfy_topic",
           "has_ntfy_token",
+          "apns_environment",
+          "has_apns",
+          "has_fcm",
           "instance_ids",
           "privacy",
           "quiet_start",
@@ -300,7 +370,36 @@
         "type": "object"
       },
       "DevicePatch": {
+        "additionalProperties": false,
         "properties": {
+          "apns_environment": {
+            "anyOf": [
+              {
+                "enum": [
+                  "production",
+                  "sandbox"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Apns Environment"
+          },
+          "apns_token": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "pattern": "^(?:[0-9a-fA-F]{2})+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Apns Token"
+          },
           "auth": {
             "anyOf": [
               {
@@ -335,6 +434,19 @@
               }
             ],
             "title": "Endpoint"
+          },
+          "fcm_token": {
+            "anyOf": [
+              {
+                "maxLength": 4096,
+                "pattern": "^\\S+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fcm Token"
           },
           "instance_ids": {
             "anyOf": [
@@ -1778,6 +1890,13 @@
             "title": "Time",
             "type": "string"
           },
+          "transports": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Transports",
+            "type": "array"
+          },
           "version": {
             "title": "Version",
             "type": "string"
@@ -1788,7 +1907,8 @@
           "time",
           "instances",
           "devices",
-          "loops"
+          "loops",
+          "transports"
         ],
         "title": "StatusOut",
         "type": "object"

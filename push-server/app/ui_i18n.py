@@ -82,6 +82,7 @@ DE: dict[str, str] = {
     "VAPID public key": "Öffentlicher VAPID-Schlüssel",
     "Generated once and stored encrypted. The app fetches it from GET /api/v1/vapid and passes it to the UnifiedPush connector.": "Einmalig erzeugt und verschlüsselt gespeichert. Die App lädt ihn über GET /api/v1/vapid und übergibt ihn an den UnifiedPush-Connector.",
     "Transport": "Transport",
+    "Available transports": "Verfügbare Transportwege",
     "Last success": "Letzter Erfolg",
     "privacy": "Datenschutz",
     "failures": "Fehlversuche",
