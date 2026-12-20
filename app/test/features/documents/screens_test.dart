@@ -13,6 +13,7 @@ import 'package:paperdeck/core/storage/app_settings.dart';
 import 'package:paperdeck/core/storage/cache_db.dart';
 import 'package:paperdeck/core/widgets/common.dart';
 import 'package:paperdeck/features/documents/document_detail_screen.dart';
+import 'package:paperdeck/features/documents/document_files.dart';
 import 'package:paperdeck/features/documents/documents_screen.dart';
 import 'package:paperdeck/features/documents/edit_document_screen.dart';
 import 'package:paperdeck/features/search/search_screen.dart';
@@ -294,5 +295,33 @@ void main() {
     await t.tap(find.text('OCR text'));
     await t.pumpAndSettle();
     expect(find.text('Recognized'), findsOneWidget);
+  });
+
+  testWidgets('preview uses the active account offline copy and leaves it intact', (t) async {
+    late DocumentFiles files;
+    await show(
+      t,
+      Consumer(
+        builder: (_, ref, _) {
+          files = DocumentFiles(ref);
+          return const SizedBox.shrink();
+        },
+      ),
+    );
+    final dir = Directory.systemTemp.createTempSync('paperdeck-test');
+    try {
+      final local = File('${dir.path}/offline.pdf')..writeAsStringSync('%PDF-');
+      await db.putOffline('b', 1, local.path, 5, null);
+      expect(await files.offline(1), isNull);
+      await db.putOffline('a', 1, local.path, 5, null);
+      const doc = Document(id: 1, title: 'Invoice', archivedFileName: 'doc.pdf');
+      final preview = await t.runAsync(() => files.file(doc, forPreview: true));
+      expect(preview?.path, local.path);
+      await files.release();
+      expect(local.existsSync(), isTrue);
+      expect(adapter.requests, isEmpty);
+    } finally {
+      dir.deleteSync(recursive: true);
+    }
   });
 }
