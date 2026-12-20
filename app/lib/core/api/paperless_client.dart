@@ -1,0 +1,448 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:dio/dio.dart';
+
+import 'api_exception.dart';
+import 'document_query.dart';
+import 'http_factory.dart';
+import 'models.dart';
+
+/// Highest Paperless-ngx REST API version this client understands. Lower versions are negotiated down.
+const int kMaxApiVersion = 10;
+
+/// Oldest API version with the endpoints Paperdeck relies on (custom fields, notes, tasks with ids).
+const int kMinApiVersion = 3;
+
+/// Thin, typed wrapper around the documented Paperless-ngx REST API.
+class PaperlessClient {
+  PaperlessClient({
+    required this.baseUrl,
+    required String token,
+    this.apiVersion = kMaxApiVersion,
+    Map<String, String> extraHeaders = const {},
+    TlsOptions tls = const TlsOptions(),
+    Dio? dio,
+  }) : _probe = CertificateProbe(),
+       _token = token {
+    _dio = dio ?? createDio(baseUrl: baseUrl, tls: tls, probe: _probe);
+    _dio.options.headers.addAll({
+      ...extraHeaders,
+      if (token.isNotEmpty) 'Authorization': 'Token $token',
+      'Accept': 'application/json; version=$apiVersion',
+    });
+  }
+
+  final String baseUrl;
+  final int apiVersion;
+  final String _token;
+  final CertificateProbe _probe;
+  late final Dio _dio;
+
+  Dio get dio => _dio;
+  String get token => _token;
+
+  /// Headers needed to load authenticated resources outside of this client (e.g. images).
+  Map<String, String> get authHeaders => {
+    for (final e in _dio.options.headers.entries)
+      if (e.key != 'Accept') e.key: e.value.toString(),
+  };
+
+  Future<T> _wrap<T>(Future<T> Function() call) async {
+    try {
+      return await call();
+    } catch (e) {
+      throw ApiException.from(e, certificateSha256: _probe.lastRejectedSha256);
+    }
+  }
+
+  // ---------------------------------------------------------------- setup / auth
+
+  /// Exchanges username + password for the user's API token (`POST /api/token/`).
+  static Future<String> obtainToken({
+    required String baseUrl,
+    required String username,
+    required String password,
+    Map<String, String> extraHeaders = const {},
+    TlsOptions tls = const TlsOptions(),
+    CertificateProbe? probe,
+  }) async {
+    final p = probe ?? CertificateProbe();
+    final dio = createDio(baseUrl: baseUrl, tls: tls, probe: p);
+    try {
+      final r = await dio.post<Map<String, dynamic>>(
+        '/api/token/',
+        data: {'username': username, 'password': password},
+        options: Options(headers: {...extraHeaders, 'Accept': 'application/json'}),
+      );
+      final token = r.data?['token'] as String?;
+      if (token == null || token.isEmpty) throw ApiException(ApiErrorKind.unauthorized);
+      return token;
+    } catch (e) {
+      final ex = ApiException.from(e, certificateSha256: p.lastRejectedSha256);
+      // Paperless answers wrong credentials with 400 {"non_field_errors": [...]}.
+      if (ex.kind == ApiErrorKind.validation && ex.fieldErrors.containsKey('non_field_errors')) {
+        throw ApiException(ApiErrorKind.unauthorized, statusCode: 400, message: ex.firstMessage);
+      }
+      throw ex;
+    } finally {
+      dio.close();
+    }
+  }
+
+  /// Checks the token and negotiates the API version: a request without a version answers with the newest one
+  /// in `X-Api-Version`; Paperdeck then uses `min(server, kMaxApiVersion)`.
+  static Future<ServerInfo> probe({
+    required String baseUrl,
+    required String token,
+    Map<String, String> extraHeaders = const {},
+    TlsOptions tls = const TlsOptions(),
+    CertificateProbe? probe,
+  }) async {
+    final p = probe ?? CertificateProbe();
+    final dio = createDio(baseUrl: baseUrl, tls: tls, probe: p);
+    try {
+      final r = await dio.get<dynamic>(
+        '/api/documents/',
+        queryParameters: {'page_size': 1, 'fields': 'id'},
+        options: Options(headers: {...extraHeaders, 'Authorization': 'Token $token', 'Accept': 'application/json'}),
+      );
+      if (r.data is! Map) {
+        throw ApiException(ApiErrorKind.unsupported, message: 'Not a Paperless-ngx API response');
+      }
+      final serverMax = int.tryParse(r.headers.value('x-api-version') ?? '') ?? 1;
+      final version = serverMax < kMaxApiVersion ? serverMax : kMaxApiVersion;
+      if (version < kMinApiVersion) {
+        throw ApiException(ApiErrorKind.unsupported, message: 'API version $serverMax');
+      }
+      UserInfo? user;
+      try {
+        final ui = await dio.get<Map<String, dynamic>>(
+          '/api/ui_settings/',
+          options: Options(
+            headers: {...extraHeaders, 'Authorization': 'Token $token', 'Accept': 'application/json; version=$version'},
+          ),
+        );
+        final u = ui.data?['user'];
+        if (u is Map<String, dynamic>) user = UserInfo.fromJson(u);
+      } on DioException {
+        // ui_settings is optional for the connection test; user info is filled in later.
+      }
+      return ServerInfo(apiVersion: version, serverVersion: r.headers.value('x-version'), user: user);
+    } catch (e) {
+      throw ApiException.from(e, certificateSha256: p.lastRejectedSha256);
+    } finally {
+      dio.close();
+    }
+  }
+
+  // ---------------------------------------------------------------- dashboard
+
+  Future<Statistics> statistics() => _wrap(() async {
+    final r = await _dio.get<Map<String, dynamic>>('/api/statistics/');
+    return Statistics.fromJson(r.data ?? const {});
+  });
+
+  Future<UserInfo?> currentUser() => _wrap(() async {
+    final r = await _dio.get<Map<String, dynamic>>('/api/ui_settings/');
+    final u = r.data?['user'];
+    return u is Map<String, dynamic> ? UserInfo.fromJson(u) : null;
+  });
+
+  // ---------------------------------------------------------------- documents
+
+  Future<Paginated<Document>> documents(
+    DocumentQuery query, {
+    int page = 1,
+    int pageSize = 25,
+    bool truncateContent = true,
+    CancelToken? cancelToken,
+  }) => _wrap(() async {
+    final r = await _dio.get<Map<String, dynamic>>(
+      '/api/documents/',
+      queryParameters: {
+        ...query.toQueryParameters(apiVersion: apiVersion),
+        'page': page,
+        'page_size': pageSize,
+        if (truncateContent) 'truncate_content': true,
+      },
+      cancelToken: cancelToken,
+    );
+    return Paginated.fromJson(r.data ?? const {}, Document.fromJson);
+  });
+
+  Future<Document> document(int id) => _wrap(() async {
+    final r = await _dio.get<Map<String, dynamic>>('/api/documents/$id/');
+    return Document.fromJson(r.data ?? const {});
+  });
+
+  /// PATCH with only the changed fields. Allowed keys: title, correspondent, document_type, storage_path, tags,
+  /// created (YYYY-MM-DD), archive_serial_number, custom_fields, content, owner.
+  Future<Document> updateDocument(int id, Map<String, dynamic> changes) => _wrap(() async {
+    final r = await _dio.patch<Map<String, dynamic>>('/api/documents/$id/', data: changes);
+    return Document.fromJson(r.data ?? const {});
+  });
+
+  /// Moves the document to the trash (Paperless ≥ 2.10 keeps it there until emptied).
+  Future<void> deleteDocument(int id) => _wrap(() async {
+    await _dio.delete<void>('/api/documents/$id/');
+  });
+
+  Future<Uint8List> thumbnail(int id, {CancelToken? cancelToken}) => _bytes('/api/documents/$id/thumb/', cancelToken);
+
+  /// Downloads the archived (OCR'd PDF) version, or the original when [original] is true, to [savePath].
+  Future<String?> downloadDocument(
+    int id,
+    String savePath, {
+    bool original = false,
+    void Function(int received, int total)? onProgress,
+    CancelToken? cancelToken,
+  }) => _wrap(() async {
+    final r = await _dio.download(
+      '/api/documents/$id/download/',
+      savePath,
+      queryParameters: {if (original) 'original': true},
+      onReceiveProgress: onProgress,
+      cancelToken: cancelToken,
+      options: Options(receiveTimeout: const Duration(minutes: 10)),
+    );
+    return _fileNameFrom(r.headers.value('content-disposition'));
+  });
+
+  Future<Uint8List> preview(int id, {CancelToken? cancelToken}) => _bytes('/api/documents/$id/preview/', cancelToken);
+
+  Future<Map<String, dynamic>> metadata(int id) => _wrap(() async {
+    final r = await _dio.get<Map<String, dynamic>>('/api/documents/$id/metadata/');
+    return r.data ?? const {};
+  });
+
+  /// Suggested correspondents, types, tags, storage paths and dates for a document.
+  Future<Map<String, dynamic>> suggestions(int id) => _wrap(() async {
+    final r = await _dio.get<Map<String, dynamic>>('/api/documents/$id/suggestions/');
+    return r.data ?? const {};
+  });
+
+  Future<List<Note>> notes(int id) => _wrap(() async {
+    final r = await _dio.get<List<dynamic>>('/api/documents/$id/notes/');
+    return (r.data ?? const []).whereType<Map<String, dynamic>>().map(Note.fromJson).toList();
+  });
+
+  Future<List<Note>> addNote(int id, String note) => _wrap(() async {
+    final r = await _dio.post<List<dynamic>>('/api/documents/$id/notes/', data: {'note': note});
+    return (r.data ?? const []).whereType<Map<String, dynamic>>().map(Note.fromJson).toList();
+  });
+
+  Future<List<Note>> deleteNote(int documentId, int noteId) => _wrap(() async {
+    final r = await _dio.delete<List<dynamic>>('/api/documents/$documentId/notes/', queryParameters: {'id': noteId});
+    return (r.data ?? const []).whereType<Map<String, dynamic>>().map(Note.fromJson).toList();
+  });
+
+  Future<int?> nextAsn() => _wrap(() async {
+    final r = await _dio.get<dynamic>('/api/documents/next_asn/');
+    final d = r.data;
+    return d is int ? d : int.tryParse('$d');
+  });
+
+  Future<List<String>> autocomplete(String term, {int limit = 10}) => _wrap(() async {
+    final r = await _dio.get<List<dynamic>>('/api/search/autocomplete/', queryParameters: {'term': term, 'limit': limit});
+    return (r.data ?? const []).map((e) => e.toString()).toList();
+  });
+
+  /// `POST /api/documents/bulk_edit/` with a documented method, e.g. `add_tag`, `remove_tag`, `modify_tags`,
+  /// `set_correspondent`, `set_document_type`, `set_storage_path`, `delete`, `reprocess`.
+  Future<void> bulkEdit(List<int> documents, String method, Map<String, dynamic> parameters) => _wrap(() async {
+    await _dio.post<dynamic>(
+      '/api/documents/bulk_edit/',
+      data: {'documents': documents, 'method': method, 'parameters': parameters},
+    );
+  });
+
+  /// Uploads a file (`POST /api/documents/post_document/`). Returns the consumption task UUID.
+  Future<String> uploadDocument({
+    required List<int> bytes,
+    required String fileName,
+    String? title,
+    DateTime? created,
+    int? correspondent,
+    int? documentType,
+    int? storagePath,
+    List<int> tags = const [],
+    int? archiveSerialNumber,
+    Map<int, Object?> customFields = const {},
+    void Function(int sent, int total)? onProgress,
+    CancelToken? cancelToken,
+  }) => _wrap(() async {
+    final form = FormData();
+    form.files.add(MapEntry('document', MultipartFile.fromBytes(bytes, filename: fileName)));
+    if (title != null && title.trim().isNotEmpty) form.fields.add(MapEntry('title', title.trim()));
+    if (created != null) form.fields.add(MapEntry('created', ymd(created)));
+    if (correspondent != null) form.fields.add(MapEntry('correspondent', '$correspondent'));
+    if (documentType != null) form.fields.add(MapEntry('document_type', '$documentType'));
+    if (storagePath != null) form.fields.add(MapEntry('storage_path', '$storagePath'));
+    for (final t in tags) {
+      form.fields.add(MapEntry('tags', '$t'));
+    }
+    if (archiveSerialNumber != null) form.fields.add(MapEntry('archive_serial_number', '$archiveSerialNumber'));
+    if (customFields.isNotEmpty) {
+      form.fields.add(
+        MapEntry(
+          'custom_fields',
+          jsonEncode([
+            for (final e in customFields.entries) {'field': e.key, 'value': e.value},
+          ]),
+        ),
+      );
+    }
+    final r = await _dio.post<dynamic>(
+      '/api/documents/post_document/',
+      data: form,
+      onSendProgress: onProgress,
+      cancelToken: cancelToken,
+      options: Options(receiveTimeout: const Duration(minutes: 5)),
+    );
+    final d = r.data;
+    return d is String ? d : (d is Map ? '${d['task_id'] ?? d['id'] ?? ''}' : '$d');
+  });
+
+  // ---------------------------------------------------------------- tasks
+
+  Future<List<PaperlessTask>> tasks({String? taskId, bool? acknowledged}) => _wrap(() async {
+    final r = await _dio.get<dynamic>(
+      '/api/tasks/',
+      queryParameters: {'task_id': ?taskId, 'acknowledged': ?acknowledged},
+    );
+    final d = r.data;
+    final list = d is List ? d : (d is Map ? (d['results'] as List? ?? const []) : const []);
+    return list.whereType<Map<String, dynamic>>().map(PaperlessTask.fromJson).toList();
+  });
+
+  Future<void> acknowledgeTasks(List<int> ids) => _wrap(() async {
+    await _dio.post<dynamic>('/api/tasks/acknowledge/', data: {'tasks': ids});
+  });
+
+  // ---------------------------------------------------------------- labels
+
+  /// Loads every object of a kind (follows pagination).
+  Future<List<Label>> labels(LabelKind kind) => _wrap(() async {
+    final all = <Label>[];
+    var page = 1;
+    while (true) {
+      final r = await _dio.get<Map<String, dynamic>>(
+        '/api/${kind.endpoint}/',
+        queryParameters: {'page': page, 'page_size': 100, 'ordering': 'name'},
+      );
+      final p = Paginated.fromJson(r.data ?? const {}, (j) => Label.fromJson(kind, j));
+      all.addAll(p.results);
+      if (!p.hasMore || p.results.isEmpty) break;
+      page++;
+    }
+    return all;
+  });
+
+  Future<Label> createLabel(Label label) => _wrap(() async {
+    final r = await _dio.post<Map<String, dynamic>>('/api/${label.kind.endpoint}/', data: label.toWriteJson());
+    return Label.fromJson(label.kind, r.data ?? const {});
+  });
+
+  Future<Label> updateLabel(Label label) => _wrap(() async {
+    final r = await _dio.patch<Map<String, dynamic>>(
+      '/api/${label.kind.endpoint}/${label.id}/',
+      data: label.toWriteJson(),
+    );
+    return Label.fromJson(label.kind, r.data ?? const {});
+  });
+
+  Future<void> deleteLabel(LabelKind kind, int id) => _wrap(() async {
+    await _dio.delete<void>('/api/${kind.endpoint}/$id/');
+  });
+
+  // ---------------------------------------------------------------- custom fields
+
+  Future<List<CustomField>> customFields() => _wrap(() async {
+    final all = <CustomField>[];
+    var page = 1;
+    while (true) {
+      final r = await _dio.get<Map<String, dynamic>>(
+        '/api/custom_fields/',
+        queryParameters: {'page': page, 'page_size': 100},
+      );
+      final p = Paginated.fromJson(r.data ?? const {}, CustomField.fromJson);
+      all.addAll(p.results);
+      if (!p.hasMore || p.results.isEmpty) break;
+      page++;
+    }
+    all.sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+    return all;
+  });
+
+  Future<CustomField> createCustomField(String name, CustomFieldType type, {Map<String, dynamic>? extraData}) =>
+      _wrap(() async {
+        final r = await _dio.post<Map<String, dynamic>>(
+          '/api/custom_fields/',
+          data: {'name': name, 'data_type': type.name, 'extra_data': ?extraData},
+        );
+        return CustomField.fromJson(r.data ?? const {});
+      });
+
+  Future<CustomField> updateCustomField(int id, {String? name, Map<String, dynamic>? extraData}) => _wrap(() async {
+    final r = await _dio.patch<Map<String, dynamic>>(
+      '/api/custom_fields/$id/',
+      data: {'name': ?name, 'extra_data': ?extraData},
+    );
+    return CustomField.fromJson(r.data ?? const {});
+  });
+
+  Future<void> deleteCustomField(int id) => _wrap(() async {
+    await _dio.delete<void>('/api/custom_fields/$id/');
+  });
+
+  // ---------------------------------------------------------------- saved views
+
+  Future<List<SavedView>> savedViews() => _wrap(() async {
+    final r = await _dio.get<Map<String, dynamic>>('/api/saved_views/', queryParameters: {'page_size': 100});
+    return Paginated.fromJson(r.data ?? const {}, SavedView.fromJson).results;
+  });
+
+  /// Document count of a saved view, computed with the same filter the list uses.
+  Future<int> countDocuments(DocumentQuery query) => _wrap(() async {
+    final r = await _dio.get<Map<String, dynamic>>(
+      '/api/documents/',
+      queryParameters: {...query.toQueryParameters(apiVersion: apiVersion), 'page_size': 1, 'fields': 'id'},
+    );
+    return (r.data?['count'] as num?)?.toInt() ?? 0;
+  });
+
+  // ---------------------------------------------------------------- trash
+
+  Future<Paginated<Document>> trash({int page = 1}) => _wrap(() async {
+    final r = await _dio.get<Map<String, dynamic>>('/api/trash/', queryParameters: {'page': page, 'page_size': 50});
+    return Paginated.fromJson(r.data ?? const {}, Document.fromJson);
+  });
+
+  /// `action`: `restore` or `empty`. Empty [documents] with `empty` empties the whole trash.
+  Future<void> trashAction(String action, {List<int> documents = const []}) => _wrap(() async {
+    await _dio.post<dynamic>('/api/trash/', data: {'action': action, if (documents.isNotEmpty) 'documents': documents});
+  });
+
+  // ---------------------------------------------------------------- helpers
+
+  Future<Uint8List> _bytes(String path, CancelToken? cancelToken) => _wrap(() async {
+    final r = await _dio.get<List<int>>(
+      path,
+      options: Options(responseType: ResponseType.bytes),
+      cancelToken: cancelToken,
+    );
+    return Uint8List.fromList(r.data ?? const []);
+  });
+
+  static String? _fileNameFrom(String? disposition) {
+    if (disposition == null) return null;
+    final star = RegExp(r"filename\*=(?:UTF-8'')?([^;]+)", caseSensitive: false).firstMatch(disposition);
+    if (star != null) return Uri.decodeComponent(star.group(1)!.trim().replaceAll('"', ''));
+    final plain = RegExp(r'filename="?([^";]+)"?', caseSensitive: false).firstMatch(disposition);
+    return plain?.group(1)?.trim();
+  }
+
+  void close() => _dio.close();
+}

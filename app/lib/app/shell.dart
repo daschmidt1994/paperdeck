@@ -1,0 +1,72 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../core/widgets/common.dart';
+import '../features/upload/add_document_sheet.dart';
+import 'router.dart';
+
+/// Main scaffold: app title with search / add / settings actions and the four-tab navigation bar.
+class AppShell extends ConsumerWidget {
+  const AppShell({super.key, required this.shell});
+
+  final StatefulNavigationShell shell;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = context.l10n;
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(
+          l.appName,
+          style: context.text.headlineMedium?.copyWith(color: context.colors.onSurfaceVariant),
+        ),
+        actions: [
+          IconButton(
+            tooltip: l.actionSearch,
+            icon: const Icon(Icons.search),
+            onPressed: () => context.push(Routes.search),
+          ),
+          IconButton(
+            tooltip: l.actionAdd,
+            icon: const Icon(Icons.add),
+            onPressed: () => showAddDocumentSheet(context),
+          ),
+          IconButton(
+            tooltip: l.actionSettings,
+            icon: const Icon(Icons.settings_outlined),
+            onPressed: () => context.push(Routes.settings),
+          ),
+          const SizedBox(width: 4),
+        ],
+      ),
+      body: shell,
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: shell.currentIndex,
+        onDestinationSelected: (i) => shell.goBranch(i, initialLocation: i == shell.currentIndex),
+        destinations: [
+          NavigationDestination(
+            icon: const Icon(Icons.home_outlined),
+            selectedIcon: const Icon(Icons.home),
+            label: l.navHome,
+          ),
+          NavigationDestination(
+            icon: const Icon(Icons.description_outlined),
+            selectedIcon: const Icon(Icons.description),
+            label: l.navDocuments,
+          ),
+          NavigationDestination(
+            icon: const Icon(Icons.sell_outlined),
+            selectedIcon: const Icon(Icons.sell),
+            label: l.navLabels,
+          ),
+          NavigationDestination(
+            icon: const Icon(Icons.inbox_outlined),
+            selectedIcon: const Icon(Icons.inbox),
+            label: l.navInbox,
+          ),
+        ],
+      ),
+    );
+  }
+}

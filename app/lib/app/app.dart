@@ -1,0 +1,44 @@
+import 'package:cupertino_ui/cupertino_ui.dart' show GlobalCupertinoLocalizations;
+import 'package:flutter_localizations/flutter_localizations.dart' show GlobalWidgetsLocalizations;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../core/accounts/session.dart';
+import '../core/storage/app_settings.dart';
+import '../core/theme/app_theme.dart';
+import '../l10n/gen/app_localizations.dart';
+import 'router.dart';
+
+class PaperdeckApp extends ConsumerWidget {
+  const PaperdeckApp({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final settings = ref.watch(appSettingsProvider);
+    final router = ref.watch(routerProvider);
+    final session = ref.watch(sessionProvider);
+    return MaterialApp.router(
+      onGenerateTitle: (context) => AppLocalizations.of(context).appName,
+      debugShowCheckedModeBanner: false,
+      theme: AppTheme.light(),
+      darkTheme: AppTheme.dark(),
+      themeMode: settings.themeMode,
+      locale: settings.localeCode == null ? null : Locale(settings.localeCode!),
+      supportedLocales: AppLocalizations.supportedLocales,
+      localizationsDelegates: const [
+        AppLocalizations.delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
+      routerConfig: router,
+      builder: (context, child) {
+        // Hold the first frame until the stored session is loaded to avoid a login-screen flash.
+        if (session.isLoading && !session.hasValue) {
+          return const ColoredBox(color: Colors.transparent, child: Center(child: CircularProgressIndicator()));
+        }
+        return child ?? const SizedBox.shrink();
+      },
+    );
+  }
+}

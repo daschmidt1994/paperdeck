@@ -1,0 +1,108 @@
+{
+  "@@locale": "en",
+  "appName": "Paperdeck",
+  "navHome": "Home",
+  "navDocuments": "Documents",
+  "navLabels": "Labels",
+  "navInbox": "Inbox",
+  "actionSearch": "Search",
+  "actionAdd": "Add document",
+  "actionSettings": "Settings",
+  "actionRetry": "Retry",
+  "actionCancel": "Cancel",
+  "actionSave": "Save",
+  "actionDelete": "Delete",
+  "actionEdit": "Edit",
+  "actionClose": "Close",
+  "actionOk": "OK",
+  "actionShare": "Share",
+  "actionDownload": "Download",
+  "actionApply": "Apply",
+  "actionReset": "Reset",
+  "actionContinue": "Continue",
+  "actionBack": "Back",
+  "actionCreate": "Create",
+  "actionRefresh": "Refresh",
+  "actionFilter": "Filter",
+  "actionUndo": "Undo",
+  "actionLogout": "Log out",
+  "loading": "Loading…",
+  "offlineBanner": "Offline – showing data from {time}",
+  "@offlineBanner": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "errorNetwork": "The server cannot be reached. Check the address and your connection.",
+  "errorUnauthorized": "Login failed. Check username and password or the API token.",
+  "errorForbidden": "You do not have permission for this action.",
+  "errorNotFound": "Not found. It may have been deleted.",
+  "errorServer": "The server reported an error ({code}).",
+  "@errorServer": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "errorUnsupported": "This server version is not supported.",
+  "errorCertificate": "The server certificate is not trusted.",
+  "errorValidation": "Please check your input.",
+  "errorUnknown": "Something went wrong.",
+  "loginTitle": "Connect to Paperless-ngx",
+  "loginSubtitle": "Paperdeck works with your existing Paperless-ngx server. Your data stays on your server.",
+  "loginServer": "Server address",
+  "loginServerHint": "https://paperless.example.com",
+  "loginServerInvalid": "Enter a valid address",
+  "loginMethodPassword": "Password",
+  "loginMethodToken": "API token",
+  "loginUsername": "Username",
+  "loginPassword": "Password",
+  "loginToken": "API token",
+  "loginTokenHelp": "Found in Paperless under My profile → API auth token.",
+  "loginDisplayName": "Name (optional)",
+  "loginAdvanced": "Advanced",
+  "loginCustomHeaders": "Custom headers",
+  "loginCustomHeadersHelp": "Sent with every request, e.g. for Cloudflare Access or an authenticating proxy.",
+  "loginAddHeader": "Add header",
+  "loginHeaderName": "Header name",
+  "loginHeaderValue": "Value",
+  "loginCustomCa": "Custom CA certificate",
+  "loginCustomCaHelp": "PEM file of your own certificate authority.",
+  "loginClientCert": "Client certificate (mTLS)",
+  "loginClientCertHelp": "PKCS#12 file (.p12/.pfx).",
+  "loginClientCertPassword": "Certificate password",
+  "loginChooseFile": "Choose file",
+  "loginRemoveFile": "Remove",
+  "loginConnect": "Connect",
+  "loginRequired": "Required",
+  "loginHttpWarningTitle": "Unencrypted connection",
+  "loginHttpWarning": "This address uses HTTP. Passwords and documents would be sent unencrypted. Only continue inside a trusted network or VPN.",
+  "loginHttpContinue": "Use HTTP anyway",
+  "certTitle": "Untrusted certificate",
+  "certMessage": "The server presented a certificate that is not trusted by this device (for example self-signed). Only trust it if the fingerprint matches your server.",
+  "certFingerprint": "SHA-256 fingerprint",
+  "certTrust": "Trust this certificate",
+  "homeDocuments": "Documents",
+  "homeInbox": "Inbox",
+  "homeDocumentTypes": "Document types",
+  "homeSavedViews": "Saved views",
+  "homeStorage": "Storage",
+  "homeCharacters": "{count} characters",
+  "@homeCharacters": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "homeNoSavedViews": "No saved views yet. Create them in the Paperless web interface.",
+  "homeNoTypes": "No document types yet.",
+  "homeShowAll": "Show all",
+  "homeFileTypes": "File types",
+  "emptyTitle": "Nothing here yet",
+  "noResults": "No results",
+  "unknownValue": "Unknown"
+}

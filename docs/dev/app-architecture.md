@@ -1,0 +1,74 @@
+# Paperdeck app – architecture and conventions
+
+Native Flutter client (Android + iOS) for an existing Paperless-ngx server. Monorepo `daschmidt1994/paperdeck`,
+applicationId / bundle id `at.daschmidt.paperdeck`, license GPL-3.0-only.
+
+## Technology decisions
+
+| Concern | Choice | Why |
+| --- | --- | --- |
+| UI toolkit | Flutter 3.50, Material 3 (`package:material_ui`) | one native-rendered code base for Android + iOS, matches the Material design of the reference screenshots; no WebView |
+| State | Riverpod 3 (`Notifier`, `AsyncNotifier`, `FutureProvider.family`) | compile-safe dependency graph, easy overrides in tests, no code generation |
+| Navigation | go_router 18 with `StatefulShellRoute.indexedStack` | four persistent tabs, deep links (`/documents/<id>?account=<id>`) for push notifications |
+| HTTP | dio 5 + custom `HttpClient` (`core/api/http_factory.dart`) | upload/download progress, cancellation, own CA, mTLS, fingerprint pinning for self-signed servers |
+| Secrets | flutter_secure_storage (iOS Keychain, Android Keystore-backed) | tokens, header values, client certificates never touch plain storage |
+| Preferences | shared_preferences | non-secret UI settings only |
+| Offline cache | sqflite (`core/storage/cache_db.dart`) | JSON response cache per account, offline document index, upload queue, sync log |
+| PDF | pdfrx (PDFium) | fast native rendering, text search, zoom, works offline from a local file |
+| Scanner | cunning_document_scanner (ML Kit Document Scanner on Android, VisionKit on iOS) | automatic edge detection, perspective correction, multi-page; result combined into one PDF with `package:pdf` |
+| Push | APNs (iOS, native method channel), FCM (Android, optional, build-time config), UnifiedPush (Android, optional) | no own cloud service; the self-hosted push server talks to the platform services directly |
+| Localisation | gen-l10n (ARB), English + German | parts per feature merged by `tool/merge_arb.dart` |
+
+## Layers
+
+```
+lib/
+  main.dart                 bootstrap (SharedPreferences, CacheDb, ProviderScope)
+  app/                      MaterialApp, router, shell (top bar + bottom navigation)
+  core/
+    api/                    PaperlessClient, models, DocumentQuery, ApiException, TLS factory, ServerAccount
+    accounts/               AccountStore (secure storage), SessionNotifier (multi-instance login/switch/logout)
+    data/                   cachedFetch + providers (labels, custom fields, statistics, saved views, lookup), document filter
+    storage/                AppSettings, CacheDb
+    theme/                  AppTheme (light + dark from one seed)
+    widgets/                shared widgets (EmptyState, ErrorView, AsyncView, ExpandableSectionCard, TagChip, DocumentThumbnail …)
+  features/<feature>/       screens + feature-local providers
+  l10n/                     parts/*.json → app_en.arb/app_de.arb → gen/
+```
+
+Rules:
+- Data access only through `PaperlessClient`; cached reads through `core/data/repository.dart`.
+  `cachedFetch` serves the last stored copy only on *network* errors and marks it (`Cached.fromCache`), the UI then
+  shows `OfflineBanner`. Other errors surface.
+- Every endpoint/parameter must exist in `docs/research/paperless-ngx-3.6.2-openapi.json`. Version differences
+  are gated on `PaperlessClient.apiVersion` (negotiated at login: `min(server X-Api-Version, 10)`).
+- Errors: catch `ApiException`, show `errorMessage(context, e)` / `showErrorSnack`. Loading, empty and error
+  states use `AsyncView`, `EmptyState`, `ErrorView`.
+- Import Material from `package:material_ui/material_ui.dart` (the framework's `package:flutter/material.dart` is
+  deprecated since Flutter 3.47); Cupertino-only symbols from `package:cupertino_ui/cupertino_ui.dart`.
+- Strings: each feature owns `lib/l10n/parts/<feature>.en.json` + `<feature>.de.json`. After editing run
+  `dart run tool/merge_arb.dart && flutter gen-l10n`; never edit `app_*.arb` by hand. Use `context.l10n`.
+- Screens inside a feature navigate with `Navigator.push(MaterialPageRoute(...))`; only deep-linkable screens get
+  a route in `app/router.dart`.
+- No secrets in logs. No hard-coded hosts. Certificate verification is never disabled.
+
+## Multiple instances
+
+`ServerAccount` (non-secret, JSON list in secure storage) + `AccountSecrets` (token, header values, CA, client
+certificate). `SessionNotifier.login` exchanges username/password for the user's API token via `POST /api/token/`
+(the password is not stored) or accepts a pasted token, probes `/api/documents/` for `X-Api-Version`, and makes the
+account active. Switching recreates the client; all caches are keyed by account id.
+
+## Commands (local)
+
+```sh
+export PATH=/opt/data/tools/hostcc:/opt/data/tools/flutter/bin:$PATH PUB_CACHE=/opt/data/.pub-cache
+cd app
+dart run tool/merge_arb.dart && flutter gen-l10n
+flutter analyze
+flutter test                     # unit + widget tests
+PAPERLESS_TEST_URL=... PAPERLESS_TEST_TOKEN=... flutter test test/live   # read-only smoke test against a real server
+```
+
+`/opt/data/tools/hostcc` is a host-only `clang` shim (gcc) needed by Dart build hooks in this container; CI uses
+the runner's toolchain. Android/iOS release builds run in GitHub Actions only.
