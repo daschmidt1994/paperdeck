@@ -166,5 +166,7 @@
   "pushServerUnreachable": "Paperless-ngx ist nicht erreichbar",
   "pushServerReachable": "Paperless-ngx ist wieder erreichbar",
   "pushAppUpdate": "Paperdeck-Update verfügbar",
-  "pushServerError": "Push-Server-Fehler"
+  "pushServerError": "Push-Server-Fehler",
+  "pushDocumentTypes": "Dokumenttypen",
+  "pushMarkAllRead": "Alle als gelesen markieren"
 }
