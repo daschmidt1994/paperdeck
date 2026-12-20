@@ -1,4 +1,8 @@
 import 'dart:convert';
+import 'dart:io';
+
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
 
 import 'package:sqflite/sqflite.dart';
 
@@ -86,7 +90,12 @@ class CacheDb {
   Future<void> deletePrefix(String accountId, String prefix) =>
       _db.delete('kv_cache', where: 'account_id = ? AND key LIKE ?', whereArgs: [accountId, '$prefix%']);
 
-  Future<void> clearAccount(String accountId) async {
+  Future<void> clearAccount(String accountId, {Directory? support}) async {
+    // Drop private queue copies along with the account.
+    if ((await uploadQueue(accountId)).isNotEmpty) {
+      final dir = uploadDirectory(support ?? await getApplicationSupportDirectory(), accountId);
+      if (await dir.exists()) await dir.delete(recursive: true);
+    }
     await _db.delete('kv_cache', where: 'account_id = ?', whereArgs: [accountId]);
     await _db.delete('offline_docs', where: 'account_id = ?', whereArgs: [accountId]);
     await _db.delete('upload_queue', where: 'account_id = ?', whereArgs: [accountId]);
@@ -150,65 +159,71 @@ class CacheDb {
 
   // ----------------------------------------------------------- upload queue
 
-  /// Inserts a queued upload entry. [metadata] is JSON-serialisable metadata
-  /// (title, created, correspondent, document_type, storage_path, tags, custom_fields).
-  Future<void> putUploadQueue(
-    String id,
-    String accountId,
-    String filePath,
-    String fileName,
-    String metadata, {
-    String state = 'pending',
-    String? taskId,
-    String? error,
-  }) =>
-      _db.insert('upload_queue', {
-        'id': id,
-        'account_id': accountId,
-        'file_path': filePath,
-        'file_name': fileName,
-        'metadata': metadata,
-        'created_at': DateTime.now().millisecondsSinceEpoch,
-        'state': state,
-        'task_id': taskId,
-        'error': error,
-      }, conflictAlgorithm: ConflictAlgorithm.replace);
-
-  Future<List<Map<String, Object?>>> uploadQueue(String accountId) =>
-      _db.query(
-        'upload_queue',
-        where: 'account_id = ? AND state = ?',
-        whereArgs: [accountId, 'pending'],
-        orderBy: 'created_at ASC',
-      );
-
-  Future<void> updateUploadQueueState(
-    String id, {
-    String? state,
-    String? taskId,
-    String? error,
-  }) =>
-      _db.update(
-        'upload_queue',
-        {
-          if (state != null) 'state': state,
-          if (taskId != null) 'task_id': taskId,
-          if (error != null) 'error': error,
-        },
-        where: 'id = ?',
-        whereArgs: [id],
-      );
-
-  Future<void> removeUploadQueue(String id) =>
-      _db.delete('upload_queue', where: 'id = ?', whereArgs: [id]);
-
-  Future<int> uploadQueueCount(String accountId) async {
-    final r = await _db.rawQuery(
-      'SELECT COUNT(*) AS c FROM upload_queue WHERE account_id = ? AND state = ?',
-      [accountId, 'pending'],
-    );
-    return (r.first['c'] as int?) ?? 0;
+  static Directory uploadDirectory(Directory support, String accountId) {
+    if (!RegExp(r'^[a-zA-Z0-9_-]+$').hasMatch(accountId)) throw const FormatException();
+    return Directory(p.join(support.path, 'uploads', accountId));
   }
+
+  Future<void> putUploadQueue(String accountId, QueuedUpload entry) => _db.insert('upload_queue', {
+    'id': entry.id,
+    'account_id': accountId,
+    'file_path': entry.path,
+    'file_name': entry.name,
+    'metadata': jsonEncode(entry.metadata),
+    'created_at': entry.created.millisecondsSinceEpoch,
+    'state': 'pending',
+  });
+
+  /// Failed submissions remain visible until explicitly retried or deleted.
+  Future<List<QueuedUpload>> uploadQueue(String accountId) async {
+    final rows = await _db.query(
+      'upload_queue',
+      where: 'account_id = ?',
+      whereArgs: [accountId],
+      orderBy: 'created_at ASC, rowid ASC',
+    );
+    return rows.map(QueuedUpload.fromRow).toList();
+  }
+
+  Future<void> setUploadError(String accountId, String id, String? error) => _db.update(
+    'upload_queue',
+    {'state': error == null ? 'pending' : 'failed', 'error': error},
+    where: 'account_id = ? AND id = ?',
+    whereArgs: [accountId, id],
+  );
+
+  Future<void> removeUploadQueue(String accountId, String id) => _db.delete(
+    'upload_queue',
+    where: 'account_id = ? AND id = ?',
+    whereArgs: [accountId, id],
+  );
+}
+
+class QueuedUpload {
+  const QueuedUpload({
+    required this.id,
+    required this.path,
+    required this.name,
+    required this.created,
+    required this.metadata,
+    this.error,
+  });
+
+  final String id;
+  final String path;
+  final String name;
+  final DateTime created;
+  final Map<String, dynamic> metadata;
+  final String? error;
+
+  factory QueuedUpload.fromRow(Map<String, Object?> row) => QueuedUpload(
+    id: row['id'] as String,
+    path: row['file_path'] as String,
+    name: row['file_name'] as String,
+    created: DateTime.fromMillisecondsSinceEpoch(row['created_at'] as int),
+    metadata: jsonDecode(row['metadata'] as String) as Map<String, dynamic>,
+    error: row['error'] as String?,
+  );
 }
 
 class CachedValue {
