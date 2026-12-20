@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/widgets/common.dart';
+import '../features/sync/sync_service.dart';
 import '../features/upload/add_document_sheet.dart';
 import 'router.dart';
 
@@ -40,7 +41,8 @@ class AppShell extends ConsumerWidget {
           const SizedBox(width: 4),
         ],
       ),
-      body: shell,
+      // Tie foreground sync to the lifetime of the authenticated shell.
+      body: SyncScheduler(child: shell),
       bottomNavigationBar: NavigationBar(
         selectedIndex: shell.currentIndex,
         onDestinationSelected: (i) => shell.goBranch(i, initialLocation: i == shell.currentIndex),

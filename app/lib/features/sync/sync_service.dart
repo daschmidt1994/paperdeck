@@ -1,238 +1,271 @@
 import 'dart:async';
 import 'dart:io';
-import 'dart:typed_data';
 
-import 'package:archive/archive.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
-import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
-import 'package:path_provider/path_provider.dart';
 
-import '../../core/api/document_query.dart';
-import '../../core/api/paperless_client.dart';
 import '../../core/accounts/session.dart';
+import '../../core/api/api_exception.dart';
+import '../../core/api/document_query.dart';
+import '../../core/api/models.dart';
+import '../../core/api/paperless_client.dart';
+import '../../core/data/repository.dart';
 import '../../core/storage/app_settings.dart';
 import '../../core/storage/cache_db.dart';
-import '../../core/widgets/common.dart';
+import 'offline_storage.dart';
 
-/// Progress of a single sync run.
+final wifiProvider = Provider<Future<bool> Function()>(
+  (ref) =>
+      () async => (await Connectivity().checkConnectivity()).contains(ConnectivityResult.wifi),
+);
+
+final syncServiceProvider = NotifierProvider<SyncService, SyncProgress>(SyncService.new);
+
+enum SyncPhase { idle, running, complete, wifiRequired, failed, maintenance }
+
 class SyncProgress {
-  const SyncProgress({
-    required this.total,
-    required this.downloaded,
-    required this.failed,
-    required this.elapsedMs,
-  });
-
+  const SyncProgress(this.phase, {this.checked = 0, this.total = 0, this.error});
+  final SyncPhase phase;
+  final int checked;
   final int total;
-  final int downloaded;
-  final int failed;
-  final int elapsedMs;
-
-  double get fraction => total > 0 ? (downloaded + failed).toDouble() / total : 0;
-  int get percent => (fraction * 100).round();
-  bool get isComplete => total == 0 || downloaded + failed >= total;
+  final Object? error;
+  bool get busy => phase == SyncPhase.running || phase == SyncPhase.maintenance;
 }
 
-/// State of the sync engine.
-enum SyncState { idle, running, offline }
-
-/// Riverpod notifier that runs the sync engine.
-class SyncService extends ChangeNotifier {
-  SyncState _state = SyncState.idle;
-  SyncProgress _progress = const SyncProgress(
-    total: 0,
-    downloaded: 0,
-    failed: 0,
-    elapsedMs: 0,
-  );
-
-  Timer? _periodicTimer;
-
-  SyncState get state => _state;
-  SyncProgress get progress => _progress;
-
-  // ---------------------------------------------------------------- lifecycle
-
-  /// Start periodic sync based on [intervalMinutes].
-  void startPeriodic(WidgetRef ref, int intervalMinutes) {
-    _stopPeriodic();
-    if (intervalMinutes <= 0) return;
-    _periodicTimer = Timer.periodic(
-      Duration(minutes: intervalMinutes),
-      (_) => _maybeSync(ref),
-    );
+class SyncService extends Notifier<SyncProgress> {
+  @override
+  SyncProgress build() {
+    ref.watch(sessionProvider.select((s) => s.value?.client));
+    return const SyncProgress(SyncPhase.idle);
   }
 
-  void stopPeriodic() => _stopPeriodic();
-
-  void _stopPeriodic() {
-    _periodicTimer?.cancel();
-    _periodicTimer = null;
-  }
-
-  // ---------------------------------------------------------------- public API
-
-  /// Full sync: metadata + statistics + first pages + offline documents.
-  Future<void> syncNow(WidgetRef ref) async {
-    final session = ref.read(sessionProvider);
-    final account = session.value?.active;
-    final client = session.value?.client;
-    if (account == null || client == null) return;
-
-    _state = SyncState.running;
-    _progress = const SyncProgress(total: 0, downloaded: 0, failed: 0, elapsedMs: 0);
-    notifyListeners();
-
-    final start = DateTime.now();
+  // Serialise exports and purges with scheduled downloads.
+  Future<void> maintain(Future<void> Function() task) async {
+    if (state.busy) return;
+    final run = ref;
+    state = const SyncProgress(SyncPhase.maintenance);
     try {
-      // 1. Refresh metadata providers + statistics
-      await _refreshMetadata(client, account.id);
-
-      // 2. Download offline documents if enabled
-      final settings = ref.read(appSettingsProvider);
-      if (settings.offlineEnabled && settings.offlineAutoDownload) {
-        await _downloadOfflineDocs(client, account.id, ref);
+      await task();
+    } finally {
+      if (run.mounted) {
+        state = const SyncProgress(SyncPhase.idle);
+        ref.invalidate(storageUsageProvider);
       }
-
-      // 3. Refresh statistics
-      await _refreshStatistics(client, account.id);
-
-      final elapsed = DateTime.now().difference(start).inMilliseconds;
-      _progress = SyncProgress(
-        total: _progress.total,
-        downloaded: _progress.downloaded,
-        failed: _progress.failed,
-        elapsedMs: elapsed,
-      );
-      _state = SyncState.idle;
-      notifyListeners();
-    } catch (e) {
-      _state = SyncState.idle;
-      notifyListeners();
-      debugPrint('Sync failed: $e');
     }
   }
 
-  // ---------------------------------------------------------------- internals
-
-  Future<void> _refreshMetadata(PaperlessClient client, String accountId) async {
-    // Warm cache with a simple request
-    try {
-      await client.documents(DocumentQuery(), pageSize: 1);
-    } catch (_) {}
-  }
-
-  Future<void> _downloadOfflineDocs(
-    PaperlessClient client,
-    String accountId,
-    WidgetRef ref,
-  ) async {
+  Future<void> syncNow({bool repair = false}) async {
+    final session = ref.read(sessionProvider).value;
+    if (state.busy || session == null || !session.isLoggedIn) return;
+    final id = session.active!.id;
     final db = ref.read(cacheDbProvider);
-    final existing = await db.offlineDocs(accountId);
-    final existingIds = {for (final d in existing) d.docId: d};
-
-    // Get all document IDs from the server
-    final docs = await client.documents(
-      DocumentQuery(),
-      pageSize: 100,
-    );
-
-    final offlineDir = await _getOfflineDir(accountId);
-    await Directory(offlineDir).create(recursive: true);
-
-    _progress = SyncProgress(
-      total: docs.results.length,
-      downloaded: existingIds.length,
-      failed: 0,
-      elapsedMs: _progress.elapsedMs,
-    );
-
-    for (final doc in docs.results) {
-      final existing = existingIds[doc.id];
-      if (existing != null && existing.modified == doc.modified?.toUtc().toIso8601String()) {
-        continue; // already up to date
+    final run = ref;
+    final token = CancelToken();
+    final unregister = run.onDispose(token.cancel);
+    state = const SyncProgress(SyncPhase.running);
+    var phase = SyncPhase.complete;
+    Object? error;
+    try {
+      await db.log(id, 'info', 'running');
+      if (!run.mounted) return;
+      invalidateMetadata(ref.invalidate);
+      await Future.wait([
+        _check(ref.read(statisticsProvider.future)),
+        _check(ref.read(savedViewsProvider.future), optional: true),
+        _check(ref.read(customFieldsProvider.future), optional: true),
+        for (final kind in LabelKind.values) _check(ref.read(labelsProvider(kind).future), optional: true),
+      ]);
+      if (!run.mounted) return;
+      final settings = ref.read(appSettingsProvider);
+      if (settings.offlineEnabled) {
+        phase = await _syncFiles(session.client!, id, db, token, repair || settings.offlineAutoDownload);
       }
-
-      try {
-        final path = p.join(offlineDir, '${doc.id}.pdf');
-        await client.downloadDocument(doc.id, path);
-        final size = File(path).lengthSync();
-        await db.putOffline(accountId, doc.id, path, size, doc.modified?.toUtc().toIso8601String());
-        _progress = SyncProgress(
-          total: _progress.total,
-          downloaded: _progress.downloaded + 1,
-          failed: _progress.failed,
-          elapsedMs: _progress.elapsedMs,
-        );
-      } catch (e) {
-        _progress = SyncProgress(
-          total: _progress.total,
-          downloaded: _progress.downloaded,
-          failed: _progress.failed + 1,
-          elapsedMs: _progress.elapsedMs,
-        );
+    } catch (e) {
+      phase = SyncPhase.failed;
+      error = e;
+    } finally {
+      if (run.mounted) {
+        try {
+          // Store only stable event codes. The log viewer localizes them.
+          await db.log(id, error == null ? 'info' : 'error', phase.name);
+        } catch (e) {
+          phase = SyncPhase.failed;
+          error ??= e;
+        }
+        if (run.mounted) {
+          unregister();
+          state = SyncProgress(phase, checked: state.checked, total: state.total, error: error);
+          ref.invalidate(storageUsageProvider);
+        }
       }
     }
-
-    // Log the sync
-    await db.log(accountId, 'info', 'Sync complete: ${_progress.downloaded} downloaded, ${_progress.failed} failed');
   }
 
-  Future<void> _refreshStatistics(PaperlessClient client, String accountId) async {
+  Future<void> _check(Future<Cached<Object?>> future, {bool optional = false}) async {
     try {
-      final stats = await client.statistics();
-      // Need ref to read cacheDbProvider - this is a limitation of the current design
-      // In a real implementation, this would be passed from the caller
-    } catch (_) {}
+      final result = await future;
+      if (result.fromCache) throw result.error ?? ApiException(ApiErrorKind.network);
+    } on ApiException catch (e) {
+      if (!optional || e.kind != ApiErrorKind.forbidden) rethrow;
+    }
   }
 
-  Future<String> _getOfflineDir(String accountId) async {
-    final dir = await getApplicationSupportDirectory();
-    return p.join(dir.path, 'offline', accountId);
+  Future<SyncPhase> _syncFiles(PaperlessClient client, String id, CacheDb db, CancelToken token, bool all) async {
+    final root = await ref.read(offlineRootProvider)();
+    final dir = offlineDirectory(root, id);
+    final existing = {for (final item in await db.offlineDocs(id)) item.docId: item};
+    if (!all && existing.isEmpty) return SyncPhase.complete;
+    await dir.create(recursive: true);
+    final seen = <int>{};
+    var page = 1;
+    var wifiRequired = false;
+    Object? failure;
+    while (!token.isCancelled) {
+      final result = await client.documents(
+        DocumentQuery.empty,
+        page: page++,
+        pageSize: 100,
+        truncateContent: false,
+        cancelToken: token,
+      );
+      for (final doc in result.results) {
+        if (token.isCancelled) return SyncPhase.idle;
+        if (doc.id <= 0 || !seen.add(doc.id)) throw ApiException(ApiErrorKind.server);
+        final old = existing.remove(doc.id);
+        final modified = doc.modified?.toUtc().toIso8601String();
+        final settings = ref.read(appSettingsProvider);
+        if (!settings.offlineEnabled) return SyncPhase.idle;
+        if (old != null || all) {
+          try {
+            final intact =
+                old != null &&
+                old.modified == modified &&
+                old.size > 0 &&
+                (await File(old.path).stat()).size == old.size;
+            if (!intact && settings.offlineWifiOnly && !(await ref.read(wifiProvider)())) {
+              wifiRequired = true;
+            } else {
+              if (!intact) await _download(client, doc, old, dir, db, id, modified, token);
+              if (token.isCancelled) return SyncPhase.idle;
+              await db.put(id, offlineKey(doc.id), doc.toJson()..remove('content'));
+            }
+          } on ApiException catch (e) {
+            if (e.kind == ApiErrorKind.network || e.kind == ApiErrorKind.unauthorized || token.isCancelled) rethrow;
+            failure ??= e;
+          }
+        }
+        if (!token.isCancelled) state = SyncProgress(SyncPhase.running, checked: seen.length, total: result.count);
+      }
+      if (!result.hasMore) {
+        // Never prune against a partial or changing server listing.
+        if (seen.length != result.count) throw ApiException(ApiErrorKind.server);
+        break;
+      }
+      if (result.results.isEmpty) throw ApiException(ApiErrorKind.server);
+    }
+    for (final old in existing.values) {
+      if (token.isCancelled) return SyncPhase.idle;
+      await _removeFile(dir, old.path);
+      await db.removeOffline(id, old.docId);
+      await db.raw.delete('kv_cache', where: 'account_id = ? AND key = ?', whereArgs: [id, offlineKey(old.docId)]);
+    }
+    if (failure != null) throw failure;
+    return wifiRequired ? SyncPhase.wifiRequired : SyncPhase.complete;
   }
 
-  Future<void> _maybeSync(WidgetRef ref) async {
-    // Simple connectivity check - in a real implementation, use connectivity_plus provider
-    // For now, assume connected
-    _state = SyncState.running;
-    notifyListeners();
-    await syncNow(ref);
+  Future<void> _download(
+    PaperlessClient client,
+    Document doc,
+    OfflineDoc? old,
+    Directory dir,
+    CacheDb db,
+    String id,
+    String? modified,
+    CancelToken token,
+  ) async {
+    final partial = File(p.join(dir.path, '${doc.id}.part'));
+    try {
+      final name = await client.downloadDocument(doc.id, partial.path, cancelToken: token);
+      if (token.isCancelled) return;
+      final size = await partial.length();
+      if (size == 0) throw ApiException(ApiErrorKind.server);
+      final ext = p.extension(name ?? doc.archivedFileName ?? doc.originalFileName ?? '').toLowerCase();
+      final safe = RegExp(r'^\.[a-z0-9]{1,12}$').hasMatch(ext) ? ext : (doc.isPdf ? '.pdf' : '.bin');
+      final path = p.join(dir.path, '${doc.id}$safe');
+      await partial.rename(path);
+      await db.putOffline(id, doc.id, path, size, modified);
+      if (old != null && old.path != path) await _removeFile(dir, old.path);
+    } finally {
+      if (await partial.exists()) await partial.delete();
+    }
+  }
+
+  Future<void> _removeFile(Directory dir, String path) async {
+    final file = File(path);
+    if (p.equals(p.dirname(path), dir.path) && await file.exists()) await file.delete();
+  }
+}
+
+/// One timer per logged-in shell. Changing unrelated preferences must not
+/// restart it or trigger another startup sync.
+class SyncScheduler extends ConsumerStatefulWidget {
+  const SyncScheduler({super.key, required this.child});
+  final Widget child;
+
+  @override
+  ConsumerState<SyncScheduler> createState() => _SyncSchedulerState();
+}
+
+class _SyncSchedulerState extends ConsumerState<SyncScheduler> {
+  late final AppLifecycleListener _lifecycle;
+  Timer? _timer;
+  String? _started;
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle = AppLifecycleListener(onResume: _schedule, onInactive: _stop);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _schedule());
+  }
+
+  void _stop() => _timer?.cancel();
+
+  void _schedule() {
+    if (!mounted) return;
+    _stop();
+    final lifecycle = WidgetsBinding.instance.lifecycleState;
+    if (lifecycle != null && lifecycle != AppLifecycleState.resumed) return;
+    final id = ref.read(sessionProvider).value?.active?.id;
+    if (id == null) return;
+    final settings = ref.read(appSettingsProvider);
+    if (_started != id) {
+      _started = id;
+      if (settings.autoSyncOnStart) _sync();
+    }
+    if (settings.syncIntervalMinutes > 0) {
+      _timer = Timer.periodic(Duration(minutes: settings.syncIntervalMinutes), (_) => _sync());
+    }
+  }
+
+  void _sync() => unawaited(ref.read(syncServiceProvider.notifier).syncNow());
+
+  @override
+  Widget build(BuildContext context) {
+    ref.listen(appSettingsProvider.select((s) => s.syncIntervalMinutes), (_, _) => _schedule());
+    ref.listen(
+      sessionProvider.select((s) => s.value?.active?.id),
+      (_, _) => WidgetsBinding.instance.addPostFrameCallback((_) => _schedule()),
+    );
+    return widget.child;
   }
 
   @override
   void dispose() {
-    _stopPeriodic();
+    _stop();
+    _lifecycle.dispose();
     super.dispose();
-  }
-}
-
-final syncServiceProvider = Provider<SyncService>((ref) => SyncService());
-
-/// Widget that the integrator wraps around the shell to enable auto-sync on start
-/// and periodic sync while in foreground.
-class SyncScheduler extends ConsumerWidget {
-  const SyncScheduler({super.key, required this.child});
-
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final settings = ref.watch(appSettingsProvider);
-    final sync = ref.watch(syncServiceProvider);
-
-    // Auto-sync on start
-    if (settings.autoSyncOnStart && sync.state == SyncState.idle) {
-      sync.syncNow(ref);
-    }
-
-    // Periodic sync
-    if (sync.state == SyncState.idle || sync.state == SyncState.offline) {
-      sync.startPeriodic(ref, settings.syncIntervalMinutes);
-    }
-
-    return child;
   }
 }

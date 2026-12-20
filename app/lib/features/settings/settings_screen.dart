@@ -786,8 +786,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   }
 
   void _doSyncNow() {
-    final sync = ref.read(syncServiceProvider);
-    sync.syncNow(ref);
+    final sync = ref.read(syncServiceProvider.notifier);
+    sync.syncNow();
     showSnack(context, context.l10n.syncProgress('0'));
   }
 
@@ -815,8 +815,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           FilledButton(
             onPressed: () async {
               Navigator.pop(ctx);
-              final sync = ref.read(syncServiceProvider);
-              await sync.syncNow(ref);
+              final sync = ref.read(syncServiceProvider.notifier);
+              await sync.syncNow();
               showSnack(context, context.l10n.settingsReDownloadDone);
             },
             child: const Text('Continue'),
