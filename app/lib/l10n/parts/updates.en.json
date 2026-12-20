@@ -1,0 +1,87 @@
+{
+  "updateAvailableTitle": "Update to {version} available",
+  "updateAvailableHint": "A new version of Paperdeck is ready.",
+  "updateView": "View",
+  "updateDismiss": "Dismiss",
+  "updateScreenTitle": "App update",
+  "updateVersionLabel": "Version {version}",
+  "updateReleased": "Released {date}",
+  "updateSize": "Download size: {size}",
+  "updateNotes": "What's new",
+  "updateNoNotes": "No release notes.",
+  "updateDownloadInstall": "Download and install",
+  "updateViewOnGitHub": "View on GitHub",
+  "updateCancel": "Cancel download",
+  "updateDownloading": "Downloading… {percent}%",
+  "updateInstalling": "Starting installation…",
+  "updateInstallAgain": "Install again",
+  "updateUpToDate": "Paperdeck is up to date.",
+  "updateNothingAvailable": "No update available",
+  "updatePermissionTitle": "Allow installing updates",
+  "updatePermissionText": "Android needs your permission before Paperdeck can install updates. Open the settings page, allow “Install unknown apps” for Paperdeck and come back; the installation continues automatically.",
+  "updateOpenSettings": "Open settings",
+  "updateErrorNoAsset": "This release has no APK for your device.",
+  "updateErrorNoChecksum": "The release has no checksum for this file, so the download was not installed.",
+  "updateErrorMismatch": "The downloaded file does not match its checksum and was discarded.",
+  "updateErrorNetwork": "The download failed. Check your connection and try again.",
+  "updateErrorInstall": "The installation could not be started.",
+  "updateCheckRateLimited": "GitHub is limiting requests right now. Try again later.",
+  "updateCheckNetwork": "Could not reach GitHub. Check your connection.",
+  "updateCheckInvalid": "GitHub returned an unexpected response.",
+  "updateCheckNow": "Check for updates",
+  "updateChecking": "Checking…",
+  "updateCheckHintNever": "Not checked yet",
+  "updateCheckHintLast": "Last checked {date}",
+  "updateCheckAvailableHint": "Version {version} is available",
+  "updateAutoCheck": "Check for updates automatically",
+  "updateAutoCheckHint": "At most every 12 hours when the app starts. Only contacts GitHub.",
+  "@updateAvailableTitle": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "@updateVersionLabel": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "@updateReleased": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "@updateSize": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "@updateDownloading": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "@updateCheckHintLast": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "@updateCheckAvailableHint": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  }
+}

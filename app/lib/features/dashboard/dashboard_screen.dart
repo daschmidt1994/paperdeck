@@ -11,6 +11,7 @@ import '../../core/data/document_filter.dart';
 import '../../core/data/repository.dart';
 import '../../core/storage/app_settings.dart';
 import '../../core/widgets/common.dart';
+import '../updates/update_banner.dart';
 
 /// Saved-view counts are fetched per view with the same filter the document list uses.
 final savedViewCountProvider = FutureProvider.family<int, int>((ref, viewId) async {
@@ -49,6 +50,7 @@ class DashboardScreen extends ConsumerWidget {
         data: (s) => ListView(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
           children: [
+            const UpdateBanner(),
             if (s.fromCache) ...[
               ClipRRect(borderRadius: BorderRadius.circular(12), child: OfflineBanner(updatedAt: s.updatedAt)),
               const SizedBox(height: 12),

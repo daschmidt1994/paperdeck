@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../core/widgets/common.dart';
 import '../features/inbox/inbox_providers.dart';
 import '../features/sync/sync_service.dart';
+import '../features/updates/update_service.dart';
 import '../features/upload/add_document_sheet.dart';
 import 'router.dart';
 
@@ -45,7 +46,11 @@ class AppShell extends ConsumerWidget {
           ),
           IconButton(
             tooltip: l.actionSettings,
-            icon: const Icon(Icons.settings_outlined),
+            icon: Badge(
+              smallSize: 8,
+              isLabelVisible: ref.watch(availableUpdateProvider) != null,
+              child: const Icon(Icons.settings_outlined),
+            ),
             onPressed: () => context.push(Routes.settings),
           ),
           const SizedBox(width: 4),

@@ -12,6 +12,7 @@ import '../features/upload/upload_banner.dart';
 import '../l10n/gen/app_localizations.dart';
 import '../features/push/push_bootstrap.dart';
 import '../features/security/app_lock.dart';
+import '../features/updates/update_bootstrap.dart';
 import 'router.dart';
 
 class PaperdeckApp extends ConsumerWidget {
@@ -24,6 +25,7 @@ class PaperdeckApp extends ConsumerWidget {
     ref.watch(
       pushBootstrapProvider,
     ); // Install tap handlers once, after the router exists.
+    ref.watch(updateBootstrapProvider); // Cleanup + throttled update check (Android).
     final session = ref.watch(sessionProvider);
     return MaterialApp.router(
       onGenerateTitle: (context) => AppLocalizations.of(context).appName,
