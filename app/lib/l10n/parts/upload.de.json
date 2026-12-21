@@ -58,5 +58,6 @@
   "uploadDoneAt": "Abgeschlossen am {time}",
   "uploadMore": "Mehr laden",
   "uploadAck": "Bestätigen",
-  "uploadAckAll": "Alle abgeschlossenen Aufgaben bestätigen"
+  "uploadAckAll": "Alle abgeschlossenen Aufgaben bestätigen",
+  "shareNeedsLogin": "Bitte zuerst anmelden und die Datei dann erneut mit Paperdeck teilen."
 }

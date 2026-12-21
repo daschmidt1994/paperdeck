@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import '../core/accounts/session.dart';
 import '../core/storage/app_settings.dart';
 import '../core/theme/app_theme.dart';
+import '../features/upload/share_intake.dart';
 import '../features/upload/upload_banner.dart';
 import '../l10n/gen/app_localizations.dart';
 import '../features/push/push_bootstrap.dart';
@@ -30,6 +31,7 @@ class PaperdeckApp extends ConsumerWidget {
     ref.watch(updateBootstrapProvider); // Cleanup + throttled update check (Android).
     ref.watch(widgetSyncProvider); // Keep the home-screen widget in step with statistics/inbox (Android).
     ref.watch(widgetLaunchProvider); // Widget taps: scan, upload, inbox, document.
+    ref.watch(shareIntakeProvider); // Files shared from other apps (Android share target).
     final session = ref.watch(sessionProvider);
     return MaterialApp.router(
       onGenerateTitle: (context) => AppLocalizations.of(context).appName,

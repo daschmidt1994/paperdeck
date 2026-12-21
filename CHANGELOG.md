@@ -5,6 +5,14 @@ and [Semantic Versioning](https://semver.org/). Dates indicate publication.
 
 ## [Unreleased]
 
+## [0.1.11] - 2026-12-21
+
+### Added
+
+- Share target: Paperdeck appears in Android's "Share" menu for PDFs, images and the other file types Paperless-ngx
+  consumes (Office/OpenDocument, CSV, RTF, e-mail). Shared files go through the same metadata form and upload queue
+  as a picked file, for the active account, after the app lock; several files can be shared at once.
+
 ## [0.1.10] - 2026-12-21
 
 ### Fixed
