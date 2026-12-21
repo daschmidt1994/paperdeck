@@ -14,5 +14,6 @@
   "notifDocument": "Dokument #{id}",
   "notifDeliveryFailed": "Zustellung fehlgeschlagen",
   "notifLoadMoreFailed": "Weitere konnten nicht geladen werden – tippen zum Wiederholen",
-  "notifBellUnread": "Benachrichtigungen, {count} ungelesen"
+  "notifBellUnread": "Benachrichtigungen, {count} ungelesen",
+  "notifDocumentGone": "Dokument #{id} · gelöscht oder im Papierkorb"
 }

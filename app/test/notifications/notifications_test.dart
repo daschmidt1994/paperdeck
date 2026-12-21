@@ -253,6 +253,20 @@ void main() {
       expect(find.text('Document #7'), findsNothing);
     });
 
+    testWidgets('marks documents that no longer exist (trash) instead of showing a bare number', (tester) async {
+      final adapter = FakeAdapter()
+        ..on('GET', '/api/v1/events', (_) => FakeResponse(200, json: _page([_event('1', DateTime.now())])))
+        ..on('GET', '/api/documents/', (_) => FakeResponse(200, json: {'count': 0, 'results': []}));
+      final paperless = PaperlessClient(
+        baseUrl: 'https://p.example.com',
+        token: '',
+        dio: fakeDio(adapter, baseUrl: 'https://p.example.com'),
+      );
+      addTearDown(paperless.close);
+      await _pump(tester, _container(adapter, extra: [clientProvider.overrideWithValue(paperless)]));
+      expect(find.text('Document #7 · deleted or in the trash'), findsOneWidget);
+    });
+
     testWidgets('German strings', (tester) async {
       final adapter = FakeAdapter()
         ..on('GET', '/api/v1/events', (_) => FakeResponse(200, json: _page([_event('1', DateTime.now())])));

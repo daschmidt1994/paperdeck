@@ -152,9 +152,8 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
       for (final e in s.items)
         if (e.doc != null && e.instance == instance) e.doc!,
     }.toList()..sort();
-    final titles = docIds.isEmpty
-        ? const <int, String>{}
-        : ref.watch(notificationDocTitlesProvider(docIds.join(','))).value ?? const <int, String>{};
+    // null: titles unknown; a looked-up map without an id means the document is gone (trash or deleted).
+    final titles = docIds.isEmpty ? null : ref.watch(notificationDocTitlesProvider(docIds.join(','))).value;
     final rows = <Object>[
       for (final g in groupByDay(s.items)) ...[g.day, ...g.events],
       if (s.cursor != null && !s.fromCache) s,
@@ -168,7 +167,8 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
         if (row is PushEvent) {
           final tile = _EventTile(
             row,
-            title: row.instance == instance ? titles[row.doc] : null,
+            title: row.instance == instance ? (titles?[row.doc]) : null,
+            gone: row.instance == instance && row.doc != null && titles != null && !titles.containsKey(row.doc),
             onTap: () => open(row),
           );
           if (row.read) return KeyedSubtree(key: ValueKey(row.id), child: tile);
@@ -223,7 +223,10 @@ class _DayHeader extends StatelessWidget {
 }
 
 class _EventTile extends StatelessWidget {
-  const _EventTile(this.event, {required this.onTap, this.title});
+  const _EventTile(this.event, {required this.onTap, this.title, this.gone = false});
+
+  /// The referenced document no longer exists in Paperless (trash or deleted).
+  final bool gone;
   final PushEvent event;
 
   /// Paperless title of the referenced document, when it could be looked up.
@@ -236,7 +239,10 @@ class _EventTile extends StatelessWidget {
     final failed = event.category == PushCategory.errors;
     final unread = !event.read;
     final details = [
-      if (title != null) title! else if (event.doc != null) l.notifDocument('${event.doc}'),
+      if (title != null)
+        title!
+      else if (event.doc != null)
+        gone ? l.notifDocumentGone('${event.doc}') : l.notifDocument('${event.doc}'),
       if (event.status == 'failed') l.notifDeliveryFailed,
     ].join(' · ');
     final time = DateFormat.Hm(Localizations.localeOf(context).toString()).format(event.ts.toLocal());

@@ -34,5 +34,6 @@
   "updateCheckHintLast": "Zuletzt geprüft am {date}",
   "updateCheckAvailableHint": "Version {version} ist verfügbar",
   "updateAutoCheck": "Automatisch nach Updates suchen",
-  "updateAutoCheckHint": "Höchstens alle 12 Stunden beim App-Start. Kontaktiert nur GitHub."
+  "updateAutoCheckHint": "Höchstens alle 12 Stunden beim App-Start. Kontaktiert nur GitHub.",
+  "updateInstalled": "Installiert: Version {version}"
 }

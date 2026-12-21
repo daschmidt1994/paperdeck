@@ -158,11 +158,12 @@ final notificationsProvider = AsyncNotifierProvider.autoDispose
 
 /// Paperless titles for the documents referenced by notifications ("1,5,9" → {1: "…"}). The push server never stores
 /// titles, so they are looked up live; on errors (offline, no permission) the list falls back to the document number.
-final notificationDocTitlesProvider = FutureProvider.autoDispose.family<Map<int, String>, String>((ref, key) async {
+final notificationDocTitlesProvider = FutureProvider.autoDispose.family<Map<int, String>?, String>((ref, key) async {
   final ids = {for (final s in key.split(',')) ?int.tryParse(s)};
   try {
     return await ref.watch(clientProvider).documentTitles(ids);
   } catch (_) {
-    return const <int, String>{};
+    // Unknown (offline, no permission): the list shows the document number only.
+    return null;
   }
 });
