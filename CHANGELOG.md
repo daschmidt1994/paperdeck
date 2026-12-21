@@ -5,6 +5,13 @@ and [Semantic Versioning](https://semver.org/). Dates indicate publication.
 
 ## [Unreleased]
 
+## [0.1.9] - 2026-12-21
+
+### Changed
+
+- Quick-access widget redesigned for a single row: round Scan and Search buttons on the left, the number of documents
+  in the inbox on the right (tap opens the inbox). Labels no longer get cut off.
+
 ## [0.1.8] - 2026-12-21
 
 ### Added
