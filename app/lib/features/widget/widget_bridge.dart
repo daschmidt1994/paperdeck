@@ -10,6 +10,9 @@ import 'widget_snapshot.dart';
 /// Android class of the widget provider (`PaperdeckWidgetProvider.kt`).
 const widgetProviderClass = 'at.daschmidt.paperdeck.PaperdeckWidgetProvider';
 
+/// Android class of the quick-access bar (`PaperdeckQuickWidgetProvider.kt`), which shows the inbox badge.
+const quickWidgetProviderClass = 'at.daschmidt.paperdeck.PaperdeckQuickWidgetProvider';
+
 /// Link between the app and the home-screen widget: shares the snapshot and delivers widget taps.
 abstract class WidgetBridge {
   /// Whether this platform has a widget at all (Android only).
@@ -33,7 +36,10 @@ class HomeWidgetBridge implements WidgetBridge {
   @override
   bool get supported => defaultTargetPlatform == TargetPlatform.android;
 
-  Future<void> _redraw() => HomeWidget.updateWidget(qualifiedAndroidName: widgetProviderClass);
+  Future<void> _redraw() async {
+    await HomeWidget.updateWidget(qualifiedAndroidName: widgetProviderClass);
+    await HomeWidget.updateWidget(qualifiedAndroidName: quickWidgetProviderClass);
+  }
 
   @override
   Future<void> publish(WidgetSnapshot snapshot) async {

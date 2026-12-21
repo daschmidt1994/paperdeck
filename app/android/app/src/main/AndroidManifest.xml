@@ -48,6 +48,18 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/paperdeck_widget_info" />
         </receiver>
+        <!-- Quick-access bar (Scannen · Suchen · Posteingang), see PaperdeckQuickWidgetProvider. -->
+        <receiver
+            android:name=".PaperdeckQuickWidgetProvider"
+            android:label="@string/widget_quick_name"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/paperdeck_quick_widget_info" />
+        </receiver>
         <!-- In-app updater: exposes cacheDir/updates/ to the package installer (see res/xml/update_paths.xml). -->
         <provider
             android:name="androidx.core.content.FileProvider"

@@ -19,6 +19,10 @@ class WidgetUpload extends WidgetAction {
   const WidgetUpload();
 }
 
+class WidgetSearch extends WidgetAction {
+  const WidgetSearch();
+}
+
 class WidgetOpenInbox extends WidgetAction {
   const WidgetOpenInbox();
 }
@@ -31,7 +35,7 @@ class WidgetOpenDocument extends WidgetAction {
   final String? accountId;
 }
 
-/// Parses `paperdeck-widget://scan | upload | inbox | open | document/<id>[?account=<id>]`.
+/// Parses `paperdeck-widget://scan | upload | search | inbox | open | document/<id>[?account=<id>]`.
 /// Returns null for anything else.
 WidgetAction? parseWidgetUri(Uri uri) {
   if (uri.scheme.toLowerCase() != widgetScheme) return null;
@@ -42,6 +46,8 @@ WidgetAction? parseWidgetUri(Uri uri) {
       return const WidgetUpload();
     case 'inbox':
       return const WidgetOpenInbox();
+    case 'search':
+      return const WidgetSearch();
     case 'open':
     case '':
       return const WidgetOpenApp();

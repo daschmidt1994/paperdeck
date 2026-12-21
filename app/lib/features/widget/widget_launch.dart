@@ -29,8 +29,11 @@ WidgetTarget? widgetTarget(WidgetAction action) => switch (action) {
   WidgetScan() => const WidgetTarget(addSource: AddSource.scanner),
   WidgetUpload() => const WidgetTarget(addSource: AddSource.picker),
   WidgetOpenInbox() => const WidgetTarget(location: Routes.inbox),
+  WidgetSearch() => const WidgetTarget(location: Routes.search),
   WidgetOpenDocument(:final id, :final accountId) => WidgetTarget(
-    location: accountId == null ? Routes.document(id) : '${Routes.document(id)}?account=${Uri.encodeQueryComponent(accountId)}',
+    location: accountId == null
+        ? Routes.document(id)
+        : '${Routes.document(id)}?account=${Uri.encodeQueryComponent(accountId)}',
   ),
 };
 

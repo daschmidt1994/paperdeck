@@ -11,4 +11,7 @@
     <string name="widget_inbox_empty">Inbox is empty</string>
     <string name="widget_signed_out">Not signed in</string>
     <string name="widget_signed_out_hint">Tap to open Paperdeck</string>
+    <string name="widget_search">Search</string>
+    <string name="widget_quick_name">Paperdeck shortcuts</string>
+    <string name="widget_quick_description">Scan, search and open the inbox with one tap</string>
 </resources>
