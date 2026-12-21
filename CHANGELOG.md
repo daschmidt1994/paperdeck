@@ -5,6 +5,12 @@ and [Semantic Versioning](https://semver.org/). Dates indicate publication.
 
 ## [Unreleased]
 
+### Changed
+
+- Notification centre: notifications about documents that were deleted or moved to the trash say so instead of
+  showing only "Document #id".
+- Update screen shows the installed version when no update is available.
+
 ## [0.1.9] - 2026-12-21
 
 ### Changed

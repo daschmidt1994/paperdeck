@@ -28,5 +28,13 @@
         "type": "int"
       }
     }
+  },
+  "notifDocumentGone": "Document #{id} · deleted or in the trash",
+  "@notifDocumentGone": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
   }
 }

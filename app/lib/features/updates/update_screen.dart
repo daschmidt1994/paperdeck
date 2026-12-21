@@ -58,7 +58,14 @@ class _UpdateScreenState extends ConsumerState<UpdateScreen> with WidgetsBinding
       appBar: AppBar(title: Text(l.updateScreenTitle)),
       body: SafeArea(
         child: release == null
-            ? EmptyState(icon: Icons.check_circle_outline, title: l.updateNothingAvailable, message: l.updateUpToDate)
+            ? EmptyState(
+                icon: Icons.check_circle_outline,
+                title: l.updateNothingAvailable,
+                message: [
+                  if (ref.watch(currentVersionProvider).value case final v?) l.updateInstalled('$v'),
+                  l.updateUpToDate,
+                ].join('\n'),
+              )
             : ListView(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
                 children: [

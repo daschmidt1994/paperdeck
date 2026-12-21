@@ -394,6 +394,14 @@
       }
     }
   },
+  "notifDocumentGone": "Document #{id} · deleted or in the trash",
+  "@notifDocumentGone": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
   "pushTitle": "Notifications",
   "pushDisconnected": "No push server connected",
   "pushUrl": "Push server URL",
@@ -825,6 +833,14 @@
     }
   },
   "@updateCheckAvailableHint": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "updateInstalled": "Installed: version {version}",
+  "@updateInstalled": {
     "placeholders": {
       "version": {
         "type": "String"

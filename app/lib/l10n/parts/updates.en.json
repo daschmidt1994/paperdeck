@@ -83,5 +83,13 @@
         "type": "String"
       }
     }
+  },
+  "updateInstalled": "Installed: version {version}",
+  "@updateInstalled": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
   }
 }
