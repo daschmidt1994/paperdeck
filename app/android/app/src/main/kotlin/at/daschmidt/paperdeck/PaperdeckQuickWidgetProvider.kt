@@ -5,14 +5,14 @@ import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.Context
 import android.net.Uri
-import android.view.View
 import android.widget.RemoteViews
 import es.antonborri.home_widget.HomeWidgetLaunchIntent
 import es.antonborri.home_widget.HomeWidgetPlugin
+import java.text.NumberFormat
 
 /**
- * Quick-access bar (Scannen · Suchen · Posteingang). Reads the same snapshot as [PaperdeckWidgetProvider] for the
- * inbox badge; taps start MainActivity with paperdeck-widget:// URIs (lib/features/widget/widget_actions.dart).
+ * Quick-access bar: Scan and Search buttons plus the inbox count. Reads the same snapshot as
+ * [PaperdeckWidgetProvider]; taps start MainActivity with paperdeck-widget:// URIs (lib/features/widget/widget_actions.dart).
  */
 class PaperdeckQuickWidgetProvider : AppWidgetProvider() {
 
@@ -25,12 +25,11 @@ class PaperdeckQuickWidgetProvider : AppWidgetProvider() {
             views.setOnClickPendingIntent(R.id.quick_scan, launch(context, if (signedIn) "scan" else "open"))
             views.setOnClickPendingIntent(R.id.quick_search, launch(context, if (signedIn) "search" else "open"))
             views.setOnClickPendingIntent(R.id.quick_inbox, launch(context, if (signedIn) "inbox" else "open"))
-            if (signedIn && inbox > 0) {
-                views.setViewVisibility(R.id.quick_inbox_badge, View.VISIBLE)
-                views.setTextViewText(R.id.quick_inbox_badge, if (inbox > 99) "99+" else inbox.toString())
-            } else {
-                views.setViewVisibility(R.id.quick_inbox_badge, View.GONE)
-            }
+            // "–" until the app has published a snapshot (or when signed out).
+            views.setTextViewText(
+                R.id.quick_inbox_count,
+                if (signedIn) NumberFormat.getIntegerInstance().format(inbox) else context.getString(R.string.widget_count_unknown)
+            )
             manager.updateAppWidget(id, views)
         }
     }
