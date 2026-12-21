@@ -5,6 +5,13 @@ and [Semantic Versioning](https://semver.org/). Dates indicate publication.
 
 ## [Unreleased]
 
+## [0.1.10] - 2026-12-21
+
+### Fixed
+
+- The update screen (opened from the "update available" notification or the banner) showed "No update available"
+  because it only used the result of the last automatic check; it now asks GitHub every time it opens.
+
 ### Changed
 
 - Notification centre: notifications about documents that were deleted or moved to the trash say so instead of

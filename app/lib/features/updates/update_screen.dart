@@ -32,6 +32,21 @@ class _UpdateScreenState extends ConsumerState<UpdateScreen> with WidgetsBinding
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    // The screen is opened from the "update available" push, the banner or settings: always ask GitHub instead of
+    // trusting the result of the last (possibly hours old) check.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _refresh());
+  }
+
+  bool _checked = false;
+
+  Future<void> _refresh() async {
+    try {
+      await ref.read(updateControllerProvider.notifier).checkNow();
+    } on UpdateCheckException {
+      // Offline or rate limited: fall back to the stored result.
+    } finally {
+      if (mounted) setState(() => _checked = true);
+    }
   }
 
   @override
@@ -57,7 +72,9 @@ class _UpdateScreenState extends ConsumerState<UpdateScreen> with WidgetsBinding
     return Scaffold(
       appBar: AppBar(title: Text(l.updateScreenTitle)),
       body: SafeArea(
-        child: release == null
+        child: release == null && !_checked
+            ? const Center(child: CircularProgressIndicator())
+            : release == null
             ? EmptyState(
                 icon: Icons.check_circle_outline,
                 title: l.updateNothingAvailable,

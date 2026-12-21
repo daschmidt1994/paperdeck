@@ -135,6 +135,12 @@ void main() {
     expect(installer.installed, hasLength(1));
   });
 
+  testWidgets('update screen checks GitHub itself when opened (e.g. from the update push)', (tester) async {
+    await pump(tester, const UpdateScreen(), release: releaseJson());
+    await tester.pumpAndSettle();
+    expect(find.text('Version 0.1.4'), findsOneWidget);
+  });
+
   testWidgets('update screen without a newer release shows the up-to-date state', (tester) async {
     await pump(tester, const UpdateScreen());
     expect(find.text('No update available'), findsOneWidget);
