@@ -68,10 +68,7 @@ class WidgetSnapshot {
     documents: showTitles
         ? [
             for (final d in titles.take(widgetMaxDocuments))
-              WidgetDocument(
-                d.id,
-                d.title.length > _maxTitleLength ? d.title.substring(0, _maxTitleLength) : d.title,
-              ),
+              WidgetDocument(d.id, d.title.length > _maxTitleLength ? d.title.substring(0, _maxTitleLength) : d.title),
           ]
         : const [],
   );

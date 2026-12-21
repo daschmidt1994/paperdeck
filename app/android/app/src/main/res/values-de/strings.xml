@@ -10,4 +10,7 @@
     <string name="widget_inbox_empty">Posteingang ist leer</string>
     <string name="widget_signed_out">Nicht angemeldet</string>
     <string name="widget_signed_out_hint">Tippen, um Paperdeck zu öffnen</string>
+    <string name="widget_search">Suchen</string>
+    <string name="widget_quick_name">Paperdeck Schnellzugriff</string>
+    <string name="widget_quick_description">Scannen, Suchen und Posteingang mit einem Tipp</string>
 </resources>

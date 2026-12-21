@@ -48,11 +48,7 @@ class _Session extends SessionNotifier {
       account == null ? const Session(accounts: []) : Session(accounts: [account!], active: account, client: client);
 }
 
-const account = ServerAccount(
-  id: 'a1',
-  baseUrl: 'https://user:secret@paperless.example.com',
-  username: 'test',
-);
+const account = ServerAccount(id: 'a1', baseUrl: 'https://user:secret@paperless.example.com', username: 'test');
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

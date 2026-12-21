@@ -11,6 +11,8 @@ void main() {
     expect(parse('paperdeck-widget://scan'), isA<WidgetScan>());
     expect(parse('paperdeck-widget://upload'), isA<WidgetUpload>());
     expect(parse('paperdeck-widget://inbox'), isA<WidgetOpenInbox>());
+    expect(parse('paperdeck-widget://search'), isA<WidgetSearch>());
+    expect(widgetTarget(const WidgetSearch()), const WidgetTarget(location: Routes.search));
     expect(parse('paperdeck-widget://open'), isA<WidgetOpenApp>());
     expect(parse('PaperDeck-Widget://scan'), isA<WidgetScan>());
   });

@@ -5,6 +5,13 @@ and [Semantic Versioning](https://semver.org/). Dates indicate publication.
 
 ## [Unreleased]
 
+## [0.1.8] - 2026-12-21
+
+### Added
+
+- Second home-screen widget "Paperdeck Schnellzugriff": a 4x1 bar with Scannen, Suchen and Posteingang (with unread
+  badge), each one tap away.
+
 ## [0.1.7] - 2026-12-20
 
 ### Added
