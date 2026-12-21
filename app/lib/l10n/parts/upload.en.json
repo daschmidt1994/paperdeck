@@ -79,5 +79,6 @@
   },
   "uploadMore": "Load more",
   "uploadAck": "Acknowledge",
-  "uploadAckAll": "Acknowledge all completed tasks"
+  "uploadAckAll": "Acknowledge all completed tasks",
+  "shareNeedsLogin": "Sign in first, then share the file with Paperdeck again."
 }

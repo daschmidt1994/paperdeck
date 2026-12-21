@@ -51,27 +51,31 @@ Future<void> _handle(Ref ref, WidgetAction action) async {
   if (target == null) return;
   final session = await ref.read(sessionProvider.future);
   if (!ref.mounted || !session.isLoggedIn) return;
-  await _untilUnlocked(ref);
+  await untilUnlocked(ref);
   if (!ref.mounted) return;
   final location = target.location;
   if (location != null) {
     ref.read(routerProvider).go(location);
     return;
   }
-  // The root navigator exists once the router has been built; give a cold start a few frames.
-  for (var attempt = 0; attempt < 20; attempt++) {
-    final context = rootNavigatorKey.currentContext;
-    if (context != null && context.mounted) {
-      await addDocumentFrom(context, target.addSource!);
-      return;
-    }
-    await WidgetsBinding.instance.endOfFrame;
-    if (!ref.mounted) return;
-  }
+  final context = await rootContext(ref);
+  if (context != null && context.mounted) await addDocumentFrom(context, target.addSource!);
 }
 
-/// The scanner or file picker must not start in front of the lock screen: wait until the content is uncovered.
-Future<void> _untilUnlocked(Ref ref) async {
+/// The root navigator exists once the router has been built; gives a cold start a few frames.
+Future<BuildContext?> rootContext(Ref ref) async {
+  for (var attempt = 0; attempt < 20; attempt++) {
+    final context = rootNavigatorKey.currentContext;
+    if (context != null && context.mounted) return context;
+    await WidgetsBinding.instance.endOfFrame;
+    if (!ref.mounted) return null;
+  }
+  return null;
+}
+
+/// The scanner, file picker or upload form must not start in front of the lock screen: wait until the content is
+/// uncovered. Also used for files shared from other apps (`share_intake.dart`).
+Future<void> untilUnlocked(Ref ref) async {
   final covered = ref.read(appLockCoverProvider);
   // Re-check after a frame: a resume can lock the app right after the tap arrived.
   for (var round = 0; round < 2; round++) {

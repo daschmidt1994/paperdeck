@@ -105,7 +105,26 @@ Future<void> addDocumentFrom(BuildContext context, AddSource source) async {
       return;
     }
   }
-  if (!context.mounted || files.isEmpty || scope.read(sessionProvider).value?.active?.id != account) return;
+  if (!context.mounted) return;
+  await uploadFilesFrom(context, files, account: account);
+}
+
+/// Last step of every add flow (picker, scanner, files shared from other apps): optional metadata editor, then
+/// the upload queue. [account] is the account the files were picked for; nothing is uploaded if the user switched
+/// accounts in between. Completes when the upload has been started, or right away when it was abandoned.
+/// [onSubmitted] runs after every file has been read (sent or queued); [onAbandoned] when nothing will be uploaded.
+Future<void> uploadFilesFrom(
+  BuildContext context,
+  List<UploadFile> files, {
+  String? account,
+  VoidCallback? onSubmitted,
+  VoidCallback? onAbandoned,
+}) async {
+  final scope = ProviderScope.containerOf(context, listen: false);
+  final settings = scope.read(appSettingsProvider);
+  final owner = account ?? scope.read(activeAccountProvider).id;
+  bool stillActive() => scope.read(sessionProvider).value?.active?.id == owner;
+  if (!context.mounted || files.isEmpty || !stillActive()) return onAbandoned?.call();
   UploadMetadata? metadata = const UploadMetadata();
   if (settings.uploadOpenEditor) {
     metadata = await Navigator.push<UploadMetadata>(
@@ -113,6 +132,7 @@ Future<void> addDocumentFrom(BuildContext context, AddSource source) async {
       MaterialPageRoute(builder: (_) => UploadForm(files: files)),
     );
   }
-  if (metadata == null || !context.mounted || scope.read(sessionProvider).value?.active?.id != account) return;
-  unawaited(scope.read(uploadControllerProvider.notifier).submit(files, metadata));
+  if (metadata == null || !context.mounted || !stillActive()) return onAbandoned?.call();
+  final submitted = scope.read(uploadControllerProvider.notifier).submit(files, metadata);
+  unawaited(submitted.whenComplete(() => onSubmitted?.call()));
 }
