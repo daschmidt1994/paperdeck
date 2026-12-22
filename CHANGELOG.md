@@ -5,8 +5,14 @@ and [Semantic Versioning](https://semver.org/). Dates indicate publication.
 
 ## [Unreleased]
 
+## [0.1.12] - 2026-12-22
+
 ### Added
 
+- Pay via GiroCode: "Pay (GiroCode)" in the document menu builds an EPC SEPA credit transfer QR code that banking apps
+  scan to prefill the transfer. Beneficiary, IBAN, BIC, amount and reference are taken from mapped custom fields or
+  detected in the OCR text (IBANs checked with mod-97, your own IBANs ignored) and can be reviewed and edited; all
+  fields can be copied and the code shared as an image. Field mapping and own IBANs per account in the settings.
 - Reminders & deadlines: manage the push server's reminders in the app (Settings → Notifications → "Reminders &
   deadlines"): invoice due/overdue, contract expiry and notice period from a date custom field, inbox items waiting
   too long, and custom one-time or recurring reminders, with priority, repeat interval and document filters.
