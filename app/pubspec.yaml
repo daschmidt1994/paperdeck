@@ -71,6 +71,7 @@ dependencies:
   local_auth_android: ^2.4.0
   local_auth_darwin: ^2.2.0
   home_widget: ^0.11.0
+  barcode: ^2.2.9
 
 dev_dependencies:
   flutter_test:
