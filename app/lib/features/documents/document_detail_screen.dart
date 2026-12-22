@@ -1,3 +1,4 @@
+import '../reminders/document_reminder.dart';
 import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -119,7 +120,7 @@ class _Detail extends ConsumerStatefulWidget {
   ConsumerState<_Detail> createState() => _DetailState();
 }
 
-enum _Action { edit, delete, save, saveOriginal, share, shareOriginal, browser }
+enum _Action { edit, remind, delete, save, saveOriginal, share, shareOriginal, browser }
 
 class _DetailState extends ConsumerState<_Detail> {
   bool busy = false;
@@ -145,6 +146,8 @@ class _DetailState extends ConsumerState<_Detail> {
             MaterialPageRoute(builder: (_) => EditDocumentScreen(document: doc)),
           );
           if (mounted && updated != null) ref.invalidate(_detail(doc.id));
+        case _Action.remind:
+          await showRemindSheet(context, doc);
         case _Action.delete:
           if (!await confirmDialog(
                 context,
@@ -211,6 +214,7 @@ class _DetailState extends ConsumerState<_Detail> {
                   Text(doc.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: context.text.titleMedium),
                   if (info.isNotEmpty)
                     Text(info, style: context.text.bodySmall, maxLines: 2, overflow: TextOverflow.ellipsis),
+                  DocumentReminderChip(docId: doc.id),
                   if (doc.tags.isNotEmpty)
                     SingleChildScrollView(
                       scrollDirection: Axis.horizontal,
@@ -243,6 +247,7 @@ class _DetailState extends ConsumerState<_Detail> {
     final value = ref.watch(provider);
     final doc = value.value?.data;
     final actions = {
+      _Action.remind: l.remindersRemindMe,
       if (doc?.hasArchive == true) _Action.save: '${l.actionDownload} · ${l.docsArchive}',
       _Action.saveOriginal: '${l.actionDownload} · ${l.docsOriginal}',
       if (doc?.hasArchive == true) _Action.share: '${l.actionShare} · ${l.docsArchive}',
@@ -269,9 +274,15 @@ class _DetailState extends ConsumerState<_Detail> {
                 for (final e in actions.entries)
                   PopupMenuItem(
                     value: e.key,
-                    child: Text(
-                      e.value,
-                      style: e.key == _Action.delete ? TextStyle(color: context.colors.error) : null,
+                    child: Row(
+                      spacing: 12,
+                      children: [
+                        if (e.key == _Action.remind) const Icon(Icons.notifications_active, size: 20),
+                        Text(
+                          e.value,
+                          style: e.key == _Action.delete ? TextStyle(color: context.colors.error) : null,
+                        ),
+                      ],
                     ),
                   ),
               ],

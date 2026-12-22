@@ -5,6 +5,15 @@ and [Semantic Versioning](https://semver.org/). Dates indicate publication.
 
 ## [Unreleased]
 
+### Added
+
+- Reminders & deadlines: manage the push server's reminders in the app (Settings → Notifications → "Reminders &
+  deadlines"): invoice due/overdue, contract expiry and notice period from a date custom field, inbox items waiting
+  too long, and custom one-time or recurring reminders, with priority, repeat interval and document filters.
+- "Remind me…" in the document menu (tomorrow, in 3 days, 1 week, 1 month or a chosen date); the document shows a chip
+  with its next pending reminder.
+- Notification centre: reminder events have their own icons.
+
 ## [0.1.11] - 2026-12-21
 
 ### Added
