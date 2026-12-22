@@ -88,6 +88,45 @@ String priorityLabel(BuildContext context, String? priority) {
   };
 }
 
+/// Multi-select dialog for tags, correspondents or document types (shared with the reminder editor).
+Future<Set<int>?> pickLabels(BuildContext context, String title, Map<int, Label> labels, Set<int> start) {
+  final chosen = {...start};
+  final entries = labels.values.toList()
+    ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+  return showDialog<Set<int>>(
+    context: context,
+    builder: (ctx) => StatefulBuilder(
+      builder: (ctx, setInner) => AlertDialog(
+        title: Text(title),
+        scrollable: true,
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final e in entries)
+              CheckboxListTile(
+                title: Text(e.name),
+                value: chosen.contains(e.id),
+                onChanged: (v) => setInner(
+                  () => v == true ? chosen.add(e.id) : chosen.remove(e.id),
+                ),
+              ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: Text(ctx.l10n.actionCancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, chosen),
+            child: Text(ctx.l10n.actionApply),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
 class PushRules extends ConsumerStatefulWidget {
   const PushRules(this.api, this.instanceId, {super.key});
   final PushServerClient api;
@@ -279,43 +318,8 @@ class _PushRuleEditorState extends ConsumerState<PushRuleEditor> {
     }
   }
 
-  Future<Set<int>?> pick(String title, Map<int, Label> labels, Set<int> start) {
-    final chosen = {...start};
-    final entries = labels.values.toList()
-      ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
-    return showDialog<Set<int>>(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setInner) => AlertDialog(
-          title: Text(title),
-          scrollable: true,
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              for (final e in entries)
-                CheckboxListTile(
-                  title: Text(e.name),
-                  value: chosen.contains(e.id),
-                  onChanged: (v) => setInner(
-                    () => v == true ? chosen.add(e.id) : chosen.remove(e.id),
-                  ),
-                ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: Text(ctx.l10n.actionCancel),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(ctx, chosen),
-              child: Text(ctx.l10n.actionApply),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+  Future<Set<int>?> pick(String title, Map<int, Label> labels, Set<int> start) =>
+      pickLabels(context, title, labels, start);
 
   Widget filterTile(
     String title,

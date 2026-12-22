@@ -9,6 +9,7 @@ import '../../core/accounts/session.dart';
 import '../../core/api/api_exception.dart';
 import '../../core/api/server_account.dart';
 import '../../core/widgets/common.dart';
+import '../reminders/reminders_screen.dart';
 import 'push_bootstrap.dart';
 import 'push_dialogs.dart';
 import 'push_notifications.dart';
@@ -413,6 +414,13 @@ class _AccountCardState extends ConsumerState<_AccountCard> {
               Icons.rule_outlined,
               l.pushRules,
               () => page(PushRules(api, instance!['id'])),
+            ),
+            // Reminders & deadlines (features/reminders).
+            row(
+              Icons.event_available_outlined,
+              l.remindersTitle,
+              () => page(const RemindersScreen()),
+              l.remindersHint,
             ),
           ],
           if (d != null) ...[
