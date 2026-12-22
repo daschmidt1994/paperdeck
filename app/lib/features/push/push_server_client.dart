@@ -23,6 +23,7 @@ class PushServerClient {
     String method = 'GET',
     Json? data,
     Json? query,
+    bool keepDetail = false,
   }) async {
     try {
       final response = await _dio.request<dynamic>(
@@ -35,10 +36,19 @@ class PushServerClient {
     } on DioException catch (e) {
       // Validation errors can echo request fields. Do not retain them.
       final status = e.response?.statusCode;
-      throw ApiException(switch (status) {
-        400 || 409 || 422 => ApiErrorKind.validation,
-        _ => ApiException.from(e).kind,
-      }, statusCode: status);
+      // Reminder validation texts are written by the server ("invalid reminder: …") and are shown inline.
+      final body = e.response?.data;
+      final detail = keepDetail && body is Map && body['detail'] is String
+          ? body['detail'] as String
+          : null;
+      throw ApiException(
+        switch (status) {
+          400 || 409 || 422 => ApiErrorKind.validation,
+          _ => ApiException.from(e).kind,
+        },
+        statusCode: status,
+        message: detail,
+      );
     }
   }
 
@@ -101,6 +111,19 @@ class PushServerClient {
   Future<Json> patchRule(String id, Json fields) =>
       _request('rules/$id', method: 'PATCH', data: fields);
   Future<void> deleteRule(String id) => _request('rules/$id', method: 'DELETE');
+
+  // --- reminders (docs/dev/push-server-api.md § Reminders)
+  Future<List<Json>> listReminders() => _list('reminders');
+  Future<Json> createReminder(Json fields) =>
+      _request('reminders', method: 'POST', data: fields, keepDetail: true);
+  Future<Json> patchReminder(String id, Json fields) => _request(
+    'reminders/$id',
+    method: 'PATCH',
+    data: fields,
+    keepDetail: true,
+  );
+  Future<void> deleteReminder(String id) =>
+      _request('reminders/$id', method: 'DELETE');
 
   Future<Json> listEvents({
     String? device,

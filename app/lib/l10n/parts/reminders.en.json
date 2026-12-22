@@ -1,0 +1,114 @@
+{
+  "remindersTitle": "Reminders & deadlines",
+  "remindersHint": "Invoices, contracts, inbox and your own reminders",
+  "remindersEmpty": "No reminders yet",
+  "remindersEmptyHint": "Get notified about due invoices, expiring contracts or documents that stay in the inbox.",
+  "remindersNew": "New reminder",
+  "remindersEdit": "Edit reminder",
+  "remindersNextRun": "Next check: {date}",
+  "@remindersNextRun": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "remindersNoNextRun": "No further check scheduled",
+  "remindersLastFired": "Last notified: {date}",
+  "@remindersLastFired": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "remindersDeleteTitle": "Delete reminder?",
+  "remindersLinkedDocument": "Document #{id}",
+  "@remindersLinkedDocument": {
+    "placeholders": {
+      "id": {
+        "type": "int"
+      }
+    }
+  },
+  "remindersNotPaired": "Push server not connected",
+  "remindersNotPairedHint": "Reminders are sent by your Paperdeck push server. Connect this account to it in the notification settings.",
+  "remindersOpenPushSettings": "Open notification settings",
+  "remindersPresetInvoiceDue": "Invoice due",
+  "remindersPresetInvoiceDueHint": "Before the date in a date field",
+  "remindersPresetInvoiceOverdue": "Invoice overdue",
+  "remindersPresetInvoiceOverdueHint": "After the date in a date field has passed",
+  "remindersPresetContract": "Contract expires",
+  "remindersPresetContractHint": "Before the end date of a contract",
+  "remindersPresetNotice": "Notice period",
+  "remindersPresetNoticeHint": "Before the last day to cancel",
+  "remindersPresetInbox": "Inbox item waiting too long",
+  "remindersPresetInboxHint": "Documents that stay in the inbox",
+  "remindersPresetCustom": "Custom reminder",
+  "remindersPresetCustomHint": "One date or a recurring schedule",
+  "remindersName": "Name",
+  "remindersDateField": "Date field",
+  "remindersNoDateFields": "This account has no date custom fields. Create one in Paperless first.",
+  "remindersDaysBefore": "Days before",
+  "remindersDaysAfter": "Days after",
+  "remindersInboxDays": "Days in the inbox",
+  "remindersTime": "Time",
+  "remindersTimeZone": "Time zone",
+  "remindersTimeZoneHint": "IANA name, e.g. Europe/Vienna",
+  "remindersTimeZoneUnknown": "Unknown time zone",
+  "remindersRepeat": "Repeat while open",
+  "remindersRepeatHours": "Every N hours",
+  "remindersOneTime": "One time",
+  "remindersRecurring": "Recurring",
+  "remindersWhen": "Date and time",
+  "remindersPickDateTime": "Pick date and time",
+  "remindersPastTime": "The time must be in the future.",
+  "remindersFrequency": "Repeat",
+  "remindersDaily": "Daily",
+  "remindersWeekly": "Weekly",
+  "remindersMonthly": "Monthly",
+  "remindersYearly": "Yearly",
+  "remindersWeekday": "Weekday",
+  "remindersDayOfMonth": "Day of month",
+  "remindersMonth": "Month",
+  "remindersFilters": "Only for documents with …",
+  "remindersAny": "Any",
+  "remindersAdvancedFilters": "Existing advanced filters are kept. Edit them in the push server’s web interface.",
+  "remindersRemindMe": "Remind me…",
+  "remindersSheetTitle": "Remind me about this document",
+  "remindersTomorrow": "Tomorrow, 08:00",
+  "remindersInThreeDays": "In 3 days",
+  "remindersInOneWeek": "In 1 week",
+  "remindersInOneMonth": "In 1 month",
+  "remindersPickOwn": "Pick date and time…",
+  "remindersNamePrefix": "Reminder: ",
+  "remindersCreated": "Reminder set for {date}",
+  "@remindersCreated": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "remindersDueInfo": "Due on {date} – you will be reminded {days, plural, =0{that day} =1{1 day before} other{{days} days before}}.",
+  "@remindersDueInfo": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "remindersChip": "Reminder: {date}",
+  "@remindersChip": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "remindersChipTitle": "Reminder for this document",
+  "remindersDeleted": "Reminder deleted"
+}
