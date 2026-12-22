@@ -18,6 +18,17 @@ IconData categoryIcon(PushCategory c) => switch (c) {
   PushCategory.server => Icons.dns_outlined,
 };
 
+/// Icon of one event; reminder events get their own (the rest follow the category).
+IconData eventIcon(String? type, PushCategory category) => switch (type) {
+  'invoice_due' => Icons.receipt_long_outlined,
+  'invoice_overdue' => Icons.assignment_late_outlined,
+  'contract_expiring' => Icons.history_edu_outlined,
+  'notice_period' => Icons.event_busy_outlined,
+  'reminder' => Icons.notifications_active_outlined,
+  'inbox_stale' => Icons.inbox_outlined,
+  _ => categoryIcon(category),
+};
+
 /// Notification centre: the push server's delivery history of this device, grouped by day.
 class NotificationsScreen extends ConsumerStatefulWidget {
   const NotificationsScreen({super.key});
@@ -247,7 +258,7 @@ class _EventTile extends StatelessWidget {
     ].join(' · ');
     final time = DateFormat.Hm(Localizations.localeOf(context).toString()).format(event.ts.toLocal());
     return ListTile(
-      leading: Icon(categoryIcon(event.category), color: failed ? context.colors.error : null),
+      leading: Icon(eventIcon(event.type, event.category), color: failed ? context.colors.error : null),
       title: Text(eventLabel(l, event.type), style: unread ? const TextStyle(fontWeight: FontWeight.w700) : null),
       subtitle: details.isEmpty ? null : Text(details),
       trailing: Row(
