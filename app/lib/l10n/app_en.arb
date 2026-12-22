@@ -402,6 +402,62 @@
       }
     }
   },
+  "paymentMenu": "Pay (GiroCode)",
+  "paymentTitle": "Pay with GiroCode",
+  "paymentIntro": "Check the details. A banking app can scan the QR code and prefill the transfer.",
+  "paymentName": "Recipient",
+  "paymentIban": "IBAN",
+  "paymentBic": "BIC (optional)",
+  "paymentAmount": "Amount (€)",
+  "paymentAmountHint": "Optional – the banking app asks if it is empty",
+  "paymentModeRemittance": "Remittance information",
+  "paymentModeReference": "Payment reference",
+  "paymentModeHint": "A GiroCode holds either a payment reference or a remittance text, not both.",
+  "paymentSourceField": "from field {name}",
+  "@paymentSourceField": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "paymentSourceOcr": "from OCR text",
+  "paymentSourceCorrespondent": "from correspondent",
+  "paymentSourceTitle": "from document title",
+  "paymentSourceManual": "manual",
+  "paymentErrRequired": "Required",
+  "paymentErrIban": "Not a valid IBAN (check digits do not match)",
+  "paymentErrBic": "A BIC has 8 or 11 characters",
+  "paymentErrAmount": "Enter an amount between 0.01 and 999,999,999.99",
+  "paymentErrMax": "At most {max} characters",
+  "@paymentErrMax": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "paymentErrTooLong": "The data is too long for a GiroCode. Shorten the recipient or the text.",
+  "paymentQrUnavailable": "Complete the form to show the QR code.",
+  "paymentQrLabel": "GiroCode QR code",
+  "paymentIbanChoose": "Several IBANs found in the document:",
+  "paymentCopy": "Copy",
+  "paymentCopyAll": "Copy all",
+  "paymentCopied": "Copied to clipboard",
+  "paymentSaveToDoc": "Save to document",
+  "paymentSaveToDocHint": "Writes IBAN, amount and reference into the mapped custom fields when you leave this screen.",
+  "paymentSavedToDoc": "Saved to the document",
+  "paymentSettings": "Payments (GiroCode)",
+  "paymentSettingsHint": "Custom fields and own IBANs for the transfer QR code",
+  "paymentSettingsIntro": "Optional: read IBAN, amount and reference from custom fields of the document. Whatever is missing is taken from the OCR text.",
+  "paymentFieldIban": "IBAN field",
+  "paymentFieldAmount": "Amount field",
+  "paymentFieldReference": "Reference field",
+  "paymentNoFields": "No custom field of a suitable type",
+  "paymentOwnIbans": "Own IBANs",
+  "paymentOwnIbansHint": "Ignored when an IBAN is read from the document text, so your own account is not paid.",
+  "paymentOwnIbansEmpty": "No own IBANs saved",
+  "paymentOwnIbanAdd": "Add IBAN",
   "pushTitle": "Notifications",
   "pushDisconnected": "No push server connected",
   "pushUrl": "Push server URL",

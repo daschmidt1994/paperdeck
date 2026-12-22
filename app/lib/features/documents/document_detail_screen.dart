@@ -17,6 +17,7 @@ import 'document_preview.dart';
 import 'document_results.dart';
 import 'document_tabs.dart';
 import 'edit_document_screen.dart';
+import '../payment/payment_screen.dart';
 import 'quick_edit_sheet.dart';
 
 final _detail = FutureProvider.autoDispose.family<Cached<Document>, int>((ref, id) async {
@@ -119,7 +120,7 @@ class _Detail extends ConsumerStatefulWidget {
   ConsumerState<_Detail> createState() => _DetailState();
 }
 
-enum _Action { edit, delete, save, saveOriginal, share, shareOriginal, browser }
+enum _Action { edit, delete, save, saveOriginal, share, shareOriginal, browser, pay }
 
 class _DetailState extends ConsumerState<_Detail> {
   bool busy = false;
@@ -164,6 +165,8 @@ class _DetailState extends ConsumerState<_Detail> {
           await files.save(doc, original: action == _Action.saveOriginal);
         case _Action.share || _Action.shareOriginal:
           await files.share(context, [doc], original: action == _Action.shareOriginal);
+        case _Action.pay:
+          await Navigator.push<void>(context, MaterialPageRoute(builder: (_) => PaymentScreen(document: doc)));
         case _Action.browser:
           final url = Uri.parse('${account.baseUrl}/documents/${doc.id}/details');
           if (!await launchUrl(url, mode: LaunchMode.externalApplication) && mounted) {
@@ -247,6 +250,7 @@ class _DetailState extends ConsumerState<_Detail> {
       _Action.saveOriginal: '${l.actionDownload} · ${l.docsOriginal}',
       if (doc?.hasArchive == true) _Action.share: '${l.actionShare} · ${l.docsArchive}',
       _Action.shareOriginal: '${l.actionShare} · ${l.docsOriginal}',
+      _Action.pay: l.paymentMenu,
       _Action.browser: l.docsOpenBrowser,
       if (doc?.userCanChange == true) _Action.delete: l.actionDelete,
     };
@@ -269,10 +273,12 @@ class _DetailState extends ConsumerState<_Detail> {
                 for (final e in actions.entries)
                   PopupMenuItem(
                     value: e.key,
-                    child: Text(
-                      e.value,
-                      style: e.key == _Action.delete ? TextStyle(color: context.colors.error) : null,
-                    ),
+                    child: e.key == _Action.pay
+                        ? Row(spacing: 12, children: [const Icon(Icons.qr_code_2, size: 20), Text(e.value)])
+                        : Text(
+                            e.value,
+                            style: e.key == _Action.delete ? TextStyle(color: context.colors.error) : null,
+                          ),
                   ),
               ],
             ),

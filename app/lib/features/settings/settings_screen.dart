@@ -17,6 +17,7 @@ import '../updates/update_settings_rows.dart';
 import 'account_card.dart';
 import 'settings_rows.dart';
 import 'sync_card.dart';
+import '../payment/payment_settings_screen.dart';
 import '../receipts/receipt_defaults_screen.dart';
 
 class SettingsScreen extends ConsumerWidget {
@@ -182,6 +183,16 @@ class SettingsScreen extends ConsumerWidget {
                         tap: () => Navigator.push<void>(
                           context,
                           MaterialPageRoute(builder: (_) => const ReceiptDefaultsScreen()),
+                        ),
+                      ),
+                      // GiroCode (payment QR code) settings.
+                      setting(
+                        Icons.qr_code_2,
+                        l.paymentSettings,
+                        hint: l.paymentSettingsHint,
+                        tap: () => Navigator.push<void>(
+                          context,
+                          MaterialPageRoute(builder: (_) => const PaymentSettingsScreen()),
                         ),
                       ),
                     ]),
