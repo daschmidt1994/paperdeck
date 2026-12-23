@@ -13,6 +13,8 @@ import '../../core/api/models.dart';
 import '../../core/data/repository.dart';
 import '../../core/widgets/common.dart';
 import '../../core/widgets/document_thumbnail.dart';
+import '../pages/page_actions.dart';
+import '../pages/page_support.dart';
 import 'document_files.dart';
 import 'document_preview.dart';
 import 'document_results.dart';
@@ -122,7 +124,20 @@ class _Detail extends ConsumerStatefulWidget {
   ConsumerState<_Detail> createState() => _DetailState();
 }
 
-enum _Action { edit, remind, delete, save, saveOriginal, share, shareOriginal, browser, pay, shareLinks }
+enum _Action {
+  edit,
+  remind,
+  delete,
+  save,
+  saveOriginal,
+  share,
+  shareOriginal,
+  browser,
+  pay,
+  shareLinks,
+  editPages,
+  reprocess,
+}
 
 class _DetailState extends ConsumerState<_Detail> {
   bool busy = false;
@@ -171,6 +186,27 @@ class _DetailState extends ConsumerState<_Detail> {
           await files.share(context, [doc], original: action == _Action.shareOriginal);
         case _Action.shareLinks:
           await showShareLinks(context, doc);
+        // ---- pages feature
+        case _Action.editPages:
+          await editDocumentPages(
+            context,
+            ref,
+            doc,
+            onChanged: () {
+              if (mounted) ref.invalidate(_detail(doc.id));
+            },
+            onOriginalDeleted: back,
+          );
+        case _Action.reprocess:
+          await reprocessDocuments(
+            context,
+            ref,
+            [doc.id],
+            onChanged: () {
+              if (mounted) ref.invalidate(_detail(doc.id));
+            },
+          );
+        // ----
         case _Action.pay:
           await Navigator.push<void>(context, MaterialPageRoute(builder: (_) => PaymentScreen(document: doc)));
         case _Action.browser:
@@ -260,6 +296,16 @@ class _DetailState extends ConsumerState<_Detail> {
       _Action.shareOriginal: '${l.actionShare} · ${l.docsOriginal}',
       if (ref.watch(clientProvider).supportsShareLinks) _Action.shareLinks: l.shareLinksTitle,
       _Action.pay: l.paymentMenu,
+      // ---- pages feature
+      if (doc != null &&
+          canEditPages(
+            doc,
+            apiVersion: ref.watch(clientProvider).apiVersion,
+            serverVersion: ref.watch(activeAccountProvider).serverVersion,
+          ))
+        _Action.editPages: l.pagesMenu,
+      if (doc?.userCanChange == true) _Action.reprocess: l.pagesReprocess,
+      // ----
       _Action.browser: l.docsOpenBrowser,
       if (doc?.userCanChange == true) _Action.delete: l.actionDelete,
     };
@@ -288,6 +334,8 @@ class _DetailState extends ConsumerState<_Detail> {
                         if (e.key == _Action.remind) const Icon(Icons.notifications_active, size: 20),
                         if (e.key == _Action.shareLinks) const Icon(Icons.link, size: 20),
                         if (e.key == _Action.pay) const Icon(Icons.qr_code_2, size: 20),
+                        if (e.key == _Action.editPages) const Icon(Icons.auto_stories, size: 20),
+                        if (e.key == _Action.reprocess) const Icon(Icons.document_scanner_outlined, size: 20),
                         Text(
                           e.value,
                           style: e.key == _Action.delete ? TextStyle(color: context.colors.error) : null,

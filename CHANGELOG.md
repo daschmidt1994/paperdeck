@@ -8,6 +8,9 @@ and [Semantic Versioning](https://semver.org/). Dates indicate publication.
 ### Added
 
 - Merge documents in a chosen order and create, share or revoke public links with optional expiry.
+- Edit pages of PDF documents: rotate, delete, reorder and split, then replace the document or save new ones
+  (Paperless-ngx 2.18 or newer).
+- Reprocess one or several documents (run OCR and automatic matching again).
 
 ### Changed
 

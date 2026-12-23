@@ -49,8 +49,7 @@ Paperdeck setzt eine erreichbare Paperless-ngx-Instanz voraus (Paperless-ngx 2.x
 
 - **Anmeldung und Konten** — Token oder Benutzername und Passwort, mehrere Paperless-Instanzen mit eigenen Verbindungsoptionen (Zusatz-Header, eigene CA, Client-Zertifikat, freigegebener Fingerabdruck eines selbstsignierten Zertifikats). Geheimnisse liegen im Android Keystore bzw. der iOS Keychain.
 - **Startseite** — Dokument- und Posteingangszähler, Dokumenttypen, gespeicherte Ansichten mit Anzahl und Dateitypstatistik.
-- **Dokumente** — Liste (detailliert, kompakt, Raster), Suche, Filter, Sortierung, gespeicherte Ansichten und Mehrfachauswahl mit Sammelaktionen. Die Detailansicht enthält einen PDF-Viewer, Metadaten, Notizen und Verlauf.
-  Dokumente in gewünschter Reihenfolge zusammenführen und Freigabelinks mit optionalem Ablaufdatum verwalten.
+- **Dokumente** — Liste (detailliert, kompakt, Raster), Suche, Filter, Sortierung, gespeicherte Ansichten und Mehrfachauswahl mit Sammelaktionen. Die Detailansicht enthält einen PDF-Viewer, Metadaten, Notizen und Verlauf. PDF-Seiten lassen sich drehen, löschen, umsortieren und teilen (ab Paperless-ngx 2.18), Dokumente neu verarbeiten, in gewünschter Reihenfolge zusammenführen und per Freigabelink mit optionalem Ablaufdatum teilen.
 - **Schnell bearbeiten** — Ein Tipp auf Tags oder Korrespondent einer Dokumentkarte öffnet ein Blatt, in dem Tags, Korrespondent und Dokumenttyp als Chips direkt gespeichert werden.
 - **Labels** — Tags, Korrespondenten, Dokumenttypen, Speicherpfade und benutzerdefinierte Felder anzeigen, anlegen, bearbeiten und löschen oder als Filter in die Dokumentliste übernehmen.
 - **Posteingang** — Dokumente mit Posteingangs-Tag abarbeiten, Wischgesten mit Rückgängig, „Alle als erledigt markieren“.

@@ -13,6 +13,7 @@ import '../../core/data/repository.dart';
 import '../../core/storage/app_settings.dart';
 import '../../core/widgets/common.dart';
 import '../merge/merge_screen.dart';
+import '../pages/page_actions.dart';
 import 'document_files.dart';
 import 'document_results.dart';
 import 'filter_bottom_sheet.dart';
@@ -71,6 +72,11 @@ class _DocumentsScreenState extends ConsumerState<DocumentsScreen> {
       if (method == 'share') {
         await DocumentFiles(ref).share(context, docs, original: true);
         return;
+      } else if (method == 'reprocess') {
+        // ---- pages feature: has its own confirmation and task tracking
+        if (await reprocessDocuments(context, ref, docs.map((d) => d.id).toList()) && mounted) selected.clear();
+        return;
+        // ----
       } else if (method == 'delete') {
         if (!await confirmDialog(
           context,
@@ -159,6 +165,10 @@ class _DocumentsScreenState extends ConsumerState<DocumentsScreen> {
                       child: Row(children: [const Icon(Icons.merge), const SizedBox(width: 12), Text(l.mergeTitle)]),
                     ),
                   for (final e in methods.entries) PopupMenuItem(value: e.key, child: Text(e.value)),
+                  // ---- pages feature
+                  if (selected.values.every((d) => d.userCanChange))
+                    PopupMenuItem(value: 'reprocess', child: Text(l.pagesReprocess)),
+                  // ----
                 ],
               ),
             ],
