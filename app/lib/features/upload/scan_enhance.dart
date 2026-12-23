@@ -231,6 +231,11 @@ Uint8List _boxBlur(Uint8List src, int w, int h, int r) {
   return out;
 }
 
+/// White point relative to the median paper brightness after shadow removal. Paper fibres, JPEG and sensor noise
+/// spread the paper over roughly ±5 %; everything within 10 % below the median becomes pure white, like dedicated
+/// scanner apps do. Faint pencil or stamp ink (typically 50-75 % of the paper) stays visible.
+const _paperWhite = 0.90;
+
 int _percentile(Int32List hist, int total, double p) {
   final target = total * p;
   var acc = 0;
@@ -407,7 +412,7 @@ Uint8List _documentGray(Uint8List rgb, int w, int h) {
       hist[c]++;
     }
   }
-  final white = max(32.0, _percentile(hist, w * h, 0.5) * 0.97);
+  final white = max(32.0, _percentile(hist, w * h, 0.5) * _paperWhite);
   final black = min(_percentile(hist, w * h, 0.003).toDouble(), white * 0.35);
   final lut = Uint8List(256);
   for (var i = 0; i < 256; i++) {
@@ -488,7 +493,7 @@ Uint8List _colorEnhance(Uint8List input, int w, int h) {
       hist[(rgb[p] * 77 + rgb[p + 1] * 150 + rgb[p + 2] * 29) >> 8]++;
     }
   }
-  final white = max(32.0, _percentile(hist, n, 0.5) * 0.97);
+  final white = max(32.0, _percentile(hist, n, 0.5) * _paperWhite);
   final black = min(_percentile(hist, n, 0.003).toDouble(), white * 0.25);
   final lut = Uint8List(256);
   for (var i = 0; i < 256; i++) {
