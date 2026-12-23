@@ -21,6 +21,7 @@ class PaperlessClient {
     required this.baseUrl,
     required String token,
     this.apiVersion = kMaxApiVersion,
+    this.serverVersion,
     Map<String, String> extraHeaders = const {},
     TlsOptions tls = const TlsOptions(),
     Dio? dio,
@@ -36,6 +37,7 @@ class PaperlessClient {
 
   final String baseUrl;
   final int apiVersion;
+  final String? serverVersion;
   final String _token;
   final CertificateProbe _probe;
   late final Dio _dio;
@@ -367,6 +369,97 @@ class PaperlessClient {
     final result = Paginated.fromJson(data, Document.fromJson);
     if (result.results.length != (data['results'] as List).length) throw ApiException(ApiErrorKind.server);
     return result;
+  });
+
+  // ---------------------------------------------------------------- merge
+
+  // API 5 spans releases with different merge capabilities. Without X-Version,
+  // wait for API 6 (2.14) before offering these operations.
+  int get _api5Minor => int.tryParse(RegExp(r'^v?2[.](\d+)').firstMatch(serverVersion ?? '')?[1] ?? '') ?? 0;
+  bool get supportsMerge => apiVersion >= 6 || (apiVersion == 5 && _api5Minor >= 7);
+  bool get supportsDeleteOriginals => apiVersion >= 6 || (apiVersion == 5 && _api5Minor >= 10);
+
+  /// Both merge implementations iterate [ids] in request order. Paperless 2.x
+  /// accepts the same options inside bulk_edit.parameters and may omit the task ID.
+  Future<String?> mergeDocuments(
+    List<int> ids, {
+    int? metadataDocumentId,
+    bool deleteOriginals = false,
+    bool archiveFallback = false,
+  }) => _wrap(() async {
+    if (!supportsMerge || (deleteOriginals && !supportsDeleteOriginals) || (archiveFallback && apiVersion < 7)) {
+      throw ApiException(ApiErrorKind.unsupported);
+    }
+    if (ids.length < 2 ||
+        ids.toSet().length != ids.length ||
+        (metadataDocumentId != null && !ids.contains(metadataDocumentId))) {
+      throw ApiException(ApiErrorKind.validation);
+    }
+    final options = {
+      'metadata_document_id': metadataDocumentId,
+      if (supportsDeleteOriginals) 'delete_originals': deleteOriginals,
+      if (archiveFallback) 'archive_fallback': true,
+    };
+    final modern = apiVersion >= 10;
+    final r = await _dio.post<Map<String, dynamic>>(
+      modern ? '/api/documents/merge/' : '/api/documents/bulk_edit/',
+      data: {
+        'documents': ids,
+        if (modern) ...options else ...{'method': 'merge', 'parameters': options},
+      },
+    );
+    final id = r.data?['task_id'] as String?;
+    if (id != null && id.isNotEmpty) return id;
+    if (r.data?['result'] != 'OK') throw ApiException(ApiErrorKind.server, statusCode: r.statusCode);
+    return null;
+  });
+
+  // ---------------------------------------------------------------- share links
+
+  // Share links arrived with Paperless 2.0 (API 3, also used by late 1.x).
+  bool get supportsShareLinks => apiVersion >= 3 && !RegExp(r'^v?1[.]').hasMatch(serverVersion ?? '');
+
+  /// Public links are credentials. Keep them out of the offline response cache.
+  Future<List<ShareLink>> shareLinks(int documentId) => _wrap(() async {
+    final r = await _dio.get<List<dynamic>>('/api/documents/$documentId/share_links/');
+    final links = <ShareLink>[];
+    for (final json in r.data!.cast<Map<String, dynamic>>()) {
+      var link = ShareLink.fromJson(json);
+      // Early 2.x document responses omit file_version. A user may be
+      // allowed to list links without having access to the individual record.
+      if (link.fileVersion == null && apiVersion < 10) {
+        try {
+          final detail = await _dio.get<Map<String, dynamic>>('/api/share_links/${link.id}/');
+          link = ShareLink.fromJson(detail.data!);
+        } on DioException catch (e) {
+          if (![403, 404].contains(e.response?.statusCode)) rethrow;
+        }
+      }
+      links.add(link);
+    }
+    return links;
+  });
+
+  /// Creates a public file link. A null expiration means unlimited lifetime.
+  Future<ShareLink> createShareLink(
+    int documentId, {
+    required DateTime? expiration,
+    required ShareFileVersion fileVersion,
+  }) => _wrap(() async {
+    final r = await _dio.post<Map<String, dynamic>>(
+      '/api/share_links/',
+      data: {
+        'document': documentId,
+        'expiration': expiration?.toUtc().toIso8601String(),
+        'file_version': fileVersion.name,
+      },
+    );
+    return ShareLink.fromJson(r.data!);
+  });
+
+  /// Revokes access through this link only.
+  Future<void> deleteShareLink(int id) => _wrap(() async {
+    await _dio.delete<void>('/api/share_links/$id/');
   });
 
   // ---------------------------------------------------------------- tasks
