@@ -599,3 +599,23 @@ class ServerInfo {
   final String? serverVersion;
   final UserInfo? user;
 }
+
+enum ShareFileVersion { archive, original }
+
+class ShareLink {
+  const ShareLink({required this.id, required this.slug, required this.created, this.expiration, this.fileVersion});
+
+  final int id;
+  final String slug;
+  final DateTime created;
+  final DateTime? expiration;
+  final ShareFileVersion? fileVersion;
+
+  factory ShareLink.fromJson(Map<String, dynamic> json) => ShareLink(
+    id: json['id'] as int,
+    slug: json['slug'] as String,
+    created: DateTime.parse(json['created'] as String).toLocal(),
+    expiration: _date(json['expiration']),
+    fileVersion: ShareFileVersion.values.where((v) => v.name == json['file_version']).firstOrNull,
+  );
+}

@@ -1,0 +1,21 @@
+{
+  "shareLinksTitle": "Share links",
+  "shareLinksWarning": "Anyone with the link can open the document without signing in.",
+  "shareLinksEmpty": "No share links",
+  "shareLinksCreated": "Created {date}",
+  "@shareLinksCreated": {"placeholders": {"date": {"type": "String"}}},
+  "shareLinksExpires": "Expires {date}",
+  "@shareLinksExpires": {"placeholders": {"date": {"type": "String"}}},
+  "shareLinksExpired": "Expired",
+  "shareLinksUnlimited": "Never expires",
+  "shareLinksCreate": "Create link",
+  "shareLinksVersion": "File version",
+  "shareLinksExpiry": "Expires after",
+  "shareLinksDays": "{days, plural, =1{1 day} other{{days} days}}",
+  "@shareLinksDays": {"placeholders": {"days": {"type": "int"}}},
+  "shareLinksNever": "Never",
+  "shareLinksCopy": "Copy link",
+  "shareLinksCopied": "Link copied",
+  "shareLinksConfirm": "Delete share link?",
+  "shareLinksRevoke": "Anyone using this link will lose access to the document."
+}
