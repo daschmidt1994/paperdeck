@@ -8,7 +8,7 @@ and [Semantic Versioning](https://semver.org/). Dates indicate publication.
 ### Changed
 
 - Dependencies refreshed: pdfrx 3.8.2 (PDF viewer fixes), image 4.14, archive 4.8; push server FastAPI 0.168.4,
-  Starlette 1.11.2, psycopg 3.3.11; Android Gradle Plugin 9.5.3, Kotlin 2.5.0, Gradle 9.9.4, desugar_jdk_libs
+  Starlette 1.11.2, psycopg 3.3.11; Android Gradle Plugin 9.5.3, Gradle 9.9.4, desugar_jdk_libs
   2.1.5. An OSV audit of all locked pub, PyPI, Maven and GitHub Actions dependencies found no known vulnerabilities.
 - Removed the unused `cupertino_icons` dependency (smaller app).
 
