@@ -5,6 +5,13 @@ and [Semantic Versioning](https://semver.org/). Dates indicate publication.
 
 ## [Unreleased]
 
+## [0.1.13] - 2026-12-23
+
+### Changed
+
+- Scanner: colour and document mode now clean paper texture to pure white (like dedicated scanner apps), so scans
+  no longer show a faint grey haze; faint pencil and stamp ink stays visible.
+
 ## [0.1.12] - 2026-12-22
 
 ### Added
