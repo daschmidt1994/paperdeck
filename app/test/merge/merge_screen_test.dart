@@ -17,9 +17,20 @@ import '../helpers/tab_test_app.dart';
 void main() {
   const account = ServerAccount(id: 'a', baseUrl: 'https://example.com', username: 'test');
   late FakeAdapter adapter;
-  Future<void> open(WidgetTester tester, {bool editable = true}) async {
+  Future<void> open(
+    WidgetTester tester, {
+    bool editable = true,
+    int api = 10,
+    Document first = const Document(id: 1, title: 'First'),
+  }) async {
     adapter = FakeAdapter();
-    final client = PaperlessClient(baseUrl: account.baseUrl, token: '', dio: fakeDio(adapter));
+    final client = PaperlessClient(
+      baseUrl: account.baseUrl,
+      token: '',
+      apiVersion: api,
+      serverVersion: api == 5 ? '2.7.0' : null,
+      dio: fakeDio(adapter),
+    );
     adapter.on('POST', '/api/documents/merge/', (_) => FakeResponse(200, json: {'task_id': 'job'}));
     adapter.on(
       'GET',
@@ -51,7 +62,7 @@ void main() {
                     MaterialPageRoute(
                       builder: (_) => MergeScreen(
                         documents: [
-                          const Document(id: 1, title: 'First'),
+                          first,
                           Document(id: 2, title: 'Second', userCanChange: editable),
                         ],
                       ),
@@ -126,6 +137,34 @@ void main() {
   testWidgets('one read-only source excludes deleting originals', (tester) async {
     await open(tester, editable: false);
     expect(find.byType(Switch), findsNothing);
+  });
+
+  testWidgets('Paperless 2.7 can merge originals identified by file name and has no delete option', (tester) async {
+    await open(
+      tester,
+      api: 5,
+      first: const Document(id: 1, title: 'First', originalFileName: 'first.PDF', archivedFileName: 'archive.pdf'),
+    );
+    adapter.on('POST', '/api/documents/bulk_edit/', (_) => FakeResponse(200, json: {'result': 'OK'}));
+    expect(find.byType(Switch), findsNothing);
+    await submit(tester);
+    expect(jsonDecode(adapter.requests.single.body!), {
+      'documents': [1, 2],
+      'method': 'merge',
+      'parameters': {'metadata_document_id': 1},
+    });
+    expect(find.text('Merge queued'), findsOneWidget);
+  });
+
+  testWidgets('asks Paperless to include the archived PDF for a non-PDF original', (tester) async {
+    await open(
+      tester,
+      first: const Document(id: 1, title: 'Photo', mimeType: 'image/jpeg', archivedFileName: 'archive.pdf'),
+    );
+    await submit(tester);
+    expect(jsonDecode(adapter.requests.first.body!)['archive_fallback'], isTrue);
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
   });
 
   testWidgets('multi-select leaves selection on queue and refreshes only on task success', (tester) async {
