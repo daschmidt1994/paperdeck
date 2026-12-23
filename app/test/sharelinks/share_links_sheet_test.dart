@@ -142,4 +142,20 @@ void main() {
     expect(copied, isNull);
     expect(find.text('No share links'), findsOneWidget);
   });
+
+  testWidgets('shares the public URL as text with an iPad anchor', (tester) async {
+    const channel = MethodChannel('dev.fluttercommunity.plus/share');
+    MethodCall? sent;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async {
+      sent = call;
+      return null;
+    });
+    addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, null));
+    await open(tester);
+    await tap(tester, find.byTooltip('Share'));
+    expect(sent?.method, 'share');
+    expect(sent?.arguments['text'], 'https://example.com/prefix/share/old');
+    expect(sent?.arguments['originWidth'], greaterThan(0));
+    expect(sent?.arguments['originHeight'], greaterThan(0));
+  });
 }

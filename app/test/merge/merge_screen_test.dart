@@ -7,10 +7,12 @@ import 'package:paperdeck/core/accounts/session.dart';
 import 'package:paperdeck/core/api/models.dart';
 import 'package:paperdeck/core/api/paperless_client.dart';
 import 'package:paperdeck/core/api/server_account.dart';
+import 'package:paperdeck/features/documents/documents_screen.dart';
 import 'package:paperdeck/features/merge/merge_screen.dart';
 import 'package:paperdeck/l10n/gen/app_localizations.dart';
 
 import '../helpers/fake_adapter.dart';
+import '../helpers/tab_test_app.dart';
 
 void main() {
   const account = ServerAccount(id: 'a', baseUrl: 'https://example.com', username: 'test');
@@ -124,5 +126,62 @@ void main() {
   testWidgets('one read-only source excludes deleting originals', (tester) async {
     await open(tester, editable: false);
     expect(find.byType(Switch), findsNothing);
+  });
+
+  testWidgets('multi-select leaves selection on queue and refreshes only on task success', (tester) async {
+    final server = FakeAdapter();
+    var loads = 0;
+    var polls = 0;
+    server.on('GET', '/api/documents/', (_) {
+      loads++;
+      return FakeResponse(
+        200,
+        json: {
+          'results': [
+            {'id': 8, 'title': 'Invoice'},
+            {'id': 3, 'title': 'Receipt'},
+            if (polls >= 2) {'id': 11, 'title': 'Merged PDF'},
+          ],
+        },
+      );
+    });
+    server.on('POST', '/api/documents/merge/', (_) => FakeResponse(200, json: {'task_id': 'merge-job'}));
+    server.on(
+      'GET',
+      '/api/tasks/',
+      (_) => FakeResponse(
+        200,
+        json: {
+          'results': [
+            {'task_id': 'merge-job', 'status': ++polls == 1 ? 'STARTED' : 'SUCCESS'},
+          ],
+        },
+      ),
+    );
+    await pumpTab(tester, server, const DocumentsScreen());
+    await tester.longPress(find.text('Invoice'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Bulk actions'));
+    await tester.pumpAndSettle();
+    expect(find.text('Merge'), findsNothing);
+    await tester.tapAt(const Offset(10, 720));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Receipt'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Bulk actions'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Merge'));
+    await tester.pumpAndSettle();
+    await submit(tester);
+    expect(find.byType(SearchBar), findsOneWidget);
+    expect(find.text('Merge queued'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+    expect(polls, 1);
+    expect(loads, 1);
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pumpAndSettle();
+    expect(loads, 2);
+    expect(find.text('Merged PDF'), findsOneWidget);
   });
 }
