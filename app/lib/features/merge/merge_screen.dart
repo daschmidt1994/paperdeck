@@ -66,7 +66,13 @@ class _MergeScreenState extends ConsumerState<MergeScreen> {
   bool get canDelete => client.supportsDeleteOriginals && documents.every((doc) => doc.userCanChange);
 
   // Paperless skips non-PDF sources unless archive_fallback is available (2.15+).
-  bool needsArchive(Document doc) => doc.mimeType != 'application/pdf' && (doc.hasArchive || doc.mimeType != null);
+  bool needsArchive(Document doc) {
+    if (doc.mimeType != null) return doc.mimeType != 'application/pdf';
+    // Early 2.x serializers expose the original file name but omit mime_type.
+    final name = doc.originalFileName;
+    if (name != null && name.contains('.')) return !name.toLowerCase().endsWith('.pdf');
+    return doc.hasArchive && client.apiVersion >= 7;
+  }
 
   Future<void> submit() async {
     final l = context.l10n;
