@@ -5,6 +5,10 @@ and [Semantic Versioning](https://semver.org/). Dates indicate publication.
 
 ## [Unreleased]
 
+### Added
+
+- Merge documents in a chosen order and create, share or revoke public links with optional expiry.
+
 ### Changed
 
 - Dependencies refreshed: pdfrx 3.8.2 (PDF viewer fixes), image 4.14, archive 4.8; push server FastAPI 0.168.4,
