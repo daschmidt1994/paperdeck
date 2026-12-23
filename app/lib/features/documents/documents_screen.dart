@@ -12,6 +12,7 @@ import '../../core/data/document_filter.dart';
 import '../../core/data/repository.dart';
 import '../../core/storage/app_settings.dart';
 import '../../core/widgets/common.dart';
+import '../merge/merge_screen.dart';
 import 'document_files.dart';
 import 'document_results.dart';
 import 'filter_bottom_sheet.dart';
@@ -57,6 +58,15 @@ class _DocumentsScreenState extends ConsumerState<DocumentsScreen> {
     final docs = selected.values.toList();
     setState(() => busy = true);
     try {
+      if (method == 'merge') {
+        final queued = await Navigator.of(context, rootNavigator: true).push<QueuedMerge>(
+          MaterialPageRoute(builder: (_) => MergeScreen(documents: docs)),
+        );
+        if (!mounted || queued == null || ref.read(clientProvider) != client) return;
+        setState(selected.clear);
+        unawaited(trackMerge(context, ref, client, queued.taskId));
+        return;
+      }
       final params = <String, dynamic>{};
       if (method == 'share') {
         await DocumentFiles(ref).share(context, docs, original: true);
@@ -104,6 +114,7 @@ class _DocumentsScreenState extends ConsumerState<DocumentsScreen> {
 
   Widget actions() {
     final l = context.l10n;
+    final merge = selected.length >= 2 && ref.watch(clientProvider).supportsMerge;
     final methods = {
       'add_tag': l.docsAddTag,
       'remove_tag': l.docsRemoveTag,
@@ -142,6 +153,11 @@ class _DocumentsScreenState extends ConsumerState<DocumentsScreen> {
                 tooltip: l.docsBulkActions,
                 onSelected: bulk,
                 itemBuilder: (_) => [
+                  if (merge)
+                    PopupMenuItem(
+                      value: 'merge',
+                      child: Row(children: [const Icon(Icons.merge), const SizedBox(width: 12), Text(l.mergeTitle)]),
+                    ),
                   for (final e in methods.entries) PopupMenuItem(value: e.key, child: Text(e.value)),
                 ],
               ),

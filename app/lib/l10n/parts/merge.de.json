@@ -1,0 +1,14 @@
+{
+  "mergeTitle": "Zusammenführen",
+  "mergeMetadata": "Metadaten übernehmen von",
+  "mergeNone": "Keine",
+  "mergeReorder": "Ziehen, um die Reihenfolge zu ändern",
+  "mergeDelete": "Originale nach dem Zusammenführen löschen",
+  "mergeConfirm": "Originaldokumente löschen?",
+  "mergeConfirmBody": "Paperless löscht die Originale, nachdem sie zu einem PDF zusammengeführt wurden.",
+  "mergeConfirmAction": "Zusammenführen und Originale löschen",
+  "mergeQueued": "Zusammenführung in Warteschlange",
+  "mergeFailed": "Zusammenführen fehlgeschlagen.",
+  "mergePending": "Die Zusammenführung ist noch nicht bestätigt. Prüfe den Status unter Aufgaben.",
+  "mergePdfRequired": "Für jedes Dokument muss eine PDF-Version vorliegen, die dieser Server zusammenführen kann."
+}
