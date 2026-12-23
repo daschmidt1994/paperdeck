@@ -8,12 +8,8 @@ import '../helpers/fake_adapter.dart';
 
 void main() {
   late FakeAdapter adapter;
-  PaperlessClient client(int version) => PaperlessClient(
-    baseUrl: 'https://paperless.example.com',
-    token: '',
-    apiVersion: version,
-    dio: fakeDio(adapter),
-  );
+  PaperlessClient client(int version) =>
+      PaperlessClient(baseUrl: 'https://paperless.example.com', token: '', apiVersion: version, dio: fakeDio(adapter));
   const operations = [PdfPageOperation(page: 2, rotate: 90), PdfPageOperation(page: 1, doc: 1)];
   const operationJson = [
     {'page': 2, 'rotate': 90, 'doc': 0},

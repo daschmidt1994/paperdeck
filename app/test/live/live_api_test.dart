@@ -123,4 +123,18 @@ void main() {
     final suggestions = await client.suggestions(id);
     expect(suggestions.keys, containsAll(['tags', 'dates', 'correspondents', 'document_types', 'storage_paths']));
   }, skip: skip);
+
+  test('the original PDF the page editor works on can be downloaded', () async {
+    final docs = await client.documents(const DocumentQuery(), summaryOnly: true);
+    final pdf = docs.results.where((doc) => doc.mimeType == 'application/pdf').firstOrNull;
+    if (pdf == null) return markTestSkipped('No PDF document on the server');
+    final dir = await Directory.systemTemp.createTemp('paperdeck-live-');
+    try {
+      final path = '${dir.path}/original.pdf';
+      await client.downloadDocument(pdf.id, path, original: true);
+      expect(String.fromCharCodes((await File(path).readAsBytes()).take(5)), '%PDF-');
+    } finally {
+      await dir.delete(recursive: true);
+    }
+  }, skip: skip);
 }
