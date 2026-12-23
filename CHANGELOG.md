@@ -5,6 +5,12 @@ and [Semantic Versioning](https://semver.org/). Dates indicate publication.
 
 ## [Unreleased]
 
+### Added
+
+- Edit pages of PDF documents: rotate, delete, reorder and split, then replace the document or save new ones
+  (Paperless-ngx 2.18 or newer).
+- Reprocess one or several documents (run OCR and automatic matching again).
+
 ### Changed
 
 - Dependencies refreshed: pdfrx 3.8.2 (PDF viewer fixes), image 4.14, archive 4.8; push server FastAPI 0.168.4,

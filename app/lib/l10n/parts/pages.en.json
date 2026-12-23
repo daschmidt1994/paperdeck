@@ -1,0 +1,90 @@
+{
+  "pagesTitle": "Edit pages",
+  "pagesMenu": "Edit pages",
+  "pagesHint": "Long-press a page to move it. Tap to enlarge.",
+  "pagesEmpty": "This PDF has no pages",
+  "pagesAllDeleted": "At least one page must remain.",
+  "pagesPageNumber": "Page {page}",
+  "@pagesPageNumber": {
+    "placeholders": {
+      "page": {
+        "type": "int"
+      }
+    }
+  },
+  "pagesPart": "Doc {part}",
+  "@pagesPart": {
+    "placeholders": {
+      "part": {
+        "type": "int"
+      }
+    }
+  },
+  "pagesDeleted": "deleted",
+  "pagesRotateLeft": "Rotate left",
+  "pagesRotateRight": "Rotate right",
+  "pagesSplitHere": "Split after this page",
+  "pagesRemoveSplit": "Remove split",
+  "pagesDiscardTitle": "Discard your changes?",
+  "pagesDiscard": "Discard",
+  "pagesSaveTitle": "Save changes",
+  "pagesReplace": "Replace this document",
+  "pagesReplaceVersion": "Saved as a new version of the document",
+  "pagesReplaceOverwrite": "Overwrites the original file",
+  "pagesSaveNew": "Save as new document",
+  "pagesKeepMetadata": "Keep metadata",
+  "pagesKeepMetadataHint": "Title, correspondent, tags and other details",
+  "pagesDeleteOriginal": "Delete original",
+  "pagesContinue": "Continue",
+  "pagesConfirmTitle": "Apply these changes?",
+  "pagesSummaryRotated": "{count, plural, =1{1 page rotated} other{{count} pages rotated}}",
+  "@pagesSummaryRotated": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "pagesSummaryDeleted": "{count, plural, =1{1 page deleted} other{{count} pages deleted}}",
+  "@pagesSummaryDeleted": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "pagesSummaryReordered": "pages reordered",
+  "pagesSummarySplit": "split into {count} documents",
+  "@pagesSummarySplit": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "pagesQueued": "Page changes queued",
+  "pagesQueuedDelete": "Queued. The original is deleted once the new documents have been processed.",
+  "pagesDoneReplaced": "The server has edited the document",
+  "pagesDoneNew": "Pages edited. The server is now importing the new documents.",
+  "pagesOpenList": "Open documents list",
+  "pagesTaskFailed": "Processing failed: {error}",
+  "@pagesTaskFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "pagesReprocess": "Reprocess",
+  "pagesReprocessTitle": "{count, plural, =1{Reprocess this document?} other{Reprocess {count} documents?}}",
+  "@pagesReprocessTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "pagesReprocessMessage": "Text recognition (OCR) and automatic matching run again, and the archive file is replaced.",
+  "pagesReprocessQueued": "Reprocessing queued",
+  "pagesReprocessDone": "Reprocessing finished"
+}
