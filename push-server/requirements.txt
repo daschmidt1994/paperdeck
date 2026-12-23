@@ -42,7 +42,7 @@ cryptography==51.0.1
     #   paperdeck-push-server
     #   py-vapid
     #   pywebpush
-fastapi==0.168.3
+fastapi==0.168.4
     # via paperdeck-push-server
 frozenlist==1.8.0
     # via
@@ -62,7 +62,7 @@ httpcore==1.0.9
     # via httpx
 httpx==0.29.0
     # via paperdeck-push-server
-hyperframe==6.1.0
+hyperframe==6.2.1
     # via h2
 idna==3.22
     # via
@@ -88,9 +88,9 @@ propcache==0.5.4
     # via
     #   aiohttp
     #   yarl
-psycopg==3.3.10
+psycopg==3.3.11
     # via paperdeck-push-server
-psycopg-binary==3.3.10 ; implementation_name != 'pypy'
+psycopg-binary==3.3.11 ; implementation_name != 'pypy'
     # via psycopg
 py-vapid==1.9.6
     # via pywebpush
@@ -119,7 +119,7 @@ sqlalchemy==2.1.10
     # via
     #   alembic
     #   paperdeck-push-server
-starlette==1.11.1
+starlette==1.11.2
     # via fastapi
 typing-extensions==4.16.0
     # via

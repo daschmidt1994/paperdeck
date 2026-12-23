@@ -1,17 +1,30 @@
 version: 2
+# Minor/patch bumps arrive as one grouped PR per ecosystem and week; majors stay separate so a breaking
+# change can be reviewed on its own. Security updates (Dependabot alerts) are grouped the same way.
 updates:
   - package-ecosystem: pub
     directory: /app
     schedule: {interval: weekly}
+    groups:
+      pub-minor: {applies-to: version-updates, update-types: [minor, patch]}
+      pub-security: {applies-to: security-updates, patterns: ['*']}
   - package-ecosystem: uv
     directory: /push-server
     schedule: {interval: weekly}
+    groups:
+      uv-minor: {applies-to: version-updates, update-types: [minor, patch]}
+      uv-security: {applies-to: security-updates, patterns: ['*']}
   - package-ecosystem: docker
     directory: /push-server
     schedule: {interval: weekly}
   - package-ecosystem: github-actions
     directory: /
     schedule: {interval: weekly}
+    groups:
+      actions: {patterns: ['*']}
   - package-ecosystem: gradle
     directory: /app/android
     schedule: {interval: weekly}
+    groups:
+      gradle-minor: {applies-to: version-updates, update-types: [minor, patch]}
+      gradle-security: {applies-to: security-updates, patterns: ['*']}
