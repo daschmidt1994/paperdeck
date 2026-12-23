@@ -87,6 +87,7 @@ class SessionNotifier extends AsyncNotifier<Session> {
       baseUrl: account.baseUrl,
       token: secrets.token,
       apiVersion: account.apiVersion > 0 ? account.apiVersion : kMaxApiVersion,
+      serverVersion: account.serverVersion,
       extraHeaders: secrets.headers,
       tls: TlsOptions(
         caPem: secrets.caPem,

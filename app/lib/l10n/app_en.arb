@@ -364,6 +364,18 @@
   "labelsEditDocumentType": "Edit document type",
   "labelsEditStoragePath": "Edit storage path",
   "labelsEditField": "Edit field",
+  "mergeTitle": "Merge",
+  "mergeMetadata": "Take metadata from",
+  "mergeNone": "None",
+  "mergeReorder": "Drag to change the merge order",
+  "mergeDelete": "Delete originals after merging",
+  "mergeConfirm": "Delete the original documents?",
+  "mergeConfirmBody": "Paperless will delete the originals after merging them into one PDF.",
+  "mergeConfirmAction": "Merge and delete originals",
+  "mergeQueued": "Merge queued",
+  "mergeFailed": "The merge failed.",
+  "mergePending": "The merge is still unconfirmed. Check Tasks for updates.",
+  "mergePdfRequired": "Each document needs a PDF version that this server can merge.",
   "notifTitle": "Notifications",
   "notifAll": "All",
   "notifUnread": "Unread",
@@ -922,6 +934,43 @@
   "settingsScanMode": "Default image mode",
   "settingsScanTrim": "Trim edges automatically",
   "settingsScanTrimHint": "Removes leftover background around scanned pages",
+  "shareLinksTitle": "Share links",
+  "shareLinksWarning": "Anyone with the link can open the document without signing in.",
+  "shareLinksEmpty": "No share links",
+  "shareLinksCreated": "Created {date}",
+  "@shareLinksCreated": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "shareLinksExpires": "Expires {date}",
+  "@shareLinksExpires": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "shareLinksExpired": "Expired",
+  "shareLinksUnlimited": "Never expires",
+  "shareLinksCreate": "Create link",
+  "shareLinksVersion": "File version",
+  "shareLinksExpiry": "Expires after",
+  "shareLinksDays": "{days, plural, =1{1 day} other{{days} days}}",
+  "@shareLinksDays": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "shareLinksNever": "Never",
+  "shareLinksCopy": "Copy link",
+  "shareLinksCopied": "Link copied",
+  "shareLinksConfirm": "Delete share link?",
+  "shareLinksRevoke": "Anyone using this link will lose access to the document.",
   "updateAvailableTitle": "Update to {version} available",
   "updateAvailableHint": "A new version of Paperdeck is ready.",
   "updateView": "View",
