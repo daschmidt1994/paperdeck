@@ -5,6 +5,8 @@ and [Semantic Versioning](https://semver.org/). Dates indicate publication.
 
 ## [Unreleased]
 
+## [0.1.14] - 2026-12-23
+
 ### Added
 
 - Merge documents in a chosen order and create, share or revoke public links with optional expiry.
