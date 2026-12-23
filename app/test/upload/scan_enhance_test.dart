@@ -216,6 +216,34 @@ void main() {
     expect(identical(enhance(tinted, ScanMode.original), tinted), isTrue);
   });
 
+  test('paper texture becomes clean white while faint marks and ink survive', () {
+    // Real paper is not flat: fibres and sensor noise of about ±4 % plus a little shadow. Scanner apps clip that
+    // to pure white; a faint pencil line (~65 % of the paper brightness) must stay visible.
+    final rnd = Random(3);
+    final page = img.Image(width: 600, height: 800, numChannels: 3);
+    for (final p in page) {
+      final shade = 1 - 0.1 * p.x / 600;
+      final fibre = rnd.nextInt(19) - 9;
+      final v = (232 * shade + fibre).round().clamp(0, 255);
+      p
+        ..r = v
+        ..g = v
+        ..b = (v - 6).clamp(0, 255);
+    }
+    img.fillRect(page, x1: 80, y1: 200, x2: 520, y2: 214, color: img.ColorRgb8(25, 25, 25)); // ink
+    img.fillRect(page, x1: 80, y1: 400, x2: 520, y2: 404, color: img.ColorRgb8(150, 150, 150)); // pencil
+    for (final mode in [ScanMode.color, ScanMode.document]) {
+      final out = enhance(page, mode);
+      final blank = [
+        for (final box in [(60, 500, 480, 200), (60, 40, 480, 120)]) ..._grey(out, box, 0, 0),
+      ];
+      final white = blank.where((v) => v == 255).length / blank.length;
+      expect(white, greaterThan(0.99), reason: '$mode: paper pixels at pure white');
+      expect(_grey(out, (100, 401, 400, 2), 0, 0).reduce(max), lessThan(215), reason: '$mode: pencil line');
+      expect(_grey(out, (100, 204, 400, 6), 0, 0).reduce(max), lessThan(70), reason: '$mode: ink');
+    }
+  });
+
   test('quarter turn rotation moves pixels clockwise', () {
     final a = img.Image(width: 3, height: 2, numChannels: 1)..setPixelRgb(0, 0, 200, 200, 200);
     final r = rotateQuarterTurns(a, 1);
