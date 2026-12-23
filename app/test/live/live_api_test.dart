@@ -89,6 +89,14 @@ void main() {
     expect(matches.any((t) => t.taskId == id), isTrue);
   }, skip: skip);
 
+  test('document share links parse without exposing their URLs', () async {
+    final page = await client.documents(DocumentQuery.empty, pageSize: 10, summaryOnly: true);
+    final doc = page.results.where((d) => d.userCanChange).firstOrNull;
+    if (doc == null) return;
+    final links = await client.shareLinks(doc.id);
+    expect(links.every((link) => link.id > 0 && link.slug.isNotEmpty), isTrue);
+  }, skip: skip);
+
   test('document list, detail, thumbnail, full text search', () async {
     final page = await client.documents(DocumentQuery.empty, pageSize: 5, summaryOnly: true);
     if (page.results.isEmpty) return;
