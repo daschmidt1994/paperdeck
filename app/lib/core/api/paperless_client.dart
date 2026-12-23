@@ -8,6 +8,7 @@ import 'api_exception.dart';
 import 'document_query.dart';
 import 'http_factory.dart';
 import 'models.dart';
+import 'pdf_operations.dart';
 
 /// Highest Paperless-ngx REST API version this client understands. Lower versions are negotiated down.
 const int kMaxApiVersion = 10;
@@ -281,6 +282,41 @@ class PaperlessClient {
     );
     return r.data is Map ? r.data['task_id'] as String? : null;
   });
+
+  // ---- PDF edit + reprocess -------------------------------------------------
+
+  /// Rotates, deletes, reorders and splits the pages of one document's original PDF. API 10 has a dedicated
+  /// endpoint; older servers use the `edit_pdf` bulk method, which exists since Paperless-ngx 2.18.0 (callers
+  /// must hide the action on older servers). Returns the task ID, or null when the server does not report one.
+  Future<String?> editPdf(
+    int document,
+    List<PdfPageOperation> operations, {
+    bool updateDocument = false,
+    bool deleteOriginal = false,
+    bool includeMetadata = true,
+  }) => _documentOperation('edit_pdf', [document], {
+    'operations': [for (final o in operations) o.toJson()],
+    'update_document': updateDocument,
+    'delete_original': deleteOriginal,
+    'include_metadata': includeMetadata,
+  });
+
+  /// Runs OCR and automatic matching again (replaces the archive file). Returns the task ID on API 10.
+  Future<String?> reprocess(List<int> documents) => _documentOperation('reprocess', documents, const {});
+
+  Future<String?> _documentOperation(String method, List<int> documents, Map<String, dynamic> parameters) =>
+      _wrap(() async {
+        final modern = apiVersion >= 10;
+        final r = await _dio.post<dynamic>(
+          modern ? '/api/documents/$method/' : '/api/documents/bulk_edit/',
+          data: modern
+              ? {'documents': documents, ...parameters}
+              : {'documents': documents, 'method': method, 'parameters': parameters},
+        );
+        final data = r.data;
+        final task = data is Map ? data['task_id'] : null;
+        return task is String && task.isNotEmpty ? task : null;
+      });
 
   /// BulkEditRequest for servers that omit the list of all matching document IDs.
   /// Keep the inbox filter fixed so an empty query can never target the entire archive.
