@@ -25,6 +25,11 @@ updates:
   - package-ecosystem: gradle
     directory: /app/android
     schedule: {interval: weekly}
+    ignore:
+      # Kotlin 2.5 drops language version 2.0, which unifiedpush_android still compiles with
+      # (UNSUPPORTED_LANGUAGE_VERSION). Lift once the plugin targets 2.2+.
+      - dependency-name: org.jetbrains.kotlin.android
+        versions: ['>= 2.5.0']
     groups:
       gradle-minor: {applies-to: version-updates, update-types: [minor, patch]}
       gradle-security: {applies-to: security-updates, patterns: ['*']}
