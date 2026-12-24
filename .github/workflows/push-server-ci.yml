@@ -26,3 +26,14 @@ jobs:
       - run: uv run --locked --extra dev ruff check .
       - run: uv run --locked --extra dev pytest -q
       - run: docker build --tag paperdeck-push:ci .
+      # The published image must not ship known HIGH/CRITICAL vulnerabilities that have a fix. Debian base packages
+      # without an upstream fix are reported by the weekly scans but cannot fail the build.
+      - name: Scan image for fixable vulnerabilities
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: image
+          image-ref: paperdeck-push:ci
+          severity: HIGH,CRITICAL
+          ignore-unfixed: 'true'
+          exit-code: '1'
+          format: table
