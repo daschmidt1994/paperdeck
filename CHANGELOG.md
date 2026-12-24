@@ -5,6 +5,8 @@ and [Semantic Versioning](https://semver.org/). Dates indicate publication.
 
 ## [Unreleased]
 
+## [0.1.14] - 2026-12-24
+
 ### Changed
 
 - Dependencies refreshed: pdfrx 3.8.2 (PDF viewer fixes), image 4.14, archive 4.8; push server FastAPI 0.168.4,
@@ -16,6 +18,9 @@ and [Semantic Versioning](https://semver.org/). Dates indicate publication.
 
 - GitHub Actions are pinned to full commit SHAs, and the Gradle wrapper download is verified by its SHA-256 checksum.
 - Dependabot groups minor/patch and security updates per ecosystem.
+- Push server image: pip is removed from the runtime image. Its vendored copies of urllib3, msgpack and setuptools
+  carried known HIGH vulnerabilities (the server itself already used fixed versions). CI now fails when the built
+  image contains a fixable HIGH/CRITICAL vulnerability.
 
 ## [0.1.13] - 2026-12-23
 
