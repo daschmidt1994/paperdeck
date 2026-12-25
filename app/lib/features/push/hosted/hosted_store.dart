@@ -54,6 +54,12 @@ class HostedStore {
 
   static const _installationKey = 'hosted.installation';
   static const _accountsKey = 'hosted.accounts';
+  static const _lastSeenKey = 'hosted.last_seen';
+
+  /// Last successful keep-alive call.
+  Future<DateTime?> lastSeen() async => DateTime.tryParse(await _kv.read(_lastSeenKey) ?? '');
+
+  Future<void> saveLastSeen(DateTime at) => _kv.write(_lastSeenKey, at.toUtc().toIso8601String());
 
   Future<HostedInstallation?> installation() async {
     final raw = await _kv.read(_installationKey);

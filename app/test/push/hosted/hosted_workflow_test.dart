@@ -84,6 +84,33 @@ void main() {
     expect(findRelayWorkflow([workflow(1, 'not a url')], relayUrl), isNull);
   });
 
+  test('matches by URL prefix, including a relay below a path', () {
+    const relay = 'https://Relay.example.com:443/push';
+    expect(
+      findRelayWorkflow([workflow(1, 'https://relay.example.com/push/v1/hooks/a')], relay)?.instanceId,
+      'a',
+    );
+    for (final url in [
+      'https://relay.example.com/v1/hooks/a',
+      'https://relay.example.com/push/x/v1/hooks/a',
+      'https://relay.example.com.evil.example.com/push/v1/hooks/a',
+      'https://relay.example.com/push/api/v1/hooks/paperless/a',
+    ]) {
+      expect(findRelayWorkflow([workflow(1, url)], relay), isNull, reason: url);
+    }
+  });
+
+  test('a taken workflow name is not reused', () {
+    expect(freeWorkflowName([]), 'Paperdeck Push');
+    expect(
+      freeWorkflowName([
+        {'name': 'Paperdeck Push'},
+        {'name': 'Paperdeck Push 2'},
+      ]),
+      'Paperdeck Push 3',
+    );
+  });
+
   test('an update keeps foreign actions and the webhook id', () {
     final found = findRelayWorkflow([workflow(4, '$relayUrl/v1/hooks/d')], relayUrl)!;
     final actions = found.actionsWith('$relayUrl/v1/hooks/e', 'new');

@@ -1,11 +1,13 @@
 import 'dart:async';
 
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/accounts/session.dart';
 import '../../reminders/hosted_reminder_sync.dart';
 import '../../sync/sync_service.dart';
 import 'hosted_config.dart';
+import 'hosted_keep_alive.dart';
 import 'hosted_manager.dart';
 
 /// Keeps the relay in step with the app: unsubscribes logged-out accounts and syncs reminders on app start, when
@@ -13,7 +15,25 @@ import 'hosted_manager.dart';
 final hostedBootstrapProvider = Provider<void>((ref) {
   if (!ref.watch(hostedConfigProvider).available) return;
 
+  Future<void> keepAlive({bool force = false}) async {
+    try {
+      await hostedKeepAlive(
+        ref.read(hostedStoreProvider),
+        ref.read(hostedClientFactoryProvider),
+        now: ref.read(hostedClockProvider)(),
+        force: force,
+      );
+    } catch (_) {
+      return; // Offline: the next start, resume or push tries again.
+    }
+  }
+
+  final lifecycle = AppLifecycleListener(onResume: () => unawaited(keepAlive()));
+  ref.onDispose(lifecycle.dispose);
+
   Future<void> startUp() async {
+    // Independent of the reminder sync, which needs the Paperless server to be reachable.
+    await keepAlive(force: true);
     try {
       await ref.read(hostedManagerProvider).reconcile();
       await ref.read(hostedReminderSyncProvider).syncAll();

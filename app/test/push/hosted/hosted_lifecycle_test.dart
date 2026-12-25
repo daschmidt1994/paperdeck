@@ -5,6 +5,8 @@ import 'package:paperdeck/core/accounts/account_store.dart';
 import 'package:paperdeck/core/accounts/session.dart';
 import 'package:paperdeck/core/api/server_account.dart';
 import 'package:paperdeck/core/storage/cache_db.dart';
+import 'package:paperdeck/features/push/hosted/hosted_bootstrap.dart';
+import 'package:paperdeck/features/push/hosted/hosted_keep_alive.dart';
 import 'package:paperdeck/features/push/hosted/hosted_manager.dart';
 import 'package:paperdeck/features/push/hosted/hosted_store.dart';
 import 'package:paperdeck/features/reminders/hosted_reminder_sync.dart';
@@ -32,6 +34,7 @@ Map<String, dynamic> hook() => {
 };
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   late Harness h;
   HostedManager manager() => h.container.read(hostedManagerProvider);
 
@@ -99,6 +102,49 @@ void main() {
       manager().connectInstance((await client(account))!, 'a2'),
       throwsA(isA<HostedException>().having((e) => e.problem, 'problem', HostedProblem.duplicateAccount)),
     );
+  });
+
+  test('a rejected push token is sent again before retrying the test push', () async {
+    await setUpHarness();
+    var calls = 0;
+    h.relay.on(
+      'POST',
+      '/v1/instances/inst-1/test',
+      (_) => calls++ == 0 ? FakeResponse(409, json: {'detail': 'token_gone'}) : FakeResponse(202),
+    );
+    await manager().sendTest('inst-1');
+    expect(h.relayCalls, [
+      'POST /v1/instances/inst-1/test',
+      'PATCH /v1/installations/me',
+      'POST /v1/instances/inst-1/test',
+    ]);
+  });
+
+  test('the keep-alive call is made on start and otherwise at most daily', () async {
+    await setUpHarness();
+    Future<void> run(DateTime now, {bool force = false}) => hostedKeepAlive(
+      h.store,
+      h.container.read(hostedClientFactoryProvider),
+      now: now,
+      force: force,
+    );
+    final first = DateTime.utc(2027, 1, 1, 8);
+    await run(first);
+    await run(first.add(const Duration(hours: 23)));
+    expect(h.relayCalls, ['GET /v1/installations/me']);
+    await run(first.add(const Duration(hours: 23)), force: true);
+    await run(first.add(const Duration(days: 3)));
+    expect(h.relayCalls, hasLength(3));
+  });
+
+  test('app start reaches the relay even when Paperless does not answer', () async {
+    await setUpHarness();
+    await h.db.putReminderRule('a1', {'name': 'n', 'kind': 'inbox_age', 'config': <String, dynamic>{}});
+    h.paperless.on('GET', '/api/documents/', (_) => FakeResponse(503));
+    h.container.read(hostedBootstrapProvider);
+    await h.container.read(sessionProvider.future);
+    await pumpEventQueue(times: 200);
+    expect(h.relayCalls, contains('GET /v1/installations/me'));
   });
 
   test('token changes are sent once', () async {

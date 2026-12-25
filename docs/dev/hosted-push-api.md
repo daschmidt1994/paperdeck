@@ -70,7 +70,8 @@ against the 10-instances limit (`409 instance_limit`).
 
 ### `POST /v1/instances/{instance_id}/join` (auth)
 `{"webhook_secret": "..."}` – used by further devices/users of the same Paperless; the app reads the secret from the
-existing "Paperdeck Push" workflow (needs workflow view permission). → `200 {"instance_id": "..."}`; wrong secret
+existing workflow whose webhook URL starts with the relay's base URL + `/v1/hooks/` (usually named
+"Paperdeck Push"; needs workflow view permission). → `200 {"instance_id": "..."}`; wrong secret
 `401`; limit `409 {"detail": "instance_full"}`.
 
 ### `POST /v1/instances/{instance_id}/rotate-secret` (auth, member)

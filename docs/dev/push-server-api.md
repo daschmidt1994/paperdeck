@@ -31,7 +31,7 @@ bad/missing token, `404` unknown id, `409` conflicts (e.g. duplicate names), `42
 | GET, PATCH, DELETE | `/instances/{id}` | read / change / remove. The Paperless token and header *values* are never returned (`header_names`, `has_ca` only). |
 | POST | `/instances/{id}/test` | contacts Paperless (`/api/` + document count): `ok`, `version`, `api_version`, `document_count`, `latency_ms`, `error` |
 | POST | `/instances/{id}/rotate-webhook-secret` | new webhook secret (shown once); the old one stops working immediately |
-| POST | `/instances/{id}/paperless-workflow` | create or update the "Paperdeck Push" workflow in Paperless via `/api/workflows/` (idempotent; only URL/headers of an existing workflow are touched). Body `{"rotate_secret": bool, "webhook_secret": str?}`. |
+| POST | `/instances/{id}/paperless-workflow` | create or update the "Paperdeck Push (self-hosted)" workflow in Paperless via `/api/workflows/` (idempotent; the workflow is identified by this server's webhook URL of the instance, and only URL/headers of an existing one are touched; a legacy "Paperdeck Push" workflow with that URL is adopted and renamed). Body `{"rotate_secret": bool, "webhook_secret": str?}`. |
 | GET | `/vapid` | `{"public_key": "<base64url>"}`: the server's VAPID public key (application server key for the UnifiedPush connector) |
 | GET, POST | `/devices` | list / register a device (see below) |
 | GET, PATCH, DELETE | `/devices/{id}` | read / change / remove (PATCH the existing device with fresh subscription keys or token to clear `endpoint_gone`) |
