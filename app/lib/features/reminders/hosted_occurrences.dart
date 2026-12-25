@@ -209,6 +209,8 @@ typedef ReminderPlan = Map<String, ({DateTime ideal, DateTime fireAt})>;
   }
   for (final r in remote) {
     final stored = previous[r.key];
+    // A newly computed time (edited rule) wins over what the relay still holds.
+    if (reminders.containsKey(r.key)) continue;
     if (r.firedAt != null || stored == null || stored.fireAt.isAfter(start)) continue;
     if (start.difference(stored.fireAt) > const Duration(hours: 24)) continue;
     if (!activeRuleIds.contains(ReminderKey.parse(r.key)?.ruleId)) continue;
