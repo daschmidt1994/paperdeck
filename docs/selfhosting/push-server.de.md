@@ -186,7 +186,7 @@ Biete den Server außerhalb vertrauenswürdiger Netze nie über unverschlüsselt
 Benachrichtigungen richte einen **Webhook** ein:
 
 - *Automatisch*: *Instanzen > (deine Instanz) > Paperless-Workflow anlegen / aktualisieren*. Paperdeck legt über die Paperless-API einen
-  Workflow namens **Paperdeck Push** an (bzw. biegt nur dessen URL/Header um): Trigger *Dokument hinzugefügt* und
+  Workflow namens **Paperdeck Push (self-hosted)** an (erkannt wird er an seiner Webhook-URL; vorhandene werden nur in URL/Header geändert, ein alter Workflow „Paperdeck Push“ mit dieser URL wird umbenannt): Trigger *Dokument hinzugefügt* und
   *Dokument aktualisiert*, Aktion *Webhook* an `<PUBLIC_URL>/api/v1/hooks/paperless/<Instanz-ID>`, Header
   `X-Paperdeck-Secret`, Parameter `doc_id={{doc_id}}` und `doc_url={{doc_url}}`, **ohne** das Dokument anzuhängen.
   Jeder Durchlauf erzeugt zudem ein neues Webhook-Secret und trägt es in den Workflow ein; Änderungen, die du in Paperless am Workflow vorgenommen hast, bleiben erhalten.

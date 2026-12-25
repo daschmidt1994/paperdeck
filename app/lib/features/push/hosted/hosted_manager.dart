@@ -233,7 +233,12 @@ class HostedManager {
       if (other >= order) order = other + 1;
     }
     await _mapForbidden(
-      client.createWorkflow(hostedWorkflowBody(instance.webhookUrl, instance.webhookSecret, order: order)),
+      client.createWorkflow(hostedWorkflowBody(
+        instance.webhookUrl,
+        instance.webhookSecret,
+        order: order,
+        name: freeWorkflowName(workflows),
+      )),
       HostedProblem.noAddWorkflow,
     );
     return instance.id;
@@ -264,7 +269,16 @@ class HostedManager {
     _ref.invalidate(hostedAccountProvider);
   }
 
-  Future<void> sendTest(String instanceId) => _withRelay((api) => api.test(instanceId));
+  Future<void> sendTest(String instanceId) async {
+    try {
+      await _withRelay((api) => api.test(instanceId));
+    } on ApiException catch (e) {
+      if (e.message != 'token_gone') rethrow;
+      // FCM rejected the token the relay has: send the current one again (clears the flag), then retry.
+      await refreshInstallation(force: true);
+      await _withRelay((api) => api.test(instanceId));
+    }
+  }
 
   // ------------------------------------------------------------ management
 
@@ -387,12 +401,12 @@ class HostedManager {
   }
 
   /// Sends a rotated FCM token or a changed language to the relay.
-  Future<void> refreshInstallation({String? fcmToken}) async {
+  Future<void> refreshInstallation({String? fcmToken, bool force = false}) async {
     final current = await _store.installation();
     if (current == null) return;
     final token = fcmToken ?? await _platform.fcmToken();
     final locale = _ref.read(hostedLocaleProvider);
-    if (token == current.fcmToken && locale == current.locale) return;
+    if (!force && token == current.fcmToken && locale == current.locale) return;
     await _withRelay((api) => api.patchMe(fcmToken: token, locale: locale));
     await _store.saveInstallation(HostedInstallation(current.credentials, fcmToken: token, locale: locale));
   }

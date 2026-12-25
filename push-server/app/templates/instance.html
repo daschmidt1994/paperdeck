@@ -14,7 +14,7 @@
   </table>
   <div class="row">
     <form method="post" action="/instances/{{ inst.id }}/test">{{ csrf_field() }}<button class="btn" type="submit">{{ t('Test connection') }}</button></form>
-    <form method="post" action="/instances/{{ inst.id }}/workflow" data-confirm="{{ t('This creates or updates the workflow "Paperdeck Push" in Paperless-ngx and generates a new webhook secret. Continue?') }}">{{ csrf_field() }}<button class="btn" type="submit">{{ t('Create / update Paperless workflow') }}</button></form>
+    <form method="post" action="/instances/{{ inst.id }}/workflow" data-confirm="{{ t('This creates or updates the workflow "Paperdeck Push (self-hosted)" in Paperless-ngx and generates a new webhook secret. Continue?') }}">{{ csrf_field() }}<button class="btn" type="submit">{{ t('Create / update Paperless workflow') }}</button></form>
     <form method="post" action="/instances/{{ inst.id }}/rotate-secret" data-confirm="{{ t('Generate a new webhook secret? The Paperless workflow must be updated afterwards.') }}">{{ csrf_field() }}<button class="btn" type="submit">{{ t('New webhook secret') }}</button></form>
   </div>
 </section>

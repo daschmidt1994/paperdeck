@@ -21,9 +21,20 @@ Map<String, dynamic> hostedWebhook(String url, String secret, {Object? id}) => {
   'include_document': false,
 };
 
+/// [hostedWorkflowName], or a numbered variant when another workflow (e.g. of a self-hosted push server) has it:
+/// workflow names are unique in Paperless. The workflow is identified by its webhook URL, never by this name.
+String freeWorkflowName(List<Map<String, dynamic>> workflows) {
+  final taken = {for (final w in workflows) w['name']};
+  var name = hostedWorkflowName;
+  for (var n = 2; taken.contains(name); n++) {
+    name = '$hostedWorkflowName $n';
+  }
+  return name;
+}
+
 /// [order] places the workflow after the existing ones, so owners assigned by them are already set.
-Map<String, dynamic> hostedWorkflowBody(String url, String secret, {int order = 0}) => {
-  'name': hostedWorkflowName,
+Map<String, dynamic> hostedWorkflowBody(String url, String secret, {int order = 0, String name = hostedWorkflowName}) => {
+  'name': name,
   'order': order,
   'enabled': true,
   'triggers': [
@@ -69,12 +80,13 @@ class RelayWorkflow {
   String get url => (_actions[actionIndex]['webhook'] as Map)['url'] as String;
 }
 
-/// Finds webhooks of the relay at [relayUrl]: same origin and a path ending in `/v1/hooks/<instance id>`.
-/// The self-hosted push server's `/api/v1/hooks/paperless/…` does not match. With [instanceId] only that instance
+/// Finds webhooks of the relay: URLs starting with `<relayUrl>/v1/hooks/` followed by the instance id.
+/// The self-hosted push server's `/api/v1/hooks/paperless/…` does not match, whatever its name. With [instanceId] only that instance
 /// is accepted; otherwise enabled workflows come first.
 RelayWorkflow? findRelayWorkflow(List<Map<String, dynamic>> workflows, String relayUrl, {String? instanceId}) {
-  final relay = Uri.parse(relayUrl);
-  final path = RegExp(r'/v1/hooks/([A-Za-z0-9-]+)/?$');
+  // `Uri` normalises the case of scheme and host and drops default ports on both sides.
+  final prefix = '${Uri.parse(relayUrl)}/v1/hooks/';
+  final instance = RegExp(r'^([A-Za-z0-9-]+)/?$');
   RelayWorkflow? disabled;
   for (final workflow in workflows) {
     final actions = workflow['actions'] as List? ?? const [];
@@ -82,9 +94,9 @@ RelayWorkflow? findRelayWorkflow(List<Map<String, dynamic>> workflows, String re
       final action = actions[i] as Map<String, dynamic>;
       final hook = action['webhook'];
       if (action['type'] != _webhook || hook is! Map) continue;
-      final url = Uri.tryParse('${hook['url']}');
-      if (url == null || url.scheme != relay.scheme || url.host != relay.host || url.port != relay.port) continue;
-      final id = path.firstMatch(url.path)?[1];
+      final url = Uri.tryParse('${hook['url']}')?.toString();
+      if (url == null || !url.startsWith(prefix)) continue;
+      final id = instance.firstMatch(url.substring(prefix.length))?[1];
       if (id == null || (instanceId != null && id != instanceId)) continue;
       final headers = hook['headers'];
       final secret = headers is Map ? headers[hostedSecretHeader] : null;

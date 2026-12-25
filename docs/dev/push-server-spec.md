@@ -59,8 +59,8 @@ URLs and pairing QR), `PAPERDECK_LOG_LEVEL`, `PAPERDECK_LOG_JSON` (true), `PAPER
    , "Workflow placeholders"); the server must only rely on the document id (derive it from `{doc_url}` if no id
    placeholder exists) and then fetch what it needs from the Paperless API itself. Trigger types: `2` Document
    Added, `3` Document Updated (see `WorkflowTriggerTypeEnum`). Rate limited.
-   Endpoint `POST /api/v1/instances/{id}/paperless-workflow` creates/updates (idempotent, by name
-   "Paperdeck Push") such a workflow on the Paperless server via `/api/workflows/` using the instance token –
+   Endpoint `POST /api/v1/instances/{id}/paperless-workflow` creates/updates (idempotent, identified by its
+   own webhook URL; name "Paperdeck Push (self-hosted)") such a workflow on the Paperless server via `/api/workflows/` using the instance token –
    only change URL/headers of an existing one, keep user modifications.
 2. **Polling** per instance (configurable interval, jittered, backoff when unreachable, uses `If-None-Match`/
    small pages): `GET /api/documents/?ordering=-id&id__gt=<last>&fields=id,tags,correspondent,document_type,
