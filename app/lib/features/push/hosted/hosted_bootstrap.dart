@@ -1,0 +1,38 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/accounts/session.dart';
+import '../../reminders/hosted_reminder_sync.dart';
+import '../../sync/sync_service.dart';
+import 'hosted_config.dart';
+import 'hosted_manager.dart';
+
+/// Keeps the relay in step with the app: unsubscribes logged-out accounts and syncs reminders on app start, when
+/// accounts change and after every successful sync (manual, on start and periodic).
+final hostedBootstrapProvider = Provider<void>((ref) {
+  if (!ref.watch(hostedConfigProvider).available) return;
+
+  Future<void> startUp() async {
+    try {
+      await ref.read(hostedManagerProvider).reconcile();
+      await ref.read(hostedReminderSyncProvider).syncAll();
+    } catch (_) {
+      return; // Repeated on the next start; the settings card reports failures interactively.
+    }
+  }
+
+  ref.listen(
+    sessionProvider.select((s) => s.value?.accounts.map((a) => a.id).join(',')),
+    (_, ids) {
+      if (ids != null) unawaited(startUp());
+    },
+    fireImmediately: true,
+  );
+  ref.listen(syncServiceProvider.select((s) => s.phase), (_, phase) {
+    final id = ref.read(sessionProvider).value?.active?.id;
+    if (phase == SyncPhase.complete && id != null) {
+      unawaited(ref.read(hostedReminderSyncProvider).syncQuietly(id));
+    }
+  });
+});

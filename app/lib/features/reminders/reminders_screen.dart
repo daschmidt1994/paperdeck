@@ -4,14 +4,14 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/router.dart';
 import '../../core/widgets/common.dart';
-import '../notifications/notifications_providers.dart';
+import '../push/hosted/hosted_config.dart';
 import 'reminder_editor.dart';
 import 'reminder_labels.dart';
 import 'reminder_model.dart';
 import 'reminders_providers.dart';
 
 /// Short explanation + button to the push pairing flow, shown wherever reminders need a paired push server.
-class RemindersNotPaired extends StatelessWidget {
+class RemindersNotPaired extends ConsumerWidget {
   const RemindersNotPaired({super.key, this.closeInstead = false, this.onOpen});
 
   /// Replaces the default action (e.g. to close a bottom sheet first).
@@ -21,12 +21,14 @@ class RemindersNotPaired extends StatelessWidget {
   final bool closeInstead;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l = context.l10n;
     return EmptyState(
       icon: Icons.notifications_off_outlined,
       title: l.remindersNotPaired,
-      message: l.remindersNotPairedHint,
+      message: ref.watch(hostedConfigProvider).available
+          ? l.hostedpushRemindersSetupHint
+          : l.remindersNotPairedHint,
       action: FilledButton.icon(
         onPressed:
             onOpen ??
@@ -47,8 +49,8 @@ class RemindersScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = context.l10n;
-    final connection = ref.watch(pushConnectionProvider);
-    final paired = connection.value != null;
+    final backend = ref.watch(reminderBackendProvider);
+    final paired = (backend.value ?? ReminderBackend.none) != ReminderBackend.none;
     return Scaffold(
       appBar: AppBar(title: Text(l.remindersTitle)),
       floatingActionButton: paired
@@ -58,10 +60,10 @@ class RemindersScreen extends ConsumerWidget {
               label: Text(l.remindersNew),
             )
           : null,
-      body: connection.when(
+      body: backend.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => ErrorView(error: e),
-        data: (c) => c == null
+        data: (b) => b == ReminderBackend.none
             ? const RemindersNotPaired(closeInstead: true)
             : const _List(),
       ),

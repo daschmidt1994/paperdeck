@@ -62,6 +62,11 @@ Reconsider after a coordinated formatting pass.
   `PAPERDECK_*` signing environment to Gradle and removes the keystore on exit.
   The four optional `FIREBASE_*` client values are passed individually as
   `--dart-define` to every Android release build. Set all four for FCM.
+  The optional repository variables `HOSTED_PUSH_URL` (base URL of the relay,
+  without `/v1`) and `PLAY_INTEGRITY_CLOUD_PROJECT` (Google Cloud project
+  number) are passed the same way. "Paperdeck Push" is offered only on Android
+  builds with FCM and a relay URL. Without a project number no integrity token
+  is sent, which only a relay with `HP_INTEGRITY_MODE=off` accepts.
   The job stages armeabi-v7a, arm64-v8a and x86_64 APKs before building the
   universal APK and AAB. Flutter applies ABI-specific version-code offsets.
   `apksigner verify` checks each APK. `jarsigner` checks the signed bundle.
