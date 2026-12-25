@@ -16,7 +16,7 @@ applicationId / bundle id `at.daschmidt.paperdeck`, license GPL-3.0-only.
 | Offline cache | sqflite (`core/storage/cache_db.dart`) | JSON response cache per account, offline document index, upload queue, sync log |
 | PDF | pdfrx (PDFium) | fast native rendering, text search, zoom, works offline from a local file |
 | Scanner | cunning_document_scanner (ML Kit Document Scanner on Android, VisionKit on iOS) | automatic edge detection, perspective correction, multi-page; result combined into one PDF with `package:pdf` |
-| Push | APNs (iOS, native method channel), FCM (Android, optional, build-time config), UnifiedPush (Android, optional) | no own cloud service; the self-hosted push server talks to the platform services directly |
+| Push | APNs (iOS, native method channel), FCM (Android, optional, build-time config), UnifiedPush (Android, optional) | either the self-hosted push server, which talks to the platform services directly, or (opt-in, Android) the operator's "Paperdeck Push" relay |
 | Localisation | gen-l10n (ARB), English + German | parts per feature merged by `tool/merge_arb.dart` |
 
 ## Layers
@@ -51,6 +51,16 @@ Rules:
 - Screens inside a feature navigate with `Navigator.push(MaterialPageRoute(...))`; only deep-linkable screens get
   a route in `app/router.dart`.
 - No secrets in logs. No hard-coded hosts. Certificate verification is never disabled.
+
+## Push modes
+
+An account uses at most one of the two:
+
+- **Own push server** (`features/push/`): the server holds the reminder rules and event history.
+- **Paperdeck Push** (`features/push/hosted/`, contract `hosted-push-api.md`): offered only when built with
+  `--dart-define=HOSTED_PUSH_URL` and FCM. The app creates the Paperless workflow itself, builds notification texts
+  from the user's server, keeps reminder rules in the cache DB and syncs only keys, times and document ids
+  (`features/reminders/hosted_occurrences.dart`, same rule semantics as `push-server/app/reminders.py`).
 
 ## Multiple instances
 

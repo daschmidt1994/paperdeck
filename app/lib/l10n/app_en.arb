@@ -236,6 +236,63 @@
       }
     }
   },
+  "hostedpushTitle": "Paperdeck Push",
+  "hostedpushRecommended": "Paperdeck Push (recommended)",
+  "hostedpushRecommendedHint": "Ready in a minute, no account and no own server",
+  "hostedpushOwnServer": "Own push server",
+  "hostedpushOwnServerHint": "Pair your self-hosted Paperdeck push server",
+  "hostedpushIntro": "Get notified about new documents and reminders. Paperdeck adds a workflow named \"Paperdeck Push\" to your Paperless server that tells the relay the number of each new document.",
+  "hostedpushPrivacy": "The relay only learns document numbers; titles are loaded from your server. Reminder texts never leave this device.",
+  "hostedpushStepRequirements": "Check Paperless server and permissions",
+  "hostedpushStepPermission": "Allow notifications",
+  "hostedpushStepRegister": "Register this device",
+  "hostedpushStepWorkflow": "Connect the Paperless workflow",
+  "hostedpushStepSubscribe": "Subscribe your user",
+  "hostedpushStepTest": "Send a test notification",
+  "hostedpushStart": "Set up",
+  "hostedpushRetry": "Try again",
+  "hostedpushDone": "Done",
+  "hostedpushCloseAnyway": "Close without test",
+  "hostedpushSuccess": "The test notification arrived. Push is set up.",
+  "hostedpushErrorOldServer": "Paperdeck Push needs Paperless-ngx 3.0 or newer.",
+  "hostedpushErrorViewWorkflow": "Your Paperless user may not view workflows. Ask an administrator for the workflow permissions.",
+  "hostedpushErrorAddWorkflow": "Your Paperless user may not add workflows. Let an administrator set up Paperdeck Push once; then you can join.",
+  "hostedpushErrorChangeWorkflow": "The workflow has to be changed, but your Paperless user may not do that. Ask an administrator.",
+  "hostedpushErrorUsername": "Your Paperless username could not be determined.",
+  "hostedpushErrorDuplicate": "Another account of this Paperless server already receives push on this device. Remove it there first.",
+  "hostedpushErrorPermission": "Notifications are not allowed. Enable them in the system settings.",
+  "hostedpushErrorIntegrity": "This installation could not be verified. Paperdeck Push needs the app from Google Play on a certified Android device. You can use your own push server instead.",
+  "hostedpushErrorFull": "The device limit for this Paperless server is reached.",
+  "hostedpushErrorRate": "Too many requests. Please try again in a few minutes.",
+  "hostedpushErrorTest": "The test notification did not arrive. Check the network and notification settings, then try again.",
+  "hostedpushTestNotification": "Paperdeck Push works.",
+  "hostedpushTestSent": "Test notification sent",
+  "hostedpushEnabled": "Notifications on this device",
+  "hostedpushOff": "off",
+  "hostedpushExpired": "The registration has expired",
+  "hostedpushSetupAgain": "Set up again",
+  "hostedpushRemindersHint": "Computed on this device from your Paperless data",
+  "hostedpushRemindersSetupHint": "Set up Paperdeck Push or your own push server in the settings to use reminders.",
+  "hostedpushRotate": "Renew webhook secret",
+  "hostedpushRotateHint": "A new secret is written into the Paperless workflow. The old one stops working immediately.",
+  "hostedpushWorkflowUpdated": "Workflow updated",
+  "hostedpushFinishRotate": "Update workflow",
+  "hostedpushFinishRotateHint": "The new secret is not in the workflow yet; new documents are not reported.",
+  "hostedpushRemove": "Remove Paperdeck Push",
+  "hostedpushRemoveHint": "This device stops receiving notifications for this account. Reminder rules stay on the device.",
+  "hostedpushRemoveWorkflow": "Also remove the Paperless workflow",
+  "hostedpushRemoveWorkflowHint": "Stops notifications for all devices of this Paperless server.",
+  "hostedpushDue": "{document} · due {date}",
+  "@hostedpushDue": {
+    "placeholders": {
+      "document": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
   "inboxMarkAllDone": "Mark all as done",
   "inboxMarkAllDoneConfirm": "{count, plural, =1{Remove the inbox tags from this document?} other{Remove the inbox tags from all {count} documents?}}",
   "@inboxMarkAllDoneConfirm": {

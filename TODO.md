@@ -25,4 +25,6 @@
 
 ## Not implemented
 
+- "Paperdeck Push" on iOS: the hosted relay only supports FCM so far (APNs follows).
+- "Paperdeck Push": no privacy levels, reminder priorities or notification history (the relay keeps none).
 - iOS widget: WidgetKit needs an Xcode extension target and an app group; not part of this change.
