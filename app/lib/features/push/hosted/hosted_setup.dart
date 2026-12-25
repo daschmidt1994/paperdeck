@@ -83,7 +83,7 @@ class HostedSetup extends Notifier<HostedSetupState> {
         onTimeout: () => throw const HostedException(HostedProblem.testTimeout),
       );
     } finally {
-      await subscription.cancel();
+      unawaited(subscription.cancel());
     }
   }
 

@@ -45,7 +45,7 @@ class _HostedPushCardState extends ConsumerState<HostedPushCard> {
       if (mounted && expired) setState(() => expired = false);
     } on ApiException catch (e) {
       // Offline is not a reason to ask for a new setup.
-      if (mounted && e.statusCode == 401) setState(() => expired = true);
+      if (mounted && e.kind == ApiErrorKind.unauthorized) setState(() => expired = true);
     }
   }
 
