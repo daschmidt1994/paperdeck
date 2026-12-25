@@ -145,4 +145,34 @@ void main() {
       await dir.delete(recursive: true);
     }
   }, skip: skip);
+
+  test('hosted push: version header, permissions, workflows and reminder queries are readable', () async {
+    expect(await client.serverApiVersion(), greaterThanOrEqualTo(10));
+    final user = await client.userPermissions();
+    expect(user.username, isNotEmpty);
+    expect(user.permissions, isNotNull);
+    if (user.permissions!.contains('view_workflow')) {
+      for (final workflow in await client.workflows()) {
+        expect(workflow['actions'], isA<List<dynamic>>());
+      }
+    }
+    final inbox = await client.reminderDocuments({'is_in_inbox': 'true'});
+    expect(inbox.every((doc) => doc.added != null), isTrue);
+    final field = (await client.customFields()).where((f) => f.dataType == CustomFieldType.date).firstOrNull;
+    if (field != null) {
+      await client.reminderDocuments({
+        'custom_field_query': jsonEncode([
+          field.id,
+          'range',
+          ['2000-01-01', '2100-01-01'],
+        ]),
+      });
+    }
+    final page = await client.documents(const DocumentQuery(), pageSize: 1, summaryOnly: true);
+    if (page.results.isEmpty) return;
+    final summary = await client.documentSummary(page.results.first.id);
+    expect(summary?.title, page.results.first.title);
+    final correspondent = summary?.correspondent;
+    if (correspondent != null) expect(await client.correspondentName(correspondent), isNotEmpty);
+  }, skip: skip);
 }

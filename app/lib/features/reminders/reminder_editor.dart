@@ -495,6 +495,8 @@ class _ReminderEditorState extends ConsumerState<ReminderEditor> {
               errorText: _zoneValid ? null : l.remindersTimeZoneUnknown,
             ),
           ),
+          // The hosted relay knows no priorities: every reminder uses the reminder channel.
+          if (ref.watch(reminderBackendProvider).value != ReminderBackend.hosted) ...[
           const SizedBox(height: 12),
           Text(l.pushPriority, style: context.text.labelLarge),
           const SizedBox(height: 8),
@@ -506,6 +508,7 @@ class _ReminderEditorState extends ConsumerState<ReminderEditor> {
             selected: {draft.priority},
             onSelectionChanged: (s) => setState(() => draft.priority = s.first),
           ),
+          ],
           if (!draft.isCustom) ...[
             SectionHeader(l.remindersFilters),
             if (!draft.conditionsEditable)

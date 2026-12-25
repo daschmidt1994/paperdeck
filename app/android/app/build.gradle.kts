@@ -87,6 +87,8 @@ android {
 
 dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
+    // Play Integrity: proves a genuine install when registering with "Paperdeck Push" (MainActivity).
+    implementation("com.google.android.play:integrity:1.7.0")
 }
 
 // The UnifiedPush connector depends on com.google.crypto.tink:tink (full Java artifact) while

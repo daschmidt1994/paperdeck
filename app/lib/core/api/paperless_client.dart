@@ -651,6 +651,86 @@ class PaperlessClient {
     await _dio.post<dynamic>('/api/trash/', data: {'action': action, if (documents.isNotEmpty) 'documents': documents});
   });
 
+  // ---------------------------------------------------------------- workflows (hosted push)
+
+  /// Current API version of the server (`X-Api-Version`), which may be newer than the one negotiated at login.
+  Future<int> serverApiVersion() => _wrap(() async {
+    final r = await _dio.get<dynamic>('/api/documents/', queryParameters: {'page_size': 1, 'fields': 'id'});
+    return int.tryParse(r.headers.value('x-api-version') ?? '') ?? apiVersion;
+  });
+
+  /// Username and permission codenames (e.g. `add_workflow`) from `/api/ui_settings/`.
+  Future<({String username, Set<String>? permissions})> userPermissions() => _wrap(() async {
+    final r = await _dio.get<Map<String, dynamic>>('/api/ui_settings/');
+    final user = r.data?['user'];
+    final permissions = r.data?['permissions'];
+    return (
+      username: user is Map ? user['username'] as String? ?? '' : '',
+      permissions: permissions is List ? permissions.whereType<String>().toSet() : null,
+    );
+  });
+
+  /// All workflows as raw JSON: updates must send back nested triggers/actions unchanged.
+  Future<List<Map<String, dynamic>>> workflows() => _wrap(() async {
+    final all = <Map<String, dynamic>>[];
+    for (var page = 1; ; page++) {
+      final r = await _dio.get<Map<String, dynamic>>(
+        '/api/workflows/',
+        queryParameters: {'page': page, 'page_size': 100},
+      );
+      all.addAll((r.data?['results'] as List).cast<Map<String, dynamic>>());
+      if (r.data?['next'] == null) return all;
+    }
+  });
+
+  Future<void> createWorkflow(Map<String, dynamic> body) => _wrap(() async {
+    await _dio.post<dynamic>('/api/workflows/', data: body);
+  });
+
+  Future<void> updateWorkflow(int id, Map<String, dynamic> changes) => _wrap(() async {
+    await _dio.patch<dynamic>('/api/workflows/$id/', data: changes);
+  });
+
+  Future<void> deleteWorkflow(int id) => _wrap(() async {
+    await _dio.delete<void>('/api/workflows/$id/');
+  });
+
+  // ---------------------------------------------------------------- notification + reminder lookups
+
+  /// Title and correspondent of one document for a notification; null when it is not visible to the user.
+  Future<Document?> documentSummary(int id) => _wrap(() async {
+    final r = await _dio.get<Map<String, dynamic>>(
+      '/api/documents/',
+      queryParameters: {'id__in': '$id', 'fields': 'id,title,correspondent', 'page_size': 1},
+    );
+    return Paginated.fromJson(r.data ?? const {}, Document.fromJson).results.firstOrNull;
+  });
+
+  Future<String?> correspondentName(int id) => _wrap(() async {
+    final r = await _dio.get<Map<String, dynamic>>('/api/correspondents/$id/');
+    return r.data?['name'] as String?;
+  });
+
+  /// Every document matching [filter] (documented `/api/documents/` parameters) with the fields reminders need.
+  Future<List<Document>> reminderDocuments(Map<String, dynamic> filter) => _wrap(() async {
+    final all = <Document>[];
+    for (var page = 1; ; page++) {
+      final r = await _dio.get<Map<String, dynamic>>(
+        '/api/documents/',
+        queryParameters: {
+          ...filter,
+          'fields': 'id,tags,correspondent,document_type,custom_fields,added',
+          'ordering': 'id',
+          'page': page,
+          'page_size': 100,
+        },
+      );
+      final result = Paginated.fromJson(r.data ?? const {}, Document.fromJson);
+      all.addAll(result.results);
+      if (!result.hasMore || result.results.isEmpty) return all;
+    }
+  });
+
   // ---------------------------------------------------------------- helpers
 
   Future<Uint8List> _bytes(String path, CancelToken? cancelToken) => _wrap(() async {

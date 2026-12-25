@@ -10,6 +10,10 @@ import '../../core/api/api_exception.dart';
 import '../../core/api/server_account.dart';
 import '../../core/widgets/common.dart';
 import '../reminders/reminders_screen.dart';
+import 'hosted/hosted_card.dart';
+import 'hosted/hosted_config.dart';
+import 'hosted/hosted_manager.dart';
+import 'hosted/hosted_setup_screen.dart';
 import 'push_bootstrap.dart';
 import 'push_dialogs.dart';
 import 'push_notifications.dart';
@@ -24,6 +28,12 @@ class PushSettingsCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final account = ref.watch(activeAccountProvider);
+    final hosted = ref.watch(hostedAccountProvider);
+    // While switching accounts the provider still carries the previous account's value.
+    final active = hosted.isReloading ? null : hosted.value;
+    if (active != null) {
+      return HostedPushCard(key: ValueKey('hosted-${account.id}'), account: account, hosted: active);
+    }
     return _AccountCard(key: ValueKey(account.id), account: account);
   }
 }
@@ -336,7 +346,19 @@ class _AccountCardState extends ConsumerState<_AccountCard> {
       children: [
         if (busy) const LinearProgressIndicator(),
         if (error != null) ErrorView(error: error!, onRetry: () => run(load)),
-        if (c == null && error == null) row(Icons.link, l.pushPair, pair),
+        if (c == null && error == null) ...[
+          // The two modes exclude each other: switching requires removing the active one first.
+          if (ref.watch(hostedConfigProvider).available) ...[
+            row(
+              Icons.cloud_outlined,
+              l.hostedpushRecommended,
+              () => page(const HostedSetupScreen()),
+              l.hostedpushRecommendedHint,
+            ),
+            row(Icons.dns_outlined, l.hostedpushOwnServer, pair, l.hostedpushOwnServerHint),
+          ] else
+            row(Icons.link, l.pushPair, pair),
+        ],
         if (c != null && error == null && user != null) ...[
           ListTile(
             leading: const Icon(Icons.cloud_done_outlined),
