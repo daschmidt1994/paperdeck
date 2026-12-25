@@ -132,3 +132,13 @@ async def test_dead_token_marks_installation_gone(harness):
         assert db.get(Installation, alice.id).gone_at is not None
     await harness.hook(instance, 2, "alice")
     assert len(harness.google.messages) == 1
+
+
+async def test_rejects_unpaired_surrogates_in_the_user_name(harness):
+    _, _, instance = await setup(harness)
+    response = await harness.client.post(
+        f"/v1/hooks/{instance['instance_id']}",
+        headers={"X-Paperdeck-Secret": instance["webhook_secret"], "Content-Type": "application/json"},
+        content=b'{"doc_id": 1, "user": "\\ud800"}',
+    )
+    assert response.status_code == 422

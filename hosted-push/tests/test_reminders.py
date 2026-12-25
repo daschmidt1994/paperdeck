@@ -131,6 +131,7 @@ async def test_limits_and_validation(make_harness):
         [item("k" * 121, later)],
         [{"key": "a", "fire_at": "2027-01-01T00:00:00"}],
         [item("a", later, 0)],
+        [{"key": "a", "fire_at": "0001-01-01T00:00:00+01:00"}],
     ):
         assert (await sync(*bad)).status_code == 422, bad
     big = await sync(*(item(f"{i}" + "k" * 100, later) for i in range(600)))

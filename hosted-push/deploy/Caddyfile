@@ -1,0 +1,53 @@
+{
+	# Error messages quote the failing request: strip everything that could identify a person or leak a secret.
+	log default {
+		format filter {
+			wrap json
+			fields {
+				request>headers delete
+				request>uri delete
+				request>remote_ip delete
+				request>remote_port delete
+				request>client_ip delete
+			}
+		}
+	}
+	servers {
+		timeouts {
+			read_header 10s
+			read_body 15s
+		}
+	}
+}
+
+# Automatic HTTPS for the domain from .env. No access log: paths and queries are personal data.
+{$HP_DOMAIN} {
+	encode gzip
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options nosniff
+		Referrer-Policy no-referrer
+		X-Frame-Options DENY
+		-Server
+	}
+
+	@api path /v1/* /healthz
+	handle @api {
+		request_body {
+			max_size 64KB
+		}
+		reverse_proxy hosted-push:8080
+	}
+
+	@pages path / /index.html /privacy
+	handle @pages {
+		header Content-Security-Policy "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'"
+		root * /srv/site
+		rewrite /privacy /privacy.html
+		file_server
+	}
+
+	handle {
+		respond 404
+	}
+}

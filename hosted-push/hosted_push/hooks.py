@@ -56,7 +56,7 @@ def _parse(fields: dict) -> tuple[int, str]:
     if type(raw) is not int or not 1 <= raw <= MAX_DOC_ID:
         raise HTTPException(422, "validation_error")
     user = "" if user is None else user
-    if not isinstance(user, str) or len(user) > 150:
+    if not isinstance(user, str) or len(user) > 150 or any("\ud800" <= c <= "\udfff" for c in user):
         raise HTTPException(422, "validation_error")
     return raw, user
 

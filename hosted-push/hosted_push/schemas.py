@@ -128,6 +128,13 @@ class ReminderIn(Strict):
     fire_at: AwareDatetime
     doc_id: DocId | None = None
 
+    @field_validator("fire_at")
+    @classmethod
+    def _plausible(cls, value: datetime) -> datetime:
+        if not 2000 <= value.year <= 2200:  # also keeps the UTC conversion from overflowing
+            raise ValueError("out of range")
+        return value
+
 
 class RemindersIn(Strict):
     reminders: list[ReminderIn] = Field(max_length=1000)

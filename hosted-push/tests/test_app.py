@@ -1,5 +1,7 @@
 import base64
+import json
 import logging
+from pathlib import Path
 
 import pytest
 from alembic.autogenerate import compare_metadata
@@ -13,6 +15,7 @@ from hosted_push.db import make_engine, migrate
 from hosted_push.fcm import is_dead_token
 from hosted_push.logging_setup import sanitize
 from hosted_push.models import Base
+from hosted_push.openapi import schema
 from hosted_push.ratelimit import RateLimiter, client_ip
 
 
@@ -121,3 +124,8 @@ def test_log_redaction():
     assert "abcdef123456" not in text_ and "alice" not in text_ and "hunter2" not in text_
     assert "12345678…" in text_
     logging.getLogger("hosted_push").debug(text_)
+
+
+def test_committed_openapi_file_is_current():
+    committed = Path(__file__).resolve().parents[2] / "docs" / "dev" / "hosted-push-openapi.json"
+    assert json.loads(committed.read_text()) == schema()
