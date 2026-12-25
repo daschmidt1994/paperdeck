@@ -17,7 +17,8 @@ AndroidFlutterLocalNotificationsPlugin get _android => _plugin
       AndroidFlutterLocalNotificationsPlugin
     >()!;
 
-Future<AppLocalizations> _language() async {
+/// Texts in the app language, also outside of the widget tree and in background isolates.
+Future<AppLocalizations> notificationLanguage() async {
   final prefs = await SharedPreferences.getInstance();
   await prefs.reload();
   final lang =
@@ -49,7 +50,7 @@ Future<void> initNotifications([void Function(Json)? onTap]) async {
   if (details?.didNotificationLaunchApp == true) {
     tap(details?.notificationResponse);
   }
-  final l = await _language();
+  final l = await notificationLanguage();
   for (final category in PushCategory.values) {
     await _android.createNotificationChannel(
       AndroidNotificationChannel(
@@ -85,8 +86,19 @@ Future<void> showPush(Json data) async {
   final event = PushPayload(data);
   final id = event.id;
   if (id == null || id.isEmpty || event.type == null) return;
-  final l = await _language();
-  final category = event.category;
+  final l = await notificationLanguage();
+  await showNotification(id: id, category: event.category, title: l.appName, body: event.text(l), tapData: event.tapData);
+}
+
+/// Shows one notification per event id, whichever transport or engine delivers it.
+Future<void> showNotification({
+  required String id,
+  required PushCategory category,
+  required String title,
+  required String body,
+  required Json tapData,
+}) async {
+  final l = await notificationLanguage();
   final db = await notificationDatabase();
   if (!await claimEvent(db, id)) return;
   try {
@@ -95,9 +107,9 @@ Future<void> showPush(Json data) async {
         sha256.convert(utf8.encode(id)).toString().substring(0, 7),
         radix: 16,
       ),
-      title: l.appName,
-      body: event.text(l),
-      payload: jsonEncode(event.tapData),
+      title: title,
+      body: body,
+      payload: jsonEncode(tapData),
       notificationDetails: NotificationDetails(
         android: AndroidNotificationDetails(
           category.name,
@@ -105,6 +117,7 @@ Future<void> showPush(Json data) async {
           importance: Importance.high,
           priority: Priority.high,
           onlyAlertOnce: true,
+          styleInformation: BigTextStyleInformation(body),
         ),
       ),
     );

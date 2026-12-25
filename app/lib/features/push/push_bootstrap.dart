@@ -11,6 +11,9 @@ import '../../core/accounts/account_store.dart';
 import '../../core/accounts/session.dart';
 import '../notifications/notifications_providers.dart';
 import '../widget/widget_bridge.dart';
+import 'hosted/hosted_config.dart';
+import 'hosted/hosted_manager.dart';
+import 'hosted/hosted_push_handler.dart';
 import 'push_notifications.dart';
 import 'push_payload.dart';
 import 'push_server_client.dart';
@@ -39,8 +42,12 @@ Future<void> firebaseBackgroundMessage(RemoteMessage message) async {
   if (!firebaseConfigured) return;
   await _initFirebase();
   await initNotifications();
-  await showPush(message.data);
-  // No network here: only flag the home-screen widget; the app refreshes it with real data when it runs.
+  if (PushPayload(message.data).hosted) {
+    await showHostedPushInBackground(message.data);
+  } else {
+    await showPush(message.data);
+  }
+  // No widget data is loaded here: only flag the home-screen widget; the app refreshes it when it runs.
   await const HomeWidgetBridge().markNew().ignoreErrors();
 }
 
@@ -144,6 +151,11 @@ Future<void> initPush(Ref ref) async {
       final instance = entry.value.instanceId;
       if (instance != null) map[instance] = entry.key;
     }
+    if (ref.read(hostedConfigProvider).available) {
+      for (final entry in (await ref.read(hostedStoreProvider).accounts()).entries) {
+        map[entry.value.instanceId] = entry.key;
+      }
+    }
     final route = PushPayload(data).route(map);
     if (route != null && ref.mounted) ref.read(routerProvider).go(route);
   }
@@ -184,15 +196,19 @@ Future<void> initPush(Ref ref) async {
   final messaging = FirebaseMessaging.instance;
   final foreground = FirebaseMessaging.onMessage.listen(
     (m) async {
-      await showPush(m.data).ignoreErrors();
+      await (PushPayload(m.data).hosted ? showHostedPush(ref, m.data) : showPush(m.data)).ignoreErrors();
       arrived();
     },
   );
   final opened = FirebaseMessaging.onMessageOpenedApp.listen(
     (m) => tap(m.data),
   );
-  void refresh(String token) =>
-      unawaited(_refresh(kv, 'fcm', {'fcm_token': token}).ignoreErrors());
+  void refresh(String token) {
+    unawaited(_refresh(kv, 'fcm', {'fcm_token': token}).ignoreErrors());
+    if (ref.read(hostedConfigProvider).available) {
+      unawaited(ref.read(hostedManagerProvider).refreshInstallation(fcmToken: token).ignoreErrors());
+    }
+  }
   // Server addresses FCM registration tokens, not installation IDs.
   // ignore: deprecated_member_use
   final refreshed = messaging.onTokenRefresh.listen(refresh);
@@ -203,7 +219,8 @@ Future<void> initPush(Ref ref) async {
   });
   final initial = await messaging.getInitialMessage();
   if (initial != null) tap(initial.data);
-  if ((await _connections(kv)).values.any((c) => c.transport == 'fcm')) {
+  final hosted = ref.read(hostedConfigProvider).available && await ref.read(hostedStoreProvider).installation() != null;
+  if (hosted || (await _connections(kv)).values.any((c) => c.transport == 'fcm')) {
     refresh(await _registrationToken());
   }
 }

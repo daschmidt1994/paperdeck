@@ -13,7 +13,7 @@ class CacheDb {
   final Database _db;
   Database get raw => _db;
 
-  static const _version = 1;
+  static const _version = 2;
 
   static Future<CacheDb> open(String path, {DatabaseFactory? factory}) async {
     final f = factory ?? databaseFactory;
@@ -21,7 +21,11 @@ class CacheDb {
       path,
       options: OpenDatabaseOptions(
         version: _version,
+        onUpgrade: (db, from, _) async {
+          if (from < 2) await _createReminderTables(db);
+        },
         onCreate: (db, _) async {
+          await _createReminderTables(db);
           await db.execute('''
             CREATE TABLE kv_cache(
               account_id TEXT NOT NULL,
@@ -62,6 +66,80 @@ class CacheDb {
     return CacheDb._(db);
   }
 
+  /// Reminder rules of the hosted push mode (user data) and the fire times already planned for the relay.
+  static Future<void> _createReminderTables(Database db) async {
+    await db.execute('''
+      CREATE TABLE reminder_rules(
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        account_id TEXT NOT NULL,
+        json TEXT NOT NULL)''');
+    await db.execute('''
+      CREATE TABLE reminder_plan(
+        account_id TEXT NOT NULL,
+        key TEXT NOT NULL,
+        ideal INTEGER NOT NULL,
+        fire_at INTEGER NOT NULL,
+        PRIMARY KEY(account_id, key))''');
+  }
+
+  // ----------------------------------------------------------- reminder rules (hosted push)
+
+  /// Stored rules as written by [putReminderRule], each with its local `id`.
+  Future<List<Map<String, dynamic>>> reminderRules(String accountId) async {
+    final rows = await _db.query('reminder_rules', where: 'account_id = ?', whereArgs: [accountId], orderBy: 'id');
+    return [
+      for (final r in rows) {...jsonDecode(r['json'] as String) as Map<String, dynamic>, 'id': '${r['id']}'},
+    ];
+  }
+
+  /// Inserts ([id] null) or replaces a rule; returns its id. Ids are never reused.
+  Future<String> putReminderRule(String accountId, Map<String, dynamic> rule, {String? id}) async {
+    final json = jsonEncode({...rule}..remove('id'));
+    if (id == null) return '${await _db.insert('reminder_rules', {'account_id': accountId, 'json': json})}';
+    await _db.update(
+      'reminder_rules',
+      {'json': json},
+      where: 'account_id = ? AND id = ?',
+      whereArgs: [accountId, int.parse(id)],
+    );
+    return id;
+  }
+
+  Future<void> deleteReminderRule(String accountId, String id) async {
+    await _db.delete('reminder_rules', where: 'account_id = ? AND id = ?', whereArgs: [accountId, int.parse(id)]);
+    await _db.delete('reminder_plan', where: 'account_id = ? AND key LIKE ?', whereArgs: [accountId, 'r$id:%']);
+  }
+
+  /// Planned fire times by reminder key.
+  Future<Map<String, ({DateTime ideal, DateTime fireAt})>> reminderPlan(String accountId) async {
+    DateTime time(Object? ms) => DateTime.fromMillisecondsSinceEpoch(ms as int, isUtc: true);
+    final rows = await _db.query('reminder_plan', where: 'account_id = ?', whereArgs: [accountId]);
+    return {for (final r in rows) r['key'] as String: (ideal: time(r['ideal']), fireAt: time(r['fire_at']))};
+  }
+
+  /// Upserts [plan] and forgets entries that fired before [pruneBefore].
+  Future<void> saveReminderPlan(
+    String accountId,
+    Map<String, ({DateTime ideal, DateTime fireAt})> plan, {
+    required DateTime pruneBefore,
+  }) async {
+    final batch = _db.batch();
+    for (final e in plan.entries) {
+      batch.insert('reminder_plan', {
+        'account_id': accountId,
+        'key': e.key,
+        'ideal': e.value.ideal.millisecondsSinceEpoch,
+        'fire_at': e.value.fireAt.millisecondsSinceEpoch,
+      }, conflictAlgorithm: ConflictAlgorithm.replace);
+    }
+    batch.delete(
+      'reminder_plan',
+      where: 'account_id = ? AND fire_at < ?',
+      whereArgs: [accountId, pruneBefore.millisecondsSinceEpoch],
+    );
+    await batch.commit(noResult: true);
+  }
+
   // ----------------------------------------------------------- JSON cache
 
   Future<void> put(String accountId, String key, Object? value) => _db.insert('kv_cache', {
@@ -98,7 +176,12 @@ class CacheDb {
     }
     await _db.delete('kv_cache', where: 'account_id = ?', whereArgs: [accountId]);
     await _db.delete('offline_docs', where: 'account_id = ?', whereArgs: [accountId]);
-    if (!keepUploads) await _db.delete('upload_queue', where: 'account_id = ?', whereArgs: [accountId]);
+    // Like pending uploads, reminder rules are user data: a cache purge (keepUploads) keeps them.
+    if (!keepUploads) {
+      await _db.delete('upload_queue', where: 'account_id = ?', whereArgs: [accountId]);
+      await _db.delete('reminder_rules', where: 'account_id = ?', whereArgs: [accountId]);
+      await _db.delete('reminder_plan', where: 'account_id = ?', whereArgs: [accountId]);
+    }
     await _db.delete('sync_log', where: 'account_id = ?', whereArgs: [accountId]);
   }
 

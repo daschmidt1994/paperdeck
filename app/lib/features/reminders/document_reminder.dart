@@ -6,7 +6,6 @@ import '../../app/router.dart';
 import '../../core/api/api_exception.dart';
 import '../../core/api/models.dart';
 import '../../core/widgets/common.dart';
-import '../notifications/notifications_providers.dart';
 import 'reminder_labels.dart';
 import 'reminder_model.dart';
 import 'reminders_providers.dart';
@@ -130,7 +129,7 @@ class _RemindSheetState extends ConsumerState<_RemindSheet> {
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    final connection = ref.watch(pushConnectionProvider);
+    final backend = ref.watch(reminderBackendProvider);
     final reminders = ref.watch(remindersProvider).value;
     final coverage = reminders == null
         ? null
@@ -146,13 +145,13 @@ class _RemindSheetState extends ConsumerState<_RemindSheet> {
         padding: EdgeInsets.only(
           bottom: MediaQuery.viewInsetsOf(context).bottom,
         ),
-        child: connection.when(
+        child: backend.when(
           loading: () => const Padding(
             padding: EdgeInsets.all(32),
             child: Center(child: CircularProgressIndicator()),
           ),
           error: (e, _) => ErrorView(error: e),
-          data: (c) => c == null
+          data: (b) => b == ReminderBackend.none
               ? RemindersNotPaired(
                   onOpen: () {
                     final router = GoRouter.of(context);

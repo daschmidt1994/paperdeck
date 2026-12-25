@@ -8,7 +8,8 @@ printf '%s' "${ANDROID_KEYSTORE_BASE64:?Missing Android keystore}" | base64 --de
 unset ANDROID_KEYSTORE_BASE64
 
 defines=()
-for key in FIREBASE_API_KEY FIREBASE_APP_ID FIREBASE_PROJECT_ID FIREBASE_SENDER_ID; do
+for key in FIREBASE_API_KEY FIREBASE_APP_ID FIREBASE_PROJECT_ID FIREBASE_SENDER_ID \
+  HOSTED_PUSH_URL PLAY_INTEGRITY_CLOUD_PROJECT; do
   if [[ -n ${!key:-} ]]; then
     defines+=("--dart-define=$key=${!key}")
   fi

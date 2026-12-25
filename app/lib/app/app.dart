@@ -11,6 +11,7 @@ import '../core/theme/app_theme.dart';
 import '../features/upload/share_intake.dart';
 import '../features/upload/upload_banner.dart';
 import '../l10n/gen/app_localizations.dart';
+import '../features/push/hosted/hosted_bootstrap.dart';
 import '../features/push/push_bootstrap.dart';
 import '../features/security/app_lock.dart';
 import '../features/updates/update_bootstrap.dart';
@@ -28,6 +29,7 @@ class PaperdeckApp extends ConsumerWidget {
     ref.watch(
       pushBootstrapProvider,
     ); // Install tap handlers once, after the router exists.
+    ref.watch(hostedBootstrapProvider); // "Paperdeck Push": reminder sync, cleanup after logout.
     ref.watch(updateBootstrapProvider); // Cleanup + throttled update check (Android).
     ref.watch(widgetSyncProvider); // Keep the home-screen widget in step with statistics/inbox (Android).
     ref.watch(widgetLaunchProvider); // Widget taps: scan, upload, inbox, document.
