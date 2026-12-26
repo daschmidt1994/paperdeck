@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/accounts/session.dart';
+import '../core/i18n/app_language.dart';
 import '../core/storage/app_settings.dart';
 import '../core/theme/app_theme.dart';
 import '../features/upload/share_intake.dart';
@@ -17,6 +18,7 @@ import '../features/security/app_lock.dart';
 import '../features/updates/update_bootstrap.dart';
 import '../features/widget/widget_launch.dart';
 import '../features/widget/widget_sync.dart';
+import 'language_bootstrap.dart';
 import 'router.dart';
 
 class PaperdeckApp extends ConsumerWidget {
@@ -34,6 +36,7 @@ class PaperdeckApp extends ConsumerWidget {
     ref.watch(widgetSyncProvider); // Keep the home-screen widget in step with statistics/inbox (Android).
     ref.watch(widgetLaunchProvider); // Widget taps: scan, upload, inbox, document.
     ref.watch(shareIntakeProvider); // Files shared from other apps (Android share target).
+    ref.watch(languageBootstrapProvider); // System per-app language and notification channel names.
     final session = ref.watch(sessionProvider);
     return MaterialApp.router(
       onGenerateTitle: (context) => AppLocalizations.of(context).appName,
@@ -43,6 +46,8 @@ class PaperdeckApp extends ConsumerWidget {
       themeMode: settings.themeMode,
       locale: settings.localeCode == null ? null : Locale(settings.localeCode!),
       supportedLocales: AppLocalizations.supportedLocales,
+      // The default would fall back to the first supported locale, which is German.
+      localeListResolutionCallback: (locales, _) => Locale(appLanguage(null, locales)),
       localizationsDelegates: const [
         AppLocalizations.delegate,
         GlobalMaterialLocalizations.delegate,

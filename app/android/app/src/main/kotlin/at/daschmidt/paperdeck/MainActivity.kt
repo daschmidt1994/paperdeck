@@ -1,11 +1,13 @@
 package at.daschmidt.paperdeck
 
+import android.app.LocaleManager
 import android.content.ContentResolver
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
+import android.os.LocaleList
 import android.os.Looper
 import android.provider.OpenableColumns
 import android.view.WindowManager
@@ -62,10 +64,32 @@ class MainActivity : FlutterFragmentActivity() {
         // Implemented per distribution flavor: src/github and src/play.
         Updater.register(this, flutterEngine)
         configureIntegrity(flutterEngine)
+        configureLocale(flutterEngine)
         // The notification permission only exists from Android 13 (lib/features/push/notification_permission.dart).
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "paperdeck/device")
             .setMethodCallHandler { call, result ->
                 if (call.method == "sdkInt") result.success(Build.VERSION.SDK_INT) else result.notImplemented()
+            }
+    }
+
+    // Per-app language of Android 13+ (lib/core/i18n/platform_locale.dart). Older versions answer null: the app
+    // setting is all there is. FlutterFragmentActivity is no AppCompatActivity, so AppCompat cannot do this.
+    private fun configureLocale(flutterEngine: FlutterEngine) {
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "paperdeck/locale")
+            .setMethodCallHandler { call, result ->
+                if (Build.VERSION.SDK_INT < 33) {
+                    result.success(null)
+                    return@setMethodCallHandler
+                }
+                val manager = getSystemService(LocaleManager::class.java)
+                when (call.method) {
+                    "get" -> result.success(manager.applicationLocales.toLanguageTags())
+                    "set" -> {
+                        manager.applicationLocales = LocaleList.forLanguageTags(call.arguments as? String ?: "")
+                        result.success(null)
+                    }
+                    else -> result.notImplemented()
+                }
             }
     }
 

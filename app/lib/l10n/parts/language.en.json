@@ -1,0 +1,4 @@
+{
+  "languageButton": "Language: {name}",
+  "@languageButton": {"placeholders": {"name": {"type": "String"}}}
+}
