@@ -23,6 +23,8 @@ class ReleaseTests(unittest.TestCase):
         self.spec.write_text("version: 1.0.0+9\n")
         self.log = self.root / "CHANGELOG.md"
         self.log.write_text("## [Unreleased]\n\n### Fixed\n\n- New fix\n\n## [1.0.0]\n\n- Older\n")
+        self.german = self.root / "CHANGELOG.de.md"
+        self.german.write_text("## [Unreleased]\n\n### Behoben\n\n- Neue Korrektur\n\n## [1.0.0]\n\n- Älter\n")
         self.bump = self.root / "scripts/bump-version.sh"
         shutil.copy(ROOT / "scripts/bump-version.sh", self.bump)
 
@@ -36,6 +38,7 @@ class ReleaseTests(unittest.TestCase):
         result = self.invoke("bash", self.bump, "1.1.0")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(self.spec.read_text(), "version: 1.1.0+10\n")
+        self.assertRegex(self.german.read_text(), r"## \[1\.1\.0\] - [0-9-]+\n\n### Behoben")
         notes = SCRIPTS / "release-notes.py"
         self.assertNotEqual(self.invoke(sys.executable, notes, TAG="v1.0.0").returncode, 0)
         result = self.invoke(sys.executable, notes, TAG="v1.1.0")
@@ -48,6 +51,13 @@ class ReleaseTests(unittest.TestCase):
         before = self.log.read_text()
         for version in ("1.0.0", "0.9.9", "2.0.0+4", "v2.0.0", "01.2.3"):
             self.assertNotEqual(self.invoke("bash", self.bump, version).returncode, 0)
+        self.assertEqual(self.spec.read_text(), "version: 1.0.0+9\n")
+        self.assertEqual(self.log.read_text(), before)
+
+    def test_reject_missing_german_notes_without_writing(self):
+        self.german.write_text("## [Unreleased]\n\n## [1.0.0]\n\n- Älter\n")
+        before = self.log.read_text()
+        self.assertNotEqual(self.invoke("bash", self.bump, "1.1.0").returncode, 0)
         self.assertEqual(self.spec.read_text(), "version: 1.0.0+9\n")
         self.assertEqual(self.log.read_text(), before)
 

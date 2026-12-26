@@ -13,8 +13,10 @@ import 'changelog.dart';
 /// `versionName` whose release notes the user has already had the chance to see.
 const whatsNewSeenKey = 'whatsNewSeenVersion';
 
-/// The repository's CHANGELOG.md, bundled at build time: showing the notes needs no network.
+/// The repository's CHANGELOG.md and its German translation, bundled at build time: showing the notes needs no
+/// network.
 const changelogAsset = 'assets/CHANGELOG.md';
+const germanChangelogAsset = 'assets/CHANGELOG.de.md';
 
 enum WhatsNewAction {
   nothing,
@@ -39,15 +41,21 @@ typedef ReleaseNotes = ({String version, String notes});
 /// Version and install times of the running app. Overridden in tests.
 final appPackageProvider = FutureProvider<PackageInfo>((ref) => PackageInfo.fromPlatform(), retry: (_, _) => null);
 
-final changelogProvider = FutureProvider<String>(
-  (ref) => rootBundle.loadString(changelogAsset),
+/// Contents of a bundled changelog, by asset path.
+final changelogProvider = FutureProvider.family<String, String>(
+  (ref, asset) => rootBundle.loadString(asset),
   retry: (_, _) => null,
 );
 
-/// Notes of the running version; null when the changelog has no section for it.
-final releaseNotesProvider = FutureProvider<ReleaseNotes?>((ref) async {
+/// Notes of the running version in the given app language. English when there is no German section; null when the
+/// English changelog has none either.
+final releaseNotesProvider = FutureProvider.family<ReleaseNotes?, String>((ref, language) async {
   final version = (await ref.watch(appPackageProvider.future)).version;
-  final notes = changelogSection(await ref.watch(changelogProvider.future), version);
+  String? notes;
+  if (language == 'de') {
+    notes = changelogSection(await ref.watch(changelogProvider(germanChangelogAsset).future), version);
+  }
+  notes ??= changelogSection(await ref.watch(changelogProvider(changelogAsset).future), version);
   return notes == null ? null : (version: version, notes: notes);
 }, retry: (_, _) => null);
 
@@ -64,7 +72,8 @@ Future<void> showWhatsNewIfUpdated(BuildContext context, WidgetRef ref) async {
       updatedInstall: installed != null && updated != null && updated.isAfter(installed),
     );
     if (action == WhatsNewAction.nothing || !context.mounted) return;
-    final notes = action == WhatsNewAction.show ? await ref.read(releaseNotesProvider.future) : null;
+    final language = Localizations.localeOf(context).languageCode;
+    final notes = action == WhatsNewAction.show ? await ref.read(releaseNotesProvider(language).future) : null;
     if (!context.mounted) return;
     // Stored before showing: the sheet appears once, however it is closed.
     await prefs.setString(whatsNewSeenKey, info.version);
@@ -104,7 +113,7 @@ Future<void> showWhatsNew(BuildContext context, ReleaseNotes release) => showMod
 
 /// Row for the "Help & info" settings card; empty while there are no notes for this version.
 List<Widget> whatsNewSettingsRows(BuildContext context, WidgetRef ref) {
-  final release = ref.watch(releaseNotesProvider).value;
+  final release = ref.watch(releaseNotesProvider(Localizations.localeOf(context).languageCode)).value;
   if (release == null) return const [];
   return [
     setting(
