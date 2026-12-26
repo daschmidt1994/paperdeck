@@ -73,9 +73,11 @@ GitHub APK to Play needs an uninstall.
    Actions access in the package settings.
 3. For the first release, review the prepared `[1.0.0]` changelog section and add
    the publication date. For later stable releases add changes under `[Unreleased]`
-   and run e.g. `./scripts/bump-version.sh 1.1.0`. This moves the notes into
-   a dated section and increments the app build number. Review and commit both
-   files. The server Python package maintains its own version.
+   in `CHANGELOG.md` and `CHANGELOG.de.md` and run e.g.
+   `./scripts/bump-version.sh 1.1.0`. This moves the notes of both into a dated
+   section and increments the app build number. Review and commit all three
+   files. GitHub release notes are taken from the English `CHANGELOG.md`. The server Python package maintains its own
+   version.
 4. Publish a tag on the reviewed commit. For `version: 1.1.0+2` the required
    tag is `v1.1.0`. To start manually, select **Release → Run workflow** and
    supply an existing tag. The workflow reads the tagged tree, checks its

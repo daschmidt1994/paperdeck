@@ -77,9 +77,9 @@ notification is posted on start and resume only; there is no background work for
 Play builds: no settings rows, banner, `/update` route, GitHub request, update notification or channel. Gate anything
 new that is updater-related on it.
 
-"What's new" (`features/whatsnew`) reads the running version's section from the bundled `assets/CHANGELOG.md` (a
-symlink to the repository's `CHANGELOG.md`, so no network and nothing to generate). `app/startup_prompts.dart` shows it
-once after an update and then, in the GitHub build, explains and requests the notification permission for update
+"What's new" (`features/whatsnew`) reads the running version's section from the bundled `assets/CHANGELOG.md`, or from
+`assets/CHANGELOG.de.md` when the app language is German and that file has the section (symlinks to the repository's
+changelogs, so no network and nothing to generate). `app/startup_prompts.dart` shows it once after an update and then, in the GitHub build, explains and requests the notification permission for update
 notifications (Android 13+, at most once).
 
 ## Multiple instances

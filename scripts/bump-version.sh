@@ -17,9 +17,8 @@ number = r"(?:0|[1-9][0-9]*)"
 if not re.fullmatch(rf"{number}\.{number}\.{number}", version):
     sys.exit("Expected a stable version X.Y.Z")
 spec = Path("app/pubspec.yaml")
-log = Path("CHANGELOG.md")
+logs = [Path("CHANGELOG.md"), Path("CHANGELOG.de.md")]
 source = spec.read_text()
-changes = log.read_text()
 match = re.search(r"^version: (\d+\.\d+\.\d+)\+(\d+)$", source, re.M)
 if not match:
     sys.exit("Expected pubspec version X.Y.Z+N")
@@ -27,14 +26,17 @@ current, build = match.groups()
 if tuple(map(int, version.split("."))) <= tuple(map(int, current.split("."))):
     sys.exit("Version must increase")
 heading = "## [Unreleased]"
-if changes.count(heading) != 1 or f"## [{version}]" in changes:
-    sys.exit("Check changelog headings")
-notes = changes.split(heading)[1].split("\n## ")[0].strip()
-if not notes:
-    sys.exit("Add release notes under [Unreleased] first")
+texts = {}
+for log in logs:
+    changes = texts[log] = log.read_text()
+    if changes.count(heading) != 1 or f"## [{version}]" in changes:
+        sys.exit(f"Check changelog headings in {log}")
+    if not changes.split(heading)[1].split("\n## ")[0].strip():
+        sys.exit(f"Add release notes under [Unreleased] in {log} first")
 today = datetime.now(timezone.utc).date()
 release = f"{version}+{int(build) + 1}"
 spec.write_text(source[:match.start()] + f"version: {release}" + source[match.end():])
-log.write_text(changes.replace(heading, f"{heading}\n\n## [{version}] - {today}"))
-print(f"Prepared {release}. Review app/pubspec.yaml and CHANGELOG.md before tagging v{version}.")
+for log, changes in texts.items():
+    log.write_text(changes.replace(heading, f"{heading}\n\n## [{version}] - {today}"))
+print(f"Prepared {release}. Review app/pubspec.yaml and both changelogs before tagging v{version}.")
 PY

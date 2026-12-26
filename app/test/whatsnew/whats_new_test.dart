@@ -28,6 +28,20 @@ const log = '''
 [0.1.14]: https://example.com
 ''';
 
+const germanLog = '''
+## [0.1.15] - 2026-12-27
+
+### Hinzugefügt
+
+- Fünfzehn
+''';
+
+/// Version headings of a changelog, each with whether its section has any content.
+Map<String, bool> versionSections(String changelog) => {
+  for (final match in RegExp(r'^## \[(\d[^\]]*)\].*$', multiLine: true).allMatches(changelog))
+    match[0]!.trimRight(): changelogSection(changelog, match[1]!) != null,
+};
+
 void main() {
   test('extracts exactly the section of one version', () {
     expect(changelogSection(log, '0.1.15'), '### Added\n\n- Fifteen');
@@ -46,15 +60,37 @@ void main() {
     expect(action('0.1.16'), WhatsNewAction.remember, reason: 'downgrade');
   });
 
-  testWidgets('the bundled changelog has notes for the version in pubspec.yaml', (tester) async {
+  testWidgets('both bundled changelogs have notes for the version in pubspec.yaml', (tester) async {
     final version = RegExp(r'^version: ([^+\s]+)', multiLine: true)
         .firstMatch(File('pubspec.yaml').readAsStringSync())![1]!;
-    final bundled = await tester.runAsync(() => File(changelogAsset).readAsString());
-    expect(bundled, File('../CHANGELOG.md').readAsStringSync());
-    expect(changelogSection(bundled!, version), isNotNull);
+    for (final (asset, source) in [
+      (changelogAsset, '../CHANGELOG.md'),
+      (germanChangelogAsset, '../CHANGELOG.de.md'),
+    ]) {
+      final bundled = await tester.runAsync(() => File(asset).readAsString());
+      expect(bundled, File(source).readAsStringSync());
+      expect(changelogSection(bundled!, version), isNotNull, reason: source);
+    }
   });
 
-  Future<SharedPreferences> start(WidgetTester tester, Map<String, Object> stored, {bool updated = false}) async {
+  test('every released version in CHANGELOG.md is translated in CHANGELOG.de.md', () {
+    final english = versionSections(File('../CHANGELOG.md').readAsStringSync());
+    final german = versionSections(File('../CHANGELOG.de.md').readAsStringSync());
+    expect(english, isNotEmpty);
+    final missing = [
+      for (final MapEntry(key: heading, value: hasNotes) in english.entries)
+        if (german[heading] == null || (hasNotes && !german[heading]!)) heading,
+    ];
+    expect(missing, isEmpty, reason: 'add these sections, with the same date, to CHANGELOG.de.md');
+  });
+
+  Future<SharedPreferences> start(
+    WidgetTester tester,
+    Map<String, Object> stored, {
+    bool updated = false,
+    String language = 'en',
+    String german = germanLog,
+  }) async {
     SharedPreferences.setMockInitialValues(stored);
     final prefs = await SharedPreferences.getInstance();
     final installed = DateTime(2026);
@@ -73,10 +109,10 @@ void main() {
               updateTime: updated ? installed.add(const Duration(days: 1)) : installed,
             ),
           ),
-          changelogProvider.overrideWith((ref) => log),
+          changelogProvider.overrideWith((ref, asset) => asset == germanChangelogAsset ? german : log),
         ],
         child: MaterialApp(
-          locale: const Locale('en'),
+          locale: Locale(language),
           supportedLocales: AppLocalizations.supportedLocales,
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           home: Scaffold(
@@ -125,5 +161,28 @@ void main() {
   testWidgets('first update to a version with this feature shows the notes', (tester) async {
     await start(tester, {}, updated: true);
     expect(find.text('Got it'), findsOneWidget);
+  });
+
+  testWidgets('a German app shows the German notes, also from settings', (tester) async {
+    await start(tester, {whatsNewSeenKey: '0.1.14'}, language: 'de');
+    expect(find.textContaining('Fünfzehn', findRichText: true), findsOneWidget);
+    expect(find.textContaining('Fifteen', findRichText: true), findsNothing);
+    await tester.tap(find.text('Verstanden'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Was ist neu'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Fünfzehn', findRichText: true), findsOneWidget);
+  });
+
+  testWidgets('falls back to English when the German changelog lacks the version', (tester) async {
+    await start(
+      tester,
+      {whatsNewSeenKey: '0.1.14'},
+      language: 'de',
+      german: '## [0.1.14] - 2026-12-24\n\n- Vierzehn\n',
+    );
+    expect(find.textContaining('Fifteen', findRichText: true), findsOneWidget);
+    expect(find.textContaining('Vierzehn', findRichText: true), findsNothing);
+    expect(find.text('Verstanden'), findsOneWidget);
   });
 }
