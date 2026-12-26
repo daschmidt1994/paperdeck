@@ -16,22 +16,24 @@ for key in FIREBASE_API_KEY FIREBASE_APP_ID FIREBASE_PROJECT_ID FIREBASE_SENDER_
 done
 
 # Stage each output before the next Gradle invocation replaces it.
-mkdir -p dist
+# dist/ becomes the GitHub release (github flavor APKs), dist-play/ only a workflow artifact (play flavor bundle).
+mkdir -p dist dist-play
 outputs=build/app/outputs
-flutter build apk --release --split-per-abi "${defines[@]}"
+github=(--release --flavor github --dart-define=DISTRIBUTION=github "${defines[@]}")
+flutter build apk "${github[@]}" --split-per-abi
 for abi in armeabi-v7a arm64-v8a x86_64; do
-  cp "$outputs/flutter-apk/app-$abi-release.apk" "dist/paperdeck-$abi.apk"
+  cp "$outputs/flutter-apk/app-$abi-github-release.apk" "dist/paperdeck-$abi.apk"
 done
-flutter build apk --release "${defines[@]}"
-cp "$outputs/flutter-apk/app-release.apk" dist/paperdeck-universal.apk
-flutter build appbundle --release "${defines[@]}"
-cp "$outputs/bundle/release/app-release.aab" dist/paperdeck.aab
+flutter build apk "${github[@]}"
+cp "$outputs/flutter-apk/app-github-release.apk" dist/paperdeck-universal.apk
+flutter build appbundle --release --flavor play --dart-define=DISTRIBUTION=play "${defines[@]}"
+cp "$outputs/bundle/playRelease/app-play-release.aab" dist-play/paperdeck-play.aab
 
 cd dist
 for apk in *.apk; do
   "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --verbose "$apk"
 done
 # Bundles use JAR signatures. jarsigner can exit successfully for unsigned inputs.
-jarsigner -J-Duser.language=en -verify paperdeck.aab | grep -F 'jar verified.'
+jarsigner -J-Duser.language=en -verify ../dist-play/paperdeck-play.aab | grep -F 'jar verified.'
 # Plain file names: the in-app updater looks entries up by asset name.
-sha256sum -- *.apk *.aab > SHA256SUMS
+sha256sum -- *.apk > SHA256SUMS

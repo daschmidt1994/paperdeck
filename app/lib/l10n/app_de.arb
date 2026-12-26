@@ -864,6 +864,13 @@
   "uploadAck": "Bestätigen",
   "uploadAckAll": "Alle abgeschlossenen Aufgaben bestätigen",
   "shareNeedsLogin": "Bitte zuerst anmelden und die Datei dann erneut mit Paperdeck teilen.",
+  "whatsnewTitle": "Neu in {version}",
+  "whatsnewSettings": "Was ist neu",
+  "whatsnewClose": "Verstanden",
+  "whatsnewPermissionTitle": "Update-Benachrichtigungen",
+  "whatsnewPermissionBody": "Paperdeck kann dich benachrichtigen, wenn eine neue Version verfügbar ist. Android benötigt dafür deine Erlaubnis für Benachrichtigungen.",
+  "whatsnewPermissionAllow": "Weiter",
+  "whatsnewPermissionLater": "Nicht jetzt",
   "widgetSettingsHeading": "Startbildschirm-Widget",
   "widgetShowTitles": "Dokumenttitel im Widget anzeigen",
   "widgetShowTitlesHint": "Aus: Das Widget zeigt nur Zähler. Titel werden dann nicht für das Widget gespeichert."

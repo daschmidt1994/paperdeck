@@ -181,9 +181,9 @@ cp -n android/key.properties.example android/key.properties
 chmod 600 android/key.properties
 ```
 
-In `android/key.properties` den absoluten `storeFile`-Pfad, `storePassword`, `keyAlias` und `keyPassword` eintragen. Relative Pfade beginnen in `app/android/`. Alternativ die vier `PAPERDECK_*`-Variablen aus der Tabelle setzen. Dann `flutter build apk --release` oder `flutter build appbundle --release` ausführen. Schlüssel und Passwörter getrennt sichern.
+In `android/key.properties` den absoluten `storeFile`-Pfad, `storePassword`, `keyAlias` und `keyPassword` eintragen. Relative Pfade beginnen in `app/android/`. Alternativ die vier `PAPERDECK_*`-Variablen aus der Tabelle setzen. Dann `flutter build apk --release --flavor github` oder (für Google Play) `flutter build appbundle --release --flavor play --dart-define=DISTRIBUTION=play` ausführen. Schlüssel und Passwörter getrennt sichern.
 
-Für lokale Tests ohne Verteilungsschlüssel funktioniert `flutter build apk --debug`. Nur lokal erlaubt `PAPERDECK_ALLOW_DEBUG_SIGNING=true flutter build apk --release` einen Release-Build mit Debugschlüssel, wenn die Verteilungsdaten fehlen. Diese APK nicht verteilen.
+Für lokale Tests ohne Verteilungsschlüssel funktioniert `flutter build apk --debug --flavor github`. Nur lokal erlaubt `PAPERDECK_ALLOW_DEBUG_SIGNING=true flutter build apk --release --flavor github` einen Release-Build mit Debugschlüssel, wenn die Verteilungsdaten fehlen. Diese APK nicht verteilen.
 
 ### iOS signieren und TestFlight nutzen
 

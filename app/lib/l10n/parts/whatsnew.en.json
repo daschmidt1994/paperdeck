@@ -1,0 +1,10 @@
+{
+  "whatsnewTitle": "What's new in {version}",
+  "@whatsnewTitle": {"placeholders": {"version": {"type": "String"}}},
+  "whatsnewSettings": "What's new",
+  "whatsnewClose": "Got it",
+  "whatsnewPermissionTitle": "Update notifications",
+  "whatsnewPermissionBody": "Paperdeck can notify you when a new version is available. Android needs your permission to show notifications.",
+  "whatsnewPermissionAllow": "Continue",
+  "whatsnewPermissionLater": "Not now"
+}
