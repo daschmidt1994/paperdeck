@@ -1,0 +1,9 @@
+{
+  "whatsnewTitle": "Neu in {version}",
+  "whatsnewSettings": "Was ist neu",
+  "whatsnewClose": "Verstanden",
+  "whatsnewPermissionTitle": "Update-Benachrichtigungen",
+  "whatsnewPermissionBody": "Paperdeck kann dich benachrichtigen, wenn eine neue Version verfügbar ist. Android benötigt dafür deine Erlaubnis für Benachrichtigungen.",
+  "whatsnewPermissionAllow": "Weiter",
+  "whatsnewPermissionLater": "Nicht jetzt"
+}

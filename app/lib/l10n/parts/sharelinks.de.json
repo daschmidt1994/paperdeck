@@ -1,0 +1,18 @@
+{
+  "shareLinksTitle": "Freigabelinks",
+  "shareLinksWarning": "Jeder mit dem Link kann das Dokument ohne Anmeldung öffnen.",
+  "shareLinksEmpty": "Keine Freigabelinks",
+  "shareLinksCreated": "Erstellt am {date}",
+  "shareLinksExpires": "Gültig bis {date}",
+  "shareLinksExpired": "Abgelaufen",
+  "shareLinksUnlimited": "Unbegrenzt gültig",
+  "shareLinksCreate": "Link erstellen",
+  "shareLinksVersion": "Dateiversion",
+  "shareLinksExpiry": "Gültigkeitsdauer",
+  "shareLinksDays": "{days, plural, =1{1 Tag} other{{days} Tage}}",
+  "shareLinksNever": "Nie",
+  "shareLinksCopy": "Link kopieren",
+  "shareLinksCopied": "Link kopiert",
+  "shareLinksConfirm": "Freigabelink löschen?",
+  "shareLinksRevoke": "Über diesen Link kann anschließend niemand mehr auf das Dokument zugreifen."
+}

@@ -5,7 +5,31 @@ and [Semantic Versioning](https://semver.org/). Dates indicate publication.
 
 ## [Unreleased]
 
+### Added
+
+- Paperdeck is also prepared for Google Play. That build has no self-updater (the store updates it); the APK from
+  GitHub releases keeps it.
+- "What's new" shows the release notes once after an update and stays available under Settings › Help & info.
+- The GitHub build asks once for the notification permission so that update notifications can appear.
+- **Paperdeck Push**: optional central push relay (`hosted-push/`) for Play Store builds. New documents and reminders
+  arrive without running an own push server; the relay only learns document numbers, titles are loaded from your
+  own Paperless. The self-hosted push server remains fully supported and now coexists with it on one Paperless.
+- Android notifications are bundled per category with a summary ("3 new documents").
+- A new app release is announced once by a notification in its own "App updates" channel (checked on app start and
+  resume, only with the automatic update check enabled).
+
+### Changed
+
+- Tapping a notification removes it and marks the event read; reading it in the notification history also removes it.
+
 ## [0.1.14] - 2026-12-24
+
+### Added
+
+- Merge documents in a chosen order and create, share or revoke public links with optional expiry.
+- Edit pages of PDF documents: rotate, delete, reorder and split, then replace the document or save new ones
+  (Paperless-ngx 2.18 or newer).
+- Reprocess one or several documents (run OCR and automatic matching again).
 
 ### Changed
 

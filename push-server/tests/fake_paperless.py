@@ -107,6 +107,8 @@ class FakePaperless:
             return self._get(path, params, request.url)
         body = json.loads(request.content or b"{}")
         if request.method == "POST" and path == "/api/workflows/":
+            if any(w["name"] == body["name"] for w in self.workflows):
+                return httpx.Response(400, json={"name": ["already exists"]}, headers=HEADERS)
             wf = {"id": len(self.workflows) + 1, **body}
             for i, a in enumerate(wf["actions"], 1):
                 a["id"] = i

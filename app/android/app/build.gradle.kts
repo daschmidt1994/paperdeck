@@ -61,6 +61,19 @@ android {
         includeInBundle = false
     }
 
+    // Two distributions of the same app (same applicationId and signing key), see docs/dev/ci.md.
+    // `github` ships the self-updater (src/github); `play` must not (src/play). Flutter needs --flavor with these names.
+    flavorDimensions += "distribution"
+    productFlavors {
+        create("github") {
+            dimension = "distribution"
+            isDefault = true
+        }
+        create("play") {
+            dimension = "distribution"
+        }
+    }
+
     signingConfigs {
         if (signingReady) {
             create("release") {
@@ -87,6 +100,8 @@ android {
 
 dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
+    // Play Integrity: proves a genuine install when registering with "Paperdeck Push" (MainActivity).
+    implementation("com.google.android.play:integrity:1.7.0")
 }
 
 // The UnifiedPush connector depends on com.google.crypto.tink:tink (full Java artifact) while

@@ -18,9 +18,9 @@ Translation sources live in paired `lib/l10n/parts/<feature>.en.json` and
 `.de.json` files. Keep ICU argument metadata in English. Regenerate after each
 change and include the merged ARB files in the commit. Generated Dart files are ignored.
 
-Use `flutter devices` and `flutter run -d DEVICE_ID` with a simulator, emulator or
+Use `flutter devices` and `flutter run -d DEVICE_ID` (Android: add `--flavor github`) with a simulator, emulator or
 connected device. A physical iPhone needs a development team. For Android,
-`flutter build apk --debug` needs no release credentials. A debug install and
+`flutter build apk --debug --flavor github` needs no release credentials. A debug install and
 a distribution install use different keys. Keep separate test devices or back
 up local data before replacing an installation.
 

@@ -4,7 +4,7 @@
 
 | Workflow | Trigger | Behaviour |
 | --- | --- | --- |
-| [App CI](../../.github/workflows/app-ci.yml) | PR, main push with app, automation, changelog or version-script changes, manual run | Release-tool unit tests, Flutter analysis and tests, Android debug APK artifact, unsigned iOS build on macOS |
+| [App CI](../../.github/workflows/app-ci.yml) | PR, main push with app, automation, changelog or version-script changes, manual run | Release-tool unit tests, Flutter analysis and tests, Android debug builds of both distributions (GitHub APK as artifact), unsigned iOS build on macOS |
 | [Push server CI](../../.github/workflows/push-server-ci.yml) | PR, main push with server, container, environment, schema or workflow changes, manual run | Python 3.13, locked uv environment, Ruff, pytest and Docker build in `push-server/` |
 | [CodeQL](../../.github/workflows/codeql.yml) | PR, main, weekly, manual | Python and Actions analysis with no native build |
 | [Dependency review](../../.github/workflows/dependency-review.yml) | Public PRs | Fails on new moderate or higher vulnerabilities. Private repositories skip this job. |
@@ -32,6 +32,36 @@ The current tree differs from Dart's default 80-column formatting. A dry run
 with `dart format --output=none --set-exit-if-changed lib test` in `app/`
 reports changes. CI omits this gate to avoid requiring unrelated source edits.
 Reconsider after a coordinated formatting pass.
+
+## Android distributions
+
+The same code ships twice, as Gradle product flavors (dimension `distribution`) of the same `applicationId`
+`at.daschmidt.paperdeck`, signed with the same key:
+
+| | `github` | `play` |
+| --- | --- | --- |
+| Delivered as | APKs on the GitHub release | `.aab` for Google Play |
+| In-app updater, release check, update notification | yes | no (Play policy) |
+| `REQUEST_INSTALL_PACKAGES`, updater FileProvider and Kotlin code | `android/app/src/github/` | absent (`src/play/` has a no-op) |
+| "What's new" after an update | yes | yes |
+
+Android builds **need `--flavor`** (there is no `default-flavor` in the pubspec, because it would also apply to iOS,
+which has no schemes). Pass the matching `--dart-define`:
+
+```sh
+cd app
+flutter run --flavor github                  # local development (DISTRIBUTION defaults to github)
+flutter build apk --release --flavor github --dart-define=DISTRIBUTION=github
+flutter build appbundle --release --flavor play --dart-define=DISTRIBUTION=play
+```
+
+`core/distribution.dart` treats a build as `play` if either the define or the flavor says so, so a forgotten define
+cannot put the updater into a Play build. App CI fails if the Play APK requests `REQUEST_INSTALL_PACKAGES`.
+
+Switching a device between the two channels is the user's concern. It only works in place when both are signed with
+the same certificate (with Play App Signing: upload this key as the app signing key) and the new `versionCode` is not
+lower. The split APKs carry Flutter's per-ABI `versionCode` offsets, the bundle does not, so moving from a split
+GitHub APK to Play needs an uninstall.
 
 ## Preparing a release
 
@@ -62,10 +92,17 @@ Reconsider after a coordinated formatting pass.
   `PAPERDECK_*` signing environment to Gradle and removes the keystore on exit.
   The four optional `FIREBASE_*` client values are passed individually as
   `--dart-define` to every Android release build. Set all four for FCM.
-  The job stages armeabi-v7a, arm64-v8a and x86_64 APKs before building the
-  universal APK and AAB. Flutter applies ABI-specific version-code offsets.
-  `apksigner verify` checks each APK. `jarsigner` checks the signed bundle.
-  `SHA256SUMS` covers all five files.
+  The optional repository variables `HOSTED_PUSH_URL` (base URL of the relay,
+  without `/v1`) and `PLAY_INTEGRITY_CLOUD_PROJECT` (Google Cloud project
+  number) are passed the same way. "Paperdeck Push" is offered only on Android
+  builds with FCM and a relay URL. Without a project number no integrity token
+  is sent, which only a relay with `HP_INTEGRITY_MODE=off` accepts.
+  The same defines go into both distributions. The job stages the `github`
+  flavor's armeabi-v7a, arm64-v8a and x86_64 APKs and the universal APK for the
+  GitHub release, then builds the `play` bundle, which is uploaded only as the
+  workflow artifact `play-bundle` (there is no automated Play upload yet).
+  Flutter applies ABI-specific version-code offsets. `apksigner verify` checks
+  each APK. `jarsigner` checks the signed bundle. `SHA256SUMS` covers the four APKs.
 - **iOS** uses production APNs entitlements. Missing any iOS signing secret
   selects `flutter build ipa --release --no-codesign` and an unsigned archive ZIP.
   With all four secrets, the job imports the P12 into a temporary keychain,
@@ -83,7 +120,7 @@ Reconsider after a coordinated formatting pass.
   checks for the IPA or archive. After tagging the image, the job uses
   `gh release create --verify-tag --generate-notes` with the changelog section
   and image reference. [Release categories](../../.github/release.yml) group PRs
-  by label. The release includes the Android files, sums and the iOS output.
+  by label. The release includes the GitHub APKs, sums and the iOS output.
 
 ## Local verification
 

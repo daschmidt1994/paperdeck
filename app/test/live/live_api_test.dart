@@ -89,6 +89,14 @@ void main() {
     expect(matches.any((t) => t.taskId == id), isTrue);
   }, skip: skip);
 
+  test('document share links parse without exposing their URLs', () async {
+    final page = await client.documents(DocumentQuery.empty, pageSize: 10, summaryOnly: true);
+    final doc = page.results.where((d) => d.userCanChange).firstOrNull;
+    if (doc == null) return;
+    final links = await client.shareLinks(doc.id);
+    expect(links.every((link) => link.id > 0 && link.slug.isNotEmpty), isTrue);
+  }, skip: skip);
+
   test('document list, detail, thumbnail, full text search', () async {
     final page = await client.documents(DocumentQuery.empty, pageSize: 5, summaryOnly: true);
     if (page.results.isEmpty) return;
@@ -122,5 +130,49 @@ void main() {
     expect(meta.containsKey('original_mime_type'), isTrue);
     final suggestions = await client.suggestions(id);
     expect(suggestions.keys, containsAll(['tags', 'dates', 'correspondents', 'document_types', 'storage_paths']));
+  }, skip: skip);
+
+  test('the original PDF the page editor works on can be downloaded', () async {
+    final docs = await client.documents(const DocumentQuery(), summaryOnly: true);
+    final pdf = docs.results.where((doc) => doc.mimeType == 'application/pdf').firstOrNull;
+    if (pdf == null) return markTestSkipped('No PDF document on the server');
+    final dir = await Directory.systemTemp.createTemp('paperdeck-live-');
+    try {
+      final path = '${dir.path}/original.pdf';
+      await client.downloadDocument(pdf.id, path, original: true);
+      expect(String.fromCharCodes((await File(path).readAsBytes()).take(5)), '%PDF-');
+    } finally {
+      await dir.delete(recursive: true);
+    }
+  }, skip: skip);
+
+  test('hosted push: version header, permissions, workflows and reminder queries are readable', () async {
+    expect(await client.serverApiVersion(), greaterThanOrEqualTo(10));
+    final user = await client.userPermissions();
+    expect(user.username, isNotEmpty);
+    expect(user.permissions, isNotNull);
+    if (user.permissions!.contains('view_workflow')) {
+      for (final workflow in await client.workflows()) {
+        expect(workflow['actions'], isA<List<dynamic>>());
+      }
+    }
+    final inbox = await client.reminderDocuments({'is_in_inbox': 'true'});
+    expect(inbox.every((doc) => doc.added != null), isTrue);
+    final field = (await client.customFields()).where((f) => f.dataType == CustomFieldType.date).firstOrNull;
+    if (field != null) {
+      await client.reminderDocuments({
+        'custom_field_query': jsonEncode([
+          field.id,
+          'range',
+          ['2000-01-01', '2100-01-01'],
+        ]),
+      });
+    }
+    final page = await client.documents(const DocumentQuery(), pageSize: 1, summaryOnly: true);
+    if (page.results.isEmpty) return;
+    final summary = await client.documentSummary(page.results.first.id);
+    expect(summary?.title, page.results.first.title);
+    final correspondent = summary?.correspondent;
+    if (correspondent != null) expect(await client.correspondentName(correspondent), isNotEmpty);
   }, skip: skip);
 }

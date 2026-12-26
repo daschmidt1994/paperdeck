@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/router.dart';
 import '../../core/widgets/common.dart';
+import '../push/notification_permission.dart';
 import '../settings/settings_rows.dart';
 import 'update_service.dart';
 
@@ -54,6 +55,9 @@ List<Widget> updateSettingsRows(BuildContext context, WidgetRef ref) {
           ? const Badge(smallSize: 8)
           : null,
     ),
-    toggle(Icons.autorenew, l.updateAutoCheck, state.autoCheck, controller.setAutoCheck, hint: l.updateAutoCheckHint),
+    toggle(Icons.autorenew, l.updateAutoCheck, state.autoCheck, (enabled) async {
+      await controller.setAutoCheck(enabled);
+      if (enabled && context.mounted) await askForUpdateNotifications(context, ref);
+    }, hint: l.updateAutoCheckHint),
   ];
 }

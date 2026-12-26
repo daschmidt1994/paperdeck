@@ -28,13 +28,15 @@ enum PushCategory {
   documents,
   errors,
   reminders,
-  server;
+  server,
+  updates;
 
   String label(AppLocalizations l) => switch (this) {
     documents => l.pushDocuments,
     errors => l.pushErrors,
     reminders => l.pushReminders,
     server => l.pushServer,
+    updates => l.notifgroupsUpdates,
   };
 }
 
@@ -42,11 +44,24 @@ enum PushCategory {
 class PushPayload {
   const PushPayload(this.data);
   final Json data;
-  String? get id => data['id'] is String ? data['id'] : null;
+  /// Sent by the hosted relay ("Paperdeck Push"), which uses `event` and `doc_id`.
+  bool get hosted => data['src'] == 'hosted';
+
+  String? get id {
+    final value = data[hosted ? 'event' : 'id'];
+    return value is String ? value : null;
+  }
+
+  int? get docId {
+    final value = int.tryParse('${data[hosted ? 'doc_id' : 'doc']}', radix: 10);
+    return value == null || value <= 0 ? null : value;
+  }
+
   String? get type => data['type'] is String ? data['type'] : null;
 
   PushCategory get category => switch (type) {
     'document_failed' => PushCategory.errors,
+    'app_update' => PushCategory.updates,
     'invoice_due' ||
     'invoice_overdue' ||
     'contract_expiring' ||
@@ -73,7 +88,7 @@ class PushPayload {
 
   /// Persist only the fields needed to route a tap, never a document title.
   Json get tapData => {
-    for (final k in ['id', 'type', 'doc', 'instance'])
+    for (final k in ['id', 'type', 'doc', 'instance', 'src', 'event', 'doc_id'])
       if (data.containsKey(k)) k: data[k],
   };
 
@@ -81,8 +96,8 @@ class PushPayload {
     // App updates are not tied to a Paperless account.
     if (type == 'app_update') return '/update';
     final account = accounts[data['instance']];
-    final doc = int.tryParse('${data['doc']}', radix: 10);
-    if (type == 'hidden' || account == null || doc == null || doc <= 0) {
+    final doc = docId;
+    if (type == 'hidden' || account == null || doc == null) {
       return null;
     }
     return Uri(

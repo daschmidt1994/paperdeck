@@ -49,7 +49,7 @@ Paperdeck setzt eine erreichbare Paperless-ngx-Instanz voraus (Paperless-ngx 2.x
 
 - **Anmeldung und Konten** — Token oder Benutzername und Passwort, mehrere Paperless-Instanzen mit eigenen Verbindungsoptionen (Zusatz-Header, eigene CA, Client-Zertifikat, freigegebener Fingerabdruck eines selbstsignierten Zertifikats). Geheimnisse liegen im Android Keystore bzw. der iOS Keychain.
 - **Startseite** — Dokument- und Posteingangszähler, Dokumenttypen, gespeicherte Ansichten mit Anzahl und Dateitypstatistik.
-- **Dokumente** — Liste (detailliert, kompakt, Raster), Suche, Filter, Sortierung, gespeicherte Ansichten und Mehrfachauswahl mit Sammelaktionen. Die Detailansicht enthält einen PDF-Viewer, Metadaten, Notizen und Verlauf.
+- **Dokumente** — Liste (detailliert, kompakt, Raster), Suche, Filter, Sortierung, gespeicherte Ansichten und Mehrfachauswahl mit Sammelaktionen. Die Detailansicht enthält einen PDF-Viewer, Metadaten, Notizen und Verlauf. PDF-Seiten lassen sich drehen, löschen, umsortieren und teilen (ab Paperless-ngx 2.18), Dokumente neu verarbeiten, in gewünschter Reihenfolge zusammenführen und per Freigabelink mit optionalem Ablaufdatum teilen.
 - **Schnell bearbeiten** — Ein Tipp auf Tags oder Korrespondent einer Dokumentkarte öffnet ein Blatt, in dem Tags, Korrespondent und Dokumenttyp als Chips direkt gespeichert werden.
 - **Labels** — Tags, Korrespondenten, Dokumenttypen, Speicherpfade und benutzerdefinierte Felder anzeigen, anlegen, bearbeiten und löschen oder als Filter in die Dokumentliste übernehmen.
 - **Posteingang** — Dokumente mit Posteingangs-Tag abarbeiten, Wischgesten mit Rückgängig, „Alle als erledigt markieren“.
@@ -181,9 +181,9 @@ cp -n android/key.properties.example android/key.properties
 chmod 600 android/key.properties
 ```
 
-In `android/key.properties` den absoluten `storeFile`-Pfad, `storePassword`, `keyAlias` und `keyPassword` eintragen. Relative Pfade beginnen in `app/android/`. Alternativ die vier `PAPERDECK_*`-Variablen aus der Tabelle setzen. Dann `flutter build apk --release` oder `flutter build appbundle --release` ausführen. Schlüssel und Passwörter getrennt sichern.
+In `android/key.properties` den absoluten `storeFile`-Pfad, `storePassword`, `keyAlias` und `keyPassword` eintragen. Relative Pfade beginnen in `app/android/`. Alternativ die vier `PAPERDECK_*`-Variablen aus der Tabelle setzen. Dann `flutter build apk --release --flavor github` oder (für Google Play) `flutter build appbundle --release --flavor play --dart-define=DISTRIBUTION=play` ausführen. Schlüssel und Passwörter getrennt sichern.
 
-Für lokale Tests ohne Verteilungsschlüssel funktioniert `flutter build apk --debug`. Nur lokal erlaubt `PAPERDECK_ALLOW_DEBUG_SIGNING=true flutter build apk --release` einen Release-Build mit Debugschlüssel, wenn die Verteilungsdaten fehlen. Diese APK nicht verteilen.
+Für lokale Tests ohne Verteilungsschlüssel funktioniert `flutter build apk --debug --flavor github`. Nur lokal erlaubt `PAPERDECK_ALLOW_DEBUG_SIGNING=true flutter build apk --release --flavor github` einen Release-Build mit Debugschlüssel, wenn die Verteilungsdaten fehlen. Diese APK nicht verteilen.
 
 ### iOS signieren und TestFlight nutzen
 

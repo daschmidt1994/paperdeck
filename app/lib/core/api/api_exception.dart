@@ -107,6 +107,10 @@ class ApiException implements Exception {
     } else if (data is List && data.isNotEmpty) {
       detail = data.first.toString();
     }
+    // Some Paperless permission checks return a plain HttpResponseForbidden.
+    if (status == 403 && data is String && data.length <= 512 && !data.contains('<')) {
+      detail = data.trim();
+    }
     final kind = switch (status) {
       401 => ApiErrorKind.unauthorized,
       403 => ApiErrorKind.forbidden,

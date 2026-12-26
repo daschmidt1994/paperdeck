@@ -9,10 +9,13 @@ Placeholders ``{{doc_id}}`` and ``{{doc_url}}`` are documented in the Paperless-
 from __future__ import annotations
 
 from typing import Any
+from urllib.parse import urlsplit
 
 from .paperless import Connection, PaperlessClient, PaperlessError
 
-WORKFLOW_NAME = "Paperdeck Push"
+WORKFLOW_NAME = "Paperdeck Push (self-hosted)"
+# Name used before the hosted relay took "Paperdeck Push" for its own workflow.
+LEGACY_WORKFLOW_NAME = "Paperdeck Push"
 HOOK_PATH = "/api/v1/hooks/paperless/"
 SECRET_HEADER = "X-Paperdeck-Secret"  # noqa: S105 - header name, not a secret
 TRIGGER_ADDED, TRIGGER_UPDATED = 2, 3
@@ -35,9 +38,26 @@ def webhook_action(url: str, secret: str, existing: dict[str, Any] | None = None
     return base
 
 
-def new_workflow_body(url: str, secret: str) -> dict[str, Any]:
+def is_own_hook(action: dict[str, Any], url: str) -> bool:
+    """Whether the action calls this server's webhook of this instance, possibly under an older public URL."""
+    if action.get("type") != ACTION_WEBHOOK:
+        return False
+    own = urlsplit(url).path
+    own = own[own.find(HOOK_PATH) :].rstrip("/")  # includes the instance id
+    return urlsplit((action.get("webhook") or {}).get("url") or "").path.rstrip("/").endswith(own)
+
+
+def free_name(taken: set[str]) -> str:
+    """Workflow names are unique in Paperless; several instances may share one Paperless server."""
+    name, number = WORKFLOW_NAME, 2
+    while name in taken:
+        name, number = f"{WORKFLOW_NAME} {number}", number + 1
+    return name
+
+
+def new_workflow_body(url: str, secret: str, name: str = WORKFLOW_NAME) -> dict[str, Any]:
     return {
-        "name": WORKFLOW_NAME,
+        "name": name,
         "order": 0,
         "enabled": True,
         "triggers": [
@@ -49,32 +69,29 @@ def new_workflow_body(url: str, secret: str) -> dict[str, Any]:
 
 
 async def ensure_workflow(conn: Connection, url: str, secret: str) -> tuple[int, bool]:
-    """Idempotently create the workflow, or only repoint the webhook URL/secret of an existing one."""
+    """Idempotently create the workflow, or only repoint the webhook URL/secret of an existing one.
+
+    The workflow is identified by its webhook URL, never by its name, so the "Paperdeck Push" workflow of the
+    hosted relay is left alone.
+    """
     async with PaperlessClient(conn) as client:
-        existing = None
+        workflows: list[dict[str, Any]] = []
         async for page in client.pages("/api/workflows/", page_size=100, max_pages=10):
-            existing = next((w for w in page if w.get("name") == WORKFLOW_NAME), None)
-            if existing:
-                break
-        if existing is None:
-            created = await client.send("POST", "/api/workflows/", new_workflow_body(url, secret))
+            workflows.extend(page)
+        own = [w for w in workflows if any(is_own_hook(a, url) for a in w.get("actions") or [])]
+        if not own:
+            name = free_name({w.get("name") for w in workflows})
+            created = await client.send("POST", "/api/workflows/", new_workflow_body(url, secret, name))
             return int(created["id"]), True
 
+        existing = next((w for w in own if w.get("enabled", True)), own[0])
         actions = existing.get("actions") or []
-        hook = next(
-            (
-                a
-                for a in actions
-                if a.get("type") == ACTION_WEBHOOK
-                and HOOK_PATH in ((a.get("webhook") or {}).get("url") or "")
-            ),
-            None,
-        ) or next((a for a in actions if a.get("type") == ACTION_WEBHOOK), None)
-        if hook is not None:
-            hook["webhook"] = webhook_action(url, secret, hook.get("webhook"))
-        else:
-            actions.append({"type": ACTION_WEBHOOK, "webhook": webhook_action(url, secret)})
-        updated = await client.send("PATCH", f"/api/workflows/{existing['id']}/", {"actions": actions})
+        hook = next(a for a in actions if is_own_hook(a, url))
+        hook["webhook"] = webhook_action(url, secret, hook.get("webhook"))
+        changes: dict[str, Any] = {"actions": actions}
+        if existing.get("name") == LEGACY_WORKFLOW_NAME:
+            changes["name"] = free_name({w.get("name") for w in workflows})
+        updated = await client.send("PATCH", f"/api/workflows/{existing['id']}/", changes)
         return int(updated.get("id", existing["id"])), False
 
 

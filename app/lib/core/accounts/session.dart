@@ -64,6 +64,25 @@ class LoginRequest {
   );
 }
 
+/// API client for any stored account (not only the active one), null without a token. The caller closes it.
+Future<PaperlessClient?> paperlessClientFor(AccountStore store, ServerAccount account) async {
+  final secrets = await store.secrets(account.id);
+  if (secrets == null || secrets.token.isEmpty) return null;
+  return PaperlessClient(
+    baseUrl: account.baseUrl,
+    token: secrets.token,
+    apiVersion: account.apiVersion > 0 ? account.apiVersion : kMaxApiVersion,
+    serverVersion: account.serverVersion,
+    extraHeaders: secrets.headers,
+    tls: TlsOptions(
+      caPem: secrets.caPem,
+      clientCertP12: secrets.clientCertP12,
+      clientCertPassword: secrets.clientCertPassword,
+      pinnedSha256: account.pinnedCertSha256,
+    ),
+  );
+}
+
 class SessionNotifier extends AsyncNotifier<Session> {
   AccountStore get _store => ref.read(accountStoreProvider);
 
@@ -74,27 +93,10 @@ class SessionNotifier extends AsyncNotifier<Session> {
     if (accounts.isEmpty) return const Session(accounts: []);
     final activeId = await store.activeId();
     final active = accounts.firstWhere((a) => a.id == activeId, orElse: () => accounts.first);
-    final client = await _clientFor(active);
+    final client = await paperlessClientFor(_store, active);
     if (client == null) return Session(accounts: accounts);
     ref.onDispose(client.close);
     return Session(accounts: accounts, active: active, client: client);
-  }
-
-  Future<PaperlessClient?> _clientFor(ServerAccount account) async {
-    final secrets = await _store.secrets(account.id);
-    if (secrets == null || secrets.token.isEmpty) return null;
-    return PaperlessClient(
-      baseUrl: account.baseUrl,
-      token: secrets.token,
-      apiVersion: account.apiVersion > 0 ? account.apiVersion : kMaxApiVersion,
-      extraHeaders: secrets.headers,
-      tls: TlsOptions(
-        caPem: secrets.caPem,
-        clientCertP12: secrets.clientCertP12,
-        clientCertPassword: secrets.clientCertPassword,
-        pinnedSha256: account.pinnedCertSha256,
-      ),
-    );
   }
 
   /// Logs in (token or username/password), negotiates the API version and makes the account active.
@@ -173,6 +175,12 @@ class SessionNotifier extends AsyncNotifier<Session> {
 }
 
 final sessionProvider = AsyncNotifierProvider<SessionNotifier, Session>(SessionNotifier.new);
+
+/// Creates clients for accounts other than the active one (notifications, reminder sync); tests override it.
+final accountClientProvider = Provider<Future<PaperlessClient?> Function(ServerAccount)>((ref) {
+  final store = ref.watch(accountStoreProvider);
+  return (account) => paperlessClientFor(store, account);
+});
 
 /// API client of the active account. Only read below the logged-in shell.
 final clientProvider = Provider<PaperlessClient>((ref) {

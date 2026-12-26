@@ -8,9 +8,9 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.provider.OpenableColumns
-import android.provider.Settings
 import android.view.WindowManager
-import androidx.core.content.FileProvider
+import com.google.android.play.core.integrity.IntegrityManagerFactory
+import com.google.android.play.core.integrity.IntegrityTokenRequest
 import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -59,50 +59,43 @@ class MainActivity : FlutterFragmentActivity() {
                 }
                 result.success(null)
             }
-        configureUpdater(flutterEngine)
+        // Implemented per distribution flavor: src/github and src/play.
+        Updater.register(this, flutterEngine)
+        configureIntegrity(flutterEngine)
+        // The notification permission only exists from Android 13 (lib/features/push/notification_permission.dart).
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "paperdeck/device")
+            .setMethodCallHandler { call, result ->
+                if (call.method == "sdkInt") result.success(Build.VERSION.SDK_INT) else result.notImplemented()
+            }
     }
 
-    // In-app updater (lib/features/updates). The APK lives in cacheDir/updates, see res/xml/update_paths.xml.
-    private fun configureUpdater(flutterEngine: FlutterEngine) {
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "paperdeck/updater")
+    // "Paperdeck Push" registration (lib/features/push/hosted). A classic Play Integrity request, because only its
+    // verdict carries the server's nonce. The token is passed to Dart and never logged.
+    private fun configureIntegrity(flutterEngine: FlutterEngine) {
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "paperdeck/integrity")
             .setMethodCallHandler { call, result ->
-                when (call.method) {
-                    "abis" -> result.success(Build.SUPPORTED_ABIS.toList())
-                    "canInstall" -> result.success(
-                        Build.VERSION.SDK_INT < Build.VERSION_CODES.O || packageManager.canRequestPackageInstalls()
-                    )
-                    "openInstallSettings" -> try {
-                        val intent = Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName"))
-                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                        startActivity(intent)
-                        result.success(null)
-                    } catch (e: Exception) {
-                        result.error("settings_failed", e.message, null)
-                    }
-                    "install" -> {
-                        val path = call.arguments as? String
-                        if (path == null) {
-                            result.error("invalid_argument", "Expected the APK path", null)
-                            return@setMethodCallHandler
-                        }
-                        try {
-                            val file = File(path).canonicalFile
-                            val updates = File(cacheDir, "updates").canonicalFile
-                            if (!file.isFile || file.parentFile != updates) {
-                                result.error("invalid_path", "Not a downloaded update", null)
-                                return@setMethodCallHandler
-                            }
-                            val uri = FileProvider.getUriForFile(this, "$packageName.updates", file)
-                            val intent = Intent(Intent.ACTION_VIEW)
-                                .setDataAndType(uri, "application/vnd.android.package-archive")
-                                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
-                            startActivity(intent)
-                            result.success(null)
-                        } catch (e: Exception) {
-                            result.error("install_failed", e.message, null)
-                        }
-                    }
-                    else -> result.notImplemented()
+                if (call.method != "requestToken") {
+                    result.notImplemented()
+                    return@setMethodCallHandler
+                }
+                val nonce = call.argument<String>("nonce")
+                val cloudProject = call.argument<Number>("cloudProject")?.toLong()
+                if (nonce == null || cloudProject == null) {
+                    result.error("invalid_argument", "Expected nonce and cloudProject", null)
+                    return@setMethodCallHandler
+                }
+                try {
+                    IntegrityManagerFactory.create(applicationContext)
+                        .requestIntegrityToken(
+                            IntegrityTokenRequest.builder()
+                                .setNonce(nonce)
+                                .setCloudProjectNumber(cloudProject)
+                                .build()
+                        )
+                        .addOnSuccessListener { result.success(it.token()) }
+                        .addOnFailureListener { result.error("integrity_failed", it.message, null) }
+                } catch (e: Exception) {
+                    result.error("integrity_failed", e.message, null)
                 }
             }
     }
