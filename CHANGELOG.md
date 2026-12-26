@@ -5,6 +5,8 @@ and [Semantic Versioning](https://semver.org/). Dates indicate publication.
 
 ## [Unreleased]
 
+## [0.1.15] - 2026-12-26
+
 ### Added
 
 - The language (System default, Deutsch, English) can be chosen before signing in, and on Android 13+ also under
