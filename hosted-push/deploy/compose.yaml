@@ -52,6 +52,7 @@ services:
         condition: service_healthy
     environment:
       HP_DOMAIN: "${HP_DOMAIN:?set HP_DOMAIN in .env}"
+      HP_SITE_DOMAIN: "${HP_SITE_DOMAIN:-localhost}"
     ports:
       - "80:80"
       - "443:443"
@@ -59,6 +60,7 @@ services:
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - ./site:/srv/site:ro
+      - ./website:/srv/website:ro
       - caddy-data:/data
       - caddy-config:/config
     networks: [internal]
