@@ -10,6 +10,13 @@ and [Semantic Versioning](https://semver.org/). Dates indicate publication.
 - **Paperdeck Push**: optional central push relay (`hosted-push/`) for Play Store builds. New documents and reminders
   arrive without running an own push server; the relay only learns document numbers, titles are loaded from your
   own Paperless. The self-hosted push server remains fully supported and now coexists with it on one Paperless.
+- Android notifications are bundled per category with a summary ("3 new documents").
+- A new app release is announced once by a notification in its own "App updates" channel (checked on app start and
+  resume, only with the automatic update check enabled).
+
+### Changed
+
+- Tapping a notification removes it and marks the event read; reading it in the notification history also removes it.
 
 ## [0.1.14] - 2026-12-24
 

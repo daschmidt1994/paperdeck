@@ -28,13 +28,15 @@ enum PushCategory {
   documents,
   errors,
   reminders,
-  server;
+  server,
+  updates;
 
   String label(AppLocalizations l) => switch (this) {
     documents => l.pushDocuments,
     errors => l.pushErrors,
     reminders => l.pushReminders,
     server => l.pushServer,
+    updates => l.notifgroupsUpdates,
   };
 }
 
@@ -59,6 +61,7 @@ class PushPayload {
 
   PushCategory get category => switch (type) {
     'document_failed' => PushCategory.errors,
+    'app_update' => PushCategory.updates,
     'invoice_due' ||
     'invoice_overdue' ||
     'contract_expiring' ||

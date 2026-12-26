@@ -1,0 +1,11 @@
+{
+  "notifgroupsUpdates": "App-Updates",
+  "notifgroupsNewDocuments": "{count, plural, one{1 neues Dokument} other{{count} neue Dokumente}}",
+  "notifgroupsDocuments": "{count, plural, one{1 Dokumentmeldung} other{{count} Dokumentmeldungen}}",
+  "notifgroupsErrors": "{count, plural, one{1 Fehler} other{{count} Fehler}}",
+  "notifgroupsReminders": "{count, plural, one{1 Erinnerung} other{{count} Erinnerungen}}",
+  "notifgroupsServer": "{count, plural, one{1 Servermeldung} other{{count} Servermeldungen}}",
+  "notifgroupsAppUpdates": "{count, plural, one{1 App-Update} other{{count} App-Updates}}",
+  "notifgroupsUpdateTitle": "Paperdeck {version} verfügbar",
+  "notifgroupsUpdateNoNotes": "Tippen, um die Version anzusehen."
+}

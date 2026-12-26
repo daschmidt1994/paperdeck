@@ -62,6 +62,14 @@ An account uses at most one of the two:
   from the user's server, keeps reminder rules in the cache DB and syncs only keys, times and document ids
   (`features/reminders/hosted_occurrences.dart`, same rule semantics as `push-server/app/reminders.py`).
 
+## Android notifications
+
+Everything is delivered as data and shown by `showNotification` (`features/push/push_notifications.dart`). Each
+`PushCategory` has a channel and a group; `notification_groups.dart` keeps the group summaries in step with the
+notifications Android still shows (lines and tap payloads are stored in `push_events.db`, the notification id is a hash
+of the event id). `notification_tap.dart` defines what a tap marks read and where it leads. The app's own update
+notification is posted on start and resume only; there is no background work for it.
+
 ## Multiple instances
 
 `ServerAccount` (non-secret, JSON list in secure storage) + `AccountSecrets` (token, header values, CA, client
