@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite/sqflite.dart';
 
 import '../../core/distribution.dart';
+import '../../core/i18n/app_language.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../updates/release_info.dart';
 import '../updates/update_prefs.dart';
@@ -26,10 +27,24 @@ AndroidFlutterLocalNotificationsPlugin get _android => _plugin
 Future<AppLocalizations> notificationLanguage() async {
   final prefs = await SharedPreferences.getInstance();
   await prefs.reload();
-  final lang =
-      prefs.getString('localeCode') ??
-      PlatformDispatcher.instance.locale.languageCode;
-  return lookupAppLocalizations(Locale(lang == 'de' ? 'de' : 'en'));
+  return lookupAppLocalizations(Locale(appLanguage(prefs.getString('localeCode'))));
+}
+
+/// Creates the channels, or renames existing ones after a language change. The update channel is only touched when it
+/// is wanted ([updates]) or already exists.
+Future<void> renameNotificationChannels(AppLocalizations l, {bool updates = false}) async {
+  if (!Platform.isAndroid) return;
+  final existing = {for (final c in await _android.getNotificationChannels() ?? const []) c.id};
+  for (final category in PushCategory.values) {
+    if (category == PushCategory.updates && !updates && !existing.contains(category.name)) continue;
+    await _android.createNotificationChannel(
+      AndroidNotificationChannel(
+        category.name,
+        category.label(l),
+        importance: Importance.high,
+      ),
+    );
+  }
 }
 
 /// [updates] adds the channel for app updates, only wanted where the in-app updater exists.
@@ -56,17 +71,7 @@ Future<void> initNotifications([void Function(Json)? onTap, bool updates = false
   if (details?.didNotificationLaunchApp == true) {
     tap(details?.notificationResponse);
   }
-  final l = await notificationLanguage();
-  for (final category in PushCategory.values) {
-    if (category == PushCategory.updates && !updates) continue;
-    await _android.createNotificationChannel(
-      AndroidNotificationChannel(
-        category.name,
-        category.label(l),
-        importance: Importance.high,
-      ),
-    );
-  }
+  await renameNotificationChannels(await notificationLanguage(), updates: updates);
 }
 
 /// Set as soon as the system permission was requested anywhere, so that no other flow asks again after a denial.

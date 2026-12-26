@@ -318,6 +318,7 @@
   "labelsEditDocumentType": "Dokumenttyp bearbeiten",
   "labelsEditStoragePath": "Speicherpfad bearbeiten",
   "labelsEditField": "Feld bearbeiten",
+  "languageButton": "Sprache: {name}",
   "mergeTitle": "Zusammenführen",
   "mergeMetadata": "Metadaten übernehmen von",
   "mergeNone": "Keine",

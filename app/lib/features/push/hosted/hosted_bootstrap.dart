@@ -9,6 +9,7 @@ import '../../sync/sync_service.dart';
 import 'hosted_config.dart';
 import 'hosted_keep_alive.dart';
 import 'hosted_manager.dart';
+import 'hosted_platform.dart';
 
 /// Keeps the relay in step with the app: unsubscribes logged-out accounts and syncs reminders on app start, when
 /// accounts change and after every successful sync (manual, on start and periodic).
@@ -49,6 +50,10 @@ final hostedBootstrapProvider = Provider<void>((ref) {
     },
     fireImmediately: true,
   );
+  // The relay words its notifications in the app language.
+  ref.listen(hostedLocaleProvider, (_, _) {
+    unawaited(ref.read(hostedManagerProvider).refreshInstallation().catchError((Object _) {}));
+  });
   ref.listen(syncServiceProvider.select((s) => s.phase), (_, phase) {
     final id = ref.read(sessionProvider).value?.active?.id;
     if (phase == SyncPhase.complete && id != null) {

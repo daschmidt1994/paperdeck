@@ -12,6 +12,9 @@ abstract final class WidgetKeys {
   static const showTitles = 'pd_titles';
   static const documents = 'pd_docs';
 
+  /// Language chosen in the app; '' = the widget follows the system like its resources do.
+  static const language = 'pd_lang';
+
   /// Written alone by the push background handler: a push arrived after [updatedAt].
   static const newAt = 'pd_new_at';
 }
@@ -42,10 +45,11 @@ class WidgetSnapshot {
     this.updatedAt,
     this.showTitles = false,
     this.documents = const [],
+    this.language = '',
   });
 
   /// Logout: the widget shows "Not signed in" and opens the app.
-  const WidgetSnapshot.signedOut() : this._(signedIn: false);
+  const WidgetSnapshot.signedOut({String language = ''}) : this._(signedIn: false, language: language);
 
   /// [titles] are the latest inbox documents; they are dropped unless [showTitles] is on, so a widget with
   /// titles disabled never receives them.
@@ -57,8 +61,10 @@ class WidgetSnapshot {
     required DateTime updatedAt,
     required bool showTitles,
     Iterable<WidgetDocument> titles = const [],
+    String language = '',
   }) => WidgetSnapshot._(
     signedIn: true,
+    language: language,
     accountId: accountId,
     accountLabel: accountLabel,
     inbox: inbox < 0 ? 0 : inbox,
@@ -81,6 +87,7 @@ class WidgetSnapshot {
   final DateTime? updatedAt;
   final bool showTitles;
   final List<WidgetDocument> documents;
+  final String language;
 
   /// Flat values for the widget's SharedPreferences. Every key is always present so stale values are overwritten.
   Map<String, Object> toPrefs() => {
@@ -96,6 +103,7 @@ class WidgetSnapshot {
     ]),
     // A fresh snapshot supersedes a "new push" marker.
     WidgetKeys.newAt: 0,
+    WidgetKeys.language: language,
   };
 
   @override
@@ -108,10 +116,11 @@ class WidgetSnapshot {
       other.total == total &&
       other.updatedAt == updatedAt &&
       other.showTitles == showTitles &&
+      other.language == language &&
       _sameDocs(other.documents, documents);
 
   @override
-  int get hashCode => Object.hash(signedIn, accountId, accountLabel, inbox, total, updatedAt, showTitles);
+  int get hashCode => Object.hash(signedIn, accountId, accountLabel, inbox, total, updatedAt, showTitles, language);
 
   static bool _sameDocs(List<WidgetDocument> a, List<WidgetDocument> b) =>
       a.length == b.length && [for (var i = 0; i < a.length; i++) a[i] == b[i]].every((e) => e);

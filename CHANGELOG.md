@@ -7,6 +7,9 @@ and [Semantic Versioning](https://semver.org/). Dates indicate publication.
 
 ### Added
 
+- The language (System default, Deutsch, English) can be chosen before signing in, and on Android 13+ also under
+  Android Settings › Apps › Paperdeck › Language. Both places stay in step, and home-screen widgets and
+  notifications follow the choice.
 - Paperdeck is also prepared for Google Play. That build has no self-updater (the store updates it); the APK from
   GitHub releases keeps it.
 - "What's new" shows the release notes once after an update and stays available under Settings › Help & info.
@@ -20,6 +23,7 @@ and [Semantic Versioning](https://semver.org/). Dates indicate publication.
 
 ### Changed
 
+- Devices set to a language other than German or English now show Paperdeck in English instead of German.
 - Tapping a notification removes it and marks the event read; reading it in the notification history also removes it.
 
 ## [0.1.14] - 2026-12-24

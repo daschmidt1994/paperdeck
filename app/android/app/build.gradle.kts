@@ -61,6 +61,13 @@ android {
         includeInBundle = false
     }
 
+    // The language can be changed inside the app, so Play must not leave the other language out of an install.
+    bundle {
+        language {
+            enableSplit = false
+        }
+    }
+
     // Two distributions of the same app (same applicationId and signing key), see docs/dev/ci.md.
     // `github` ships the self-updater (src/github); `play` must not (src/play). Flutter needs --flavor with these names.
     flavorDimensions += "distribution"
