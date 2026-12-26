@@ -6,7 +6,8 @@ import respx
 from sqlalchemy import select
 
 from app.hooks import extract_doc_id
-from app.models import Event
+from app.models import Delivery, Event
+from app.sync import poll_instance, process_webhook_document
 from tests.conftest import make_instance, make_up_device
 from tests.fake_paperless import FakePaperless
 
@@ -105,7 +106,7 @@ def test_webhook_emits_events_once(client, auth, ctx, push_keys):
             ).status_code
             == 202
         )
-        assert wait_for(lambda: _types(ctx) == ["document_added", "document_inbox"])
+        assert wait_for(lambda: _types(ctx) == ["document_inbox"])
         for _ in range(2):  # Paperless fires "updated" webhooks too: same document state, no new events
             assert (
                 hook(
@@ -114,7 +115,7 @@ def test_webhook_emits_events_once(client, auth, ctx, push_keys):
                 == 202
             )
         time.sleep(0.5)
-        assert _types(ctx) == ["document_added", "document_inbox"]
+        assert _types(ctx) == ["document_inbox"]
         fake.edit_doc(7, tags=[7])
         r = client.post(
             f"/api/v1/hooks/paperless/{inst['id']}",
@@ -127,6 +128,21 @@ def test_webhook_emits_events_once(client, auth, ctx, push_keys):
             from app.models import Instance
 
             assert "last_webhook_at" in db.get(Instance, inst["id"]).state
+
+
+async def test_webhook_followed_by_poll_is_one_event(client, auth, ctx, push_keys):
+    inst = make_instance(client, auth)
+    make_up_device(client, auth, push_keys)
+    with respx.mock(assert_all_called=False) as router:
+        fake = FakePaperless(router)
+        fake.add_doc(1)
+        await poll_instance(ctx, inst["id"])  # baseline
+        fake.add_doc(7, [5])
+        await process_webhook_document(ctx, inst["id"], 7)
+        await poll_instance(ctx, inst["id"])
+    assert _types(ctx) == ["document_inbox"]
+    with ctx.scope() as db:
+        assert len(db.scalars(select(Delivery)).all()) == 1
 
 
 def _types(ctx):
