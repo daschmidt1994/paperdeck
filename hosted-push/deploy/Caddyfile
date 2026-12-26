@@ -51,3 +51,26 @@
 		respond 404
 	}
 }
+
+# Project website (static files from the repository's website/ directory). No access log, no cookies, no scripts.
+{$HP_SITE_DOMAIN:localhost} {
+	encode gzip
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		Referrer-Policy no-referrer
+		X-Frame-Options DENY
+		Content-Security-Policy "default-src 'none'; img-src 'self'; style-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
+		Permissions-Policy "interest-cohort=()"
+		-Server
+	}
+	@static path *.css *.webp *.png
+	header @static Cache-Control "public, max-age=86400"
+	root * /srv/website
+	try_files {path} {path}.html {path}/index.html
+	file_server
+}
+
+www.{$HP_SITE_DOMAIN:localhost} {
+	redir https://{$HP_SITE_DOMAIN:localhost}{uri} permanent
+}
