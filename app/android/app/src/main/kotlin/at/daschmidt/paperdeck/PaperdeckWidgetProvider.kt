@@ -14,6 +14,7 @@ import es.antonborri.home_widget.HomeWidgetPlugin
 import org.json.JSONArray
 import java.text.NumberFormat
 import java.util.Date
+import java.util.Locale
 
 /**
  * Home-screen widget. The Flutter app stores a snapshot (lib/features/widget/widget_snapshot.dart) in the
@@ -50,6 +51,8 @@ class PaperdeckWidgetProvider : AppWidgetProvider() {
         val showTitles = prefs.getBoolean(KEY_TITLES, false)
         val accountId = prefs.getString(KEY_ACCOUNT_ID, "") ?: ""
         val documents = parseDocuments(prefs.getString(KEY_DOCS, "[]"))
+        val locale = widgetLocale(prefs)
+        val texts = context.forWidgetLocale(locale)
 
         val width = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 250)
         val height = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 110)
@@ -68,6 +71,8 @@ class PaperdeckWidgetProvider : AppWidgetProvider() {
             }
         )
 
+        views.setTextViewText(R.id.widget_label_signed_out, texts.getString(R.string.widget_signed_out))
+        views.setTextViewText(R.id.widget_label_signed_out_hint, texts.getString(R.string.widget_signed_out_hint))
         views.setOnClickPendingIntent(R.id.widget_root, launch(context, "open"))
         if (!signedIn) {
             views.setViewVisibility(R.id.widget_content, View.GONE)
@@ -77,7 +82,11 @@ class PaperdeckWidgetProvider : AppWidgetProvider() {
         views.setViewVisibility(R.id.widget_content, View.VISIBLE)
         views.setViewVisibility(R.id.widget_signed_out, View.GONE)
 
-        val numbers = NumberFormat.getIntegerInstance()
+        views.setTextViewText(R.id.widget_new, texts.getString(R.string.widget_new))
+        views.setTextViewText(R.id.widget_label_inbox, texts.getString(R.string.widget_inbox))
+        views.setTextViewText(R.id.widget_label_documents, texts.getString(R.string.widget_documents))
+
+        val numbers = NumberFormat.getIntegerInstance(locale ?: Locale.getDefault())
         views.setTextViewText(R.id.widget_inbox_count, numbers.format(inbox))
         views.setTextViewText(R.id.widget_docs_count, numbers.format(total))
         views.setViewVisibility(R.id.widget_new, if (newAt > updated) View.VISIBLE else View.GONE)
@@ -85,10 +94,13 @@ class PaperdeckWidgetProvider : AppWidgetProvider() {
         views.setOnClickPendingIntent(R.id.widget_tile_docs, launch(context, "open"))
         if (size == Size.SMALL) return views
 
+        views.setTextViewText(R.id.widget_btn_scan, texts.getString(R.string.widget_scan))
+        views.setTextViewText(R.id.widget_btn_upload, texts.getString(R.string.widget_upload))
+
         views.setTextViewText(R.id.widget_account, prefs.getString(KEY_ACCOUNT, "") ?: "")
         if (updated > 0) {
             val time = DateFormat.getTimeFormat(context).format(Date(updated))
-            views.setTextViewText(R.id.widget_updated, context.getString(R.string.widget_updated, time))
+            views.setTextViewText(R.id.widget_updated, texts.getString(R.string.widget_updated, time))
         } else {
             views.setTextViewText(R.id.widget_updated, "")
         }
@@ -107,7 +119,7 @@ class PaperdeckWidgetProvider : AppWidgetProvider() {
                     views.setOnClickPendingIntent(row, launch(context, "document/${doc.first}$account"))
                 } else if (i == 0 && inbox == 0L) {
                     views.setViewVisibility(row, View.VISIBLE)
-                    views.setTextViewText(row, context.getString(R.string.widget_inbox_empty))
+                    views.setTextViewText(row, texts.getString(R.string.widget_inbox_empty))
                     views.setOnClickPendingIntent(row, launch(context, "inbox"))
                 } else {
                     views.setViewVisibility(row, View.GONE)

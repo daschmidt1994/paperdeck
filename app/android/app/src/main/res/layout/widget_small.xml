@@ -14,6 +14,7 @@
         android:orientation="vertical"
         android:visibility="gone">
         <TextView
+            android:id="@+id/widget_label_signed_out"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="@string/widget_signed_out"
@@ -21,6 +22,7 @@
             android:textSize="15sp"
             android:textStyle="bold" />
         <TextView
+            android:id="@+id/widget_label_signed_out_hint"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="2dp"
@@ -73,6 +75,7 @@
                     android:visibility="gone" />
             </LinearLayout>
             <TextView
+                android:id="@+id/widget_label_inbox"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
@@ -108,6 +111,7 @@
                     android:textStyle="bold" />
             </LinearLayout>
             <TextView
+                android:id="@+id/widget_label_documents"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
