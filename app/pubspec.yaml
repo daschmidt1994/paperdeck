@@ -95,9 +95,10 @@ flutter:
   # the material Icons class.
   uses-material-design: true
 
-  # Release notes shown by "What's new" (features/whatsnew). A symlink to the repository's CHANGELOG.md.
+  # Release notes shown by "What's new" (features/whatsnew). Symlinks to the repository's changelogs.
   assets:
     - assets/CHANGELOG.md
+    - assets/CHANGELOG.de.md
 
   # To add assets to your application, add an assets section, like this:
   # assets:
