@@ -1,7 +1,8 @@
 from __future__ import annotations
 
+import pytest
 import respx
-from sqlalchemy import select
+from sqlalchemy import delete, select
 
 from app.models import Delivery, DocSnapshot, Event, Instance, Rule
 from app.sync import poll_instance
@@ -12,6 +13,14 @@ from tests.fake_paperless import FakePaperless
 def event_types(ctx) -> list[str]:
     with ctx.scope() as db:
         return [e.type for e in db.scalars(select(Event).order_by(Event.created_at, Event.id)).all()]
+
+
+def set_rules(ctx, inst, event_types: list[str]) -> None:
+    """Replace the default rules by a single one for ``event_types``."""
+    with ctx.scope() as db:
+        owner = db.get(Instance, inst["id"]).owner_id
+        db.execute(delete(Rule).where(Rule.user_id == owner))
+        db.add(Rule(user_id=owner, name="only", priority="default", event_types=event_types))
 
 
 def setup_world(client, auth, ctx, push_keys):
@@ -59,7 +68,7 @@ async def test_baseline_then_new_changed_failed_deleted(client, auth, ctx, push_
 
         fake.add_doc(3, [5])  # new document in the inbox
         await poll_instance(ctx, inst["id"])
-        assert event_types(ctx) == ["document_added", "document_inbox"]
+        assert event_types(ctx) == ["document_inbox"]
 
         fake.edit_doc(1, tags=[7, 5])  # tag added
         fake.edit_doc(2, correspondent=12)  # other field
@@ -68,7 +77,7 @@ async def test_baseline_then_new_changed_failed_deleted(client, auth, ctx, push_
         assert (
             types.count("tag_added") == 1
             and types.count("document_updated") == 1
-            and types.count("document_inbox") == 2
+            and types.count("document_inbox") == 2  # new doc 3, and doc 1 gaining the inbox tag
         )
 
         fake.edit_doc(1, tags=[7])  # tag removed
@@ -160,3 +169,61 @@ async def test_deliveries_follow_rules(client, auth, ctx, push_keys):
         deliveries = db.scalars(select(Delivery)).all()
         assert len(deliveries) == len([e for e in event_types(ctx) if e in ("document_added",)])
         assert all(d.status == "pending" for d in deliveries)
+
+
+@pytest.mark.parametrize(
+    "rule_types",
+    [["document_added"], ["document_inbox"], ["document_added", "document_inbox"]],
+)
+async def test_new_inbox_document_notifies_once(client, auth, ctx, push_keys, rule_types):
+    inst = make_instance(client, auth)
+    make_up_device(client, auth, push_keys)
+    set_rules(ctx, inst, rule_types)
+    with respx.mock(assert_all_called=False) as router:
+        fake = FakePaperless(router)
+        fake.add_doc(1)
+        await poll_instance(ctx, inst["id"])
+        fake.add_doc(2, [5])
+        await poll_instance(ctx, inst["id"])
+        await poll_instance(ctx, inst["id"])
+    with ctx.scope() as db:
+        events = db.scalars(select(Event)).all()
+        assert [(e.type, e.doc_id, e.payload) for e in events] == [("document_inbox", 2, {"new": True})]
+        assert [d.event_id for d in db.scalars(select(Delivery)).all()] == [events[0].id]
+
+
+async def test_new_inbox_document_without_matching_rule(client, auth, ctx, push_keys):
+    inst = make_instance(client, auth)
+    make_up_device(client, auth, push_keys)
+    set_rules(ctx, inst, ["document_deleted"])
+    with respx.mock(assert_all_called=False) as router:
+        fake = FakePaperless(router)
+        fake.add_doc(1)
+        await poll_instance(ctx, inst["id"])
+        fake.add_doc(2, [5])
+        await poll_instance(ctx, inst["id"])
+    assert event_types(ctx) == ["document_inbox"]
+    with ctx.scope() as db:
+        assert db.scalars(select(Delivery)).all() == []
+
+
+async def test_new_document_outside_inbox_is_only_added(client, auth, ctx, push_keys):
+    inst = make_instance(client, auth)
+    make_up_device(client, auth, push_keys)
+    set_rules(ctx, inst, ["document_inbox"])
+    with respx.mock(assert_all_called=False) as router:
+        fake = FakePaperless(router)
+        fake.add_doc(1)
+        await poll_instance(ctx, inst["id"])
+        fake.add_doc(2, [7])
+        await poll_instance(ctx, inst["id"])
+        assert event_types(ctx) == ["document_added"]
+        with ctx.scope() as db:
+            assert db.scalars(select(Delivery)).all() == []  # an inbox rule ignores other new documents
+
+        fake.edit_doc(2, tags=[7, 5])  # later moved to the inbox: still announced
+        await poll_instance(ctx, inst["id"])
+    with ctx.scope() as db:
+        inbox = db.scalars(select(Event).where(Event.type == "document_inbox")).one()
+        assert inbox.doc_id == 2 and "new" not in inbox.payload
+        assert [d.event_id for d in db.scalars(select(Delivery)).all()] == [inbox.id]

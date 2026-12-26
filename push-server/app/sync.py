@@ -50,7 +50,12 @@ def apply_document(
     snap = db.get(DocSnapshot, (inst.id, doc_id))
 
     def emit(
-        event_type: str, key: str, payload: dict[str, Any] | None = None, changed: set[int] | None = None
+        event_type: str,
+        key: str,
+        payload: dict[str, Any] | None = None,
+        changed: set[int] | None = None,
+        match_types: set[str] | None = None,
+        key_type: str | None = None,
     ):
         f = DocFacts.from_document(doc, changed_tags=changed)
         emit_event(
@@ -59,16 +64,26 @@ def apply_document(
             type=event_type,
             instance=inst,
             doc_id=doc_id,
-            dedup_key=f"{event_type}:{inst.id}:{key}",
+            dedup_key=f"{key_type or event_type}:{inst.id}:{key}",
             payload=payload,
             facts=f,
+            match_types=match_types,
         )
 
     if snap is None:
         if new_if_unseen:
-            emit("document_added", str(doc_id))
+            # One event per new document. In the inbox it gets the more specific type, but rules for either
+            # type match. Both variants share the dedup key, so a document is only announced as new once.
             if tags & inbox_tags:
-                emit("document_inbox", f"{doc_id}:added")
+                emit(
+                    "document_inbox",
+                    str(doc_id),
+                    {"new": True},
+                    match_types={"document_added", "document_inbox"},
+                    key_type="document_added",
+                )
+            else:
+                emit("document_added", str(doc_id))
         db.add(
             DocSnapshot(
                 instance_id=inst.id,
