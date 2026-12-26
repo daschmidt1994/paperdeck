@@ -23,6 +23,8 @@ App name **Paperdeck**, applicationId `at.daschmidt.paperdeck`. License GPL-3.0-
 - Never claim a build/test passed unless you actually ran it and saw it pass.
 - English for code, identifiers, commit messages (imperative). User-facing strings in **English and German**
   (`values/strings.xml` + `values-de/strings.xml`; push-server UI: both via simple i18n dict).
+- Every changelog entry in English and German: `CHANGELOG.md` and `CHANGELOG.de.md` (same version headings and
+  dates; German addresses the reader as "du").
 - Commit author: `Solium <53835578+daschmidt1994@users.noreply.github.com>`.
 
 ## Layout

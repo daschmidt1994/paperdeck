@@ -16,6 +16,16 @@ Limit formatting changes to touched code.
 Screenshots for the README are generated from the real screens with synthetic data,
 see [screenshots](docs/dev/screenshots.md).
 
+## Changelog
+
+Write every changelog entry in English and German: `CHANGELOG.md` and
+`CHANGELOG.de.md`, with the same version headings, dates and subsections
+(Added/Hinzugefügt, Changed/Geändert, Fixed/Behoben, Security/Sicherheit,
+Removed/Entfernt). The German text addresses the reader as "du". The app bundles
+both files for "What's new" and shows English when the German section is missing.
+`app/test/whatsnew` fails when a released version is missing in German
+(`[Unreleased]` is exempt from that check, but translate its entries right away).
+
 ## Push service
 
 Use Python 3.13 and uv. From the repository root, run the same checks as CI.
