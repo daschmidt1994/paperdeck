@@ -49,11 +49,14 @@ def emit_event(
     priority: str = "default",
     channel_id: str | None = None,
     bypass_quiet: bool = False,
+    match_types: set[str] | None = None,
 ) -> Event | None:
     """Create an event (``None`` if ``dedup_key`` was seen before) and its deliveries.
 
     ``route``: ``rules`` (owner's rules decide), ``reminder`` (owner's devices, given priority),
     ``device`` (exactly one device), ``admins`` (devices of all admins) or ``all`` (every device).
+
+    ``match_types``: event types a rule may subscribe to in order to match (default: only ``type``).
     """
     if db.scalar(select(Event.id).where(Event.dedup_key == dedup_key)):
         return None
@@ -81,7 +84,12 @@ def emit_event(
                 (Rule.instance_id.is_(None)) | (Rule.instance_id == instance.id),
             )
         ).all()
-        matching = [r for r in rules if type in r.event_types and evaluate(r.conditions, facts or DocFacts())]
+        wanted = match_types or {type}
+        matching = [
+            r
+            for r in rules
+            if wanted.intersection(r.event_types) and evaluate(r.conditions, facts or DocFacts())
+        ]
         if matching:
             best = max(matching, key=lambda r: PRIORITY_RANK[r.priority])
             bypass = any(r.bypass_quiet_hours for r in matching)

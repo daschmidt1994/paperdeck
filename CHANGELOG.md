@@ -26,6 +26,10 @@ and [Semantic Versioning](https://semver.org/). Dates indicate publication.
 - Devices set to a language other than German or English now show Paperdeck in English instead of German.
 - Tapping a notification removes it and marks the event read; reading it in the notification history also removes it.
 
+### Fixed
+
+- Push server: a new document in the inbox now produces one notification instead of two.
+
 ## [0.1.14] - 2026-12-24
 
 ### Added
