@@ -5,7 +5,13 @@ and [Semantic Versioning](https://semver.org/). Dates indicate publication.
 
 ## [Unreleased]
 
-## [0.1.14] - 2026-12-23
+### Added
+
+- **Paperdeck Push**: optional central push relay (`hosted-push/`) for Play Store builds. New documents and reminders
+  arrive without running an own push server; the relay only learns document numbers, titles are loaded from your
+  own Paperless. The self-hosted push server remains fully supported and now coexists with it on one Paperless.
+
+## [0.1.14] - 2026-12-24
 
 ### Added
 
@@ -25,6 +31,9 @@ and [Semantic Versioning](https://semver.org/). Dates indicate publication.
 
 - GitHub Actions are pinned to full commit SHAs, and the Gradle wrapper download is verified by its SHA-256 checksum.
 - Dependabot groups minor/patch and security updates per ecosystem.
+- Push server image: pip is removed from the runtime image. Its vendored copies of urllib3, msgpack and setuptools
+  carried known HIGH vulnerabilities (the server itself already used fixed versions). CI now fails when the built
+  image contains a fixable HIGH/CRITICAL vulnerability.
 
 ## [0.1.13] - 2026-12-23
 

@@ -5,7 +5,9 @@ FROM python:3.13-slim AS builder
 ENV PIP_DISABLE_PIP_VERSION_CHECK=1 PIP_NO_CACHE_DIR=1
 RUN python -m venv /opt/venv
 COPY requirements.txt /tmp/requirements.txt
-RUN /opt/venv/bin/pip install -r /tmp/requirements.txt
+# pip is only needed to build the venv; its vendored urllib3/msgpack/setuptools copies carry CVEs of their own
+RUN /opt/venv/bin/pip install -r /tmp/requirements.txt \
+ && /opt/venv/bin/python -m pip uninstall --yes pip
 
 FROM python:3.13-slim AS runtime
 ARG VERSION=0.1.0
@@ -26,7 +28,9 @@ ENV PATH="/opt/venv/bin:$PATH" \
     PAPERDECK_DATA_DIR=/data \
     PAPERDECK_BUILD_VERSION=${VERSION}
 
-RUN groupadd --gid 10001 paperdeck \
+# The base image's pip (with its vendored, vulnerable urllib3/msgpack/setuptools) is not used at runtime either
+RUN python -m pip uninstall --yes pip \
+ && groupadd --gid 10001 paperdeck \
  && useradd --uid 10001 --gid 10001 --no-create-home --shell /usr/sbin/nologin paperdeck \
  && mkdir /data && chown 10001:10001 /data
 
