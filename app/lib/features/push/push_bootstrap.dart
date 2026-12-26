@@ -4,16 +4,19 @@ import 'dart:io';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart' show AppLifecycleListener;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/router.dart';
 import '../../core/accounts/account_store.dart';
 import '../../core/accounts/session.dart';
 import '../notifications/notifications_providers.dart';
+import '../updates/update_service.dart';
 import '../widget/widget_bridge.dart';
 import 'hosted/hosted_config.dart';
 import 'hosted/hosted_manager.dart';
 import 'hosted/hosted_push_handler.dart';
+import 'notification_tap.dart';
 import 'push_notifications.dart';
 import 'push_payload.dart';
 import 'push_server_client.dart';
@@ -151,16 +154,30 @@ Future<void> initPush(Ref ref) async {
       final instance = entry.value.instanceId;
       if (instance != null) map[instance] = entry.key;
     }
+    final ownServers = {...map.keys};
     if (ref.read(hostedConfigProvider).available) {
       for (final entry in (await ref.read(hostedStoreProvider).accounts()).entries) {
         map[entry.value.instanceId] = entry.key;
       }
     }
-    final route = PushPayload(data).route(map);
-    if (route != null && ref.mounted) ref.read(routerProvider).go(route);
+    final route = tapRoute(data, map, ownServers);
+    if (route == null || !ref.mounted) return;
+    final router = ref.read(routerProvider);
+    // Pushed, so that "back" returns to the app instead of leaving it.
+    if (route == Routes.update || route == Routes.notifications) {
+      if (router.state.matchedLocation != route) unawaited(router.push(route));
+    } else {
+      router.go(route);
+    }
   }
 
   void tap(Json data) {
+    // Tapped means done: the system removes the notification itself (autoCancel), the summary follows here.
+    unawaited(
+      ref.read(trayActionsProvider).dismissEvents([
+        for (final e in tappedEvents(data)) ?PushPayload(e).id,
+      ]),
+    );
     unawaited(open(data).ignoreErrors());
     unawaited(_markTapped(ref, kv, data).ignoreErrors());
   }
@@ -188,7 +205,11 @@ Future<void> initPush(Ref ref) async {
     }
     return;
   }
-  await initNotifications(tap).ignoreErrors();
+  final tray = ref.read(trayActionsProvider);
+  await initNotifications(tap, ref.read(updatesSupportedProvider)).ignoreErrors();
+  unawaited(tray.sync());
+  final lifecycle = AppLifecycleListener(onResume: () => unawaited(tray.sync()));
+  ref.onDispose(lifecycle.dispose);
   unawaited(_restoreUnified(kv, arrived).ignoreErrors());
   if (!firebaseConfigured) return;
   await _initFirebase();
@@ -225,23 +246,10 @@ Future<void> initPush(Ref ref) async {
   }
 }
 
-/// Marks the event behind a tapped system notification read on the push server.
+/// Marks the events behind a tapped system notification read on the push server.
 Future<void> _markTapped(Ref ref, SecureKeyValue kv, Json data) async {
-  final payload = PushPayload(data);
-  final id = payload.id;
-  if (id == null) return;
-  for (final entry in (await _connections(kv)).entries) {
-    final c = entry.value;
-    if (c.instanceId != data['instance']) continue;
-    final api = ref.read(pushClientFactoryProvider)(c);
-    try {
-      await api.markRead(id, device: c.deviceId);
-    } finally {
-      api.close();
-    }
-    if (ref.mounted) ref.read(pushArrivalsProvider.notifier).bump();
-    return;
-  }
+  final marked = await markTappedRead(data, (await _connections(kv)).values, ref.read(pushClientFactoryProvider));
+  if (marked && ref.mounted) ref.read(pushArrivalsProvider.notifier).bump();
 }
 
 Future<void> _restoreUnified(SecureKeyValue kv, VoidCallback onMessage) async {

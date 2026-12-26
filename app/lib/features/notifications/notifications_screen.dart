@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -7,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/router.dart';
 import '../../core/accounts/session.dart';
 import '../../core/widgets/common.dart';
+import '../push/push_notifications.dart';
 import '../push/push_payload.dart';
 import 'notification_event.dart';
 import 'notifications_providers.dart';
@@ -16,6 +19,7 @@ IconData categoryIcon(PushCategory c) => switch (c) {
   PushCategory.errors => Icons.error_outline,
   PushCategory.reminders => Icons.event_outlined,
   PushCategory.server => Icons.dns_outlined,
+  PushCategory.updates => Icons.system_update_outlined,
 };
 
 /// Icon of one event; reminder events get their own (the rest follow the category).
@@ -42,9 +46,19 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
 
   NotificationsController get controller => ref.read(notificationsProvider(unreadOnly).notifier);
 
+  /// What the user sees in this list needs no system notification any more.
+  void dismissShown(NotificationsState? s) {
+    if (s != null) unawaited(ref.read(trayActionsProvider).dismissEvents([for (final e in s.items) e.id]));
+  }
+
   Future<void> markAll() async {
+    final instance = ref.read(pushConnectionProvider).value?.instanceId;
     try {
       await controller.markAllRead();
+      // Also notifications of events beyond the loaded pages.
+      await ref
+          .read(trayActionsProvider)
+          .dismissWhere((_, data) => !PushPayload(data).hosted && data['instance'] == instance);
     } catch (e) {
       if (mounted) showErrorSnack(context, e);
     }
@@ -53,6 +67,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
   Future<void> markRead(PushEvent e) async {
     try {
       await controller.markRead(e);
+      await ref.read(trayActionsProvider).dismissEvents([e.id]);
     } catch (err) {
       if (mounted) showErrorSnack(context, err);
     }
@@ -62,6 +77,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
     final router = GoRouter.of(context);
     final c = ref.read(pushConnectionProvider).value;
     final account = ref.read(activeAccountProvider).id;
+    unawaited(ref.read(trayActionsProvider).dismissEvents([e.id]));
     // Read state is cosmetic; opening the target must not depend on it.
     await controller.markRead(e).then((_) {}, onError: (_) {});
     final route = c?.instanceId == null ? null : e.route({c!.instanceId!: account});
@@ -75,6 +91,9 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
     final paired = connection.value != null;
     final state = paired ? ref.watch(notificationsProvider(unreadOnly)) : null;
     final hasUnread = state?.value?.items.any((e) => !e.read) ?? false;
+    if (paired) {
+      ref.listen(notificationsProvider(unreadOnly), (_, next) => dismissShown(next.value));
+    }
     return Scaffold(
       appBar: AppBar(
         title: Text(l.notifTitle),

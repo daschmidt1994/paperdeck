@@ -1,13 +1,17 @@
 import 'dart:convert';
+import 'dart:io';
 import 'dart:ui';
 
-import 'package:crypto/crypto.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite/sqflite.dart';
 
 import '../../l10n/gen/app_localizations.dart';
+import '../updates/release_info.dart';
+import '../updates/update_prefs.dart';
+import 'notification_groups.dart';
 import 'push_payload.dart';
 import 'push_server_client.dart';
 
@@ -27,7 +31,8 @@ Future<AppLocalizations> notificationLanguage() async {
   return lookupAppLocalizations(Locale(lang == 'de' ? 'de' : 'en'));
 }
 
-Future<void> initNotifications([void Function(Json)? onTap]) async {
+/// [updates] adds the channel for app updates, only wanted where the in-app updater exists.
+Future<void> initNotifications([void Function(Json)? onTap, bool updates = false]) async {
   void tap(NotificationResponse? response) {
     final raw = response?.payload;
     if (raw == null) return;
@@ -52,6 +57,7 @@ Future<void> initNotifications([void Function(Json)? onTap]) async {
   }
   final l = await notificationLanguage();
   for (final category in PushCategory.values) {
+    if (category == PushCategory.updates && !updates) continue;
     await _android.createNotificationChannel(
       AndroidNotificationChannel(
         category.name,
@@ -65,11 +71,80 @@ Future<void> initNotifications([void Function(Json)? onTap]) async {
 Future<bool> requestNotifications() async =>
     await _android.requestNotificationsPermission() ?? false;
 
+Future<bool> notificationsEnabled() async => await _android.areNotificationsEnabled() ?? false;
+
+const _icon = 'ic_notification';
+
+class _PluginTray implements NotificationTray {
+  @override
+  Future<Set<int>> activeIds() async => {for (final n in await _plugin.getActiveNotifications()) ?n.id};
+
+  @override
+  Future<void> cancel(int id) => _plugin.cancel(id: id);
+
+  @override
+  Future<void> showSummary(GroupSummary s) async {
+    final l = await notificationLanguage();
+    await _plugin.show(
+      id: summaryIdFor(s.category),
+      title: s.title,
+      body: s.text,
+      payload: jsonEncode(s.payload),
+      notificationDetails: NotificationDetails(
+        android: AndroidNotificationDetails(
+          s.category.name,
+          s.category.label(l),
+          icon: _icon,
+          importance: Importance.high,
+          priority: Priority.high,
+          groupKey: groupKeyFor(s.category),
+          setAsGroupSummary: true,
+          groupAlertBehavior: GroupAlertBehavior.children,
+          onlyAlertOnce: true,
+          autoCancel: true,
+          styleInformation: InboxStyleInformation(s.lines, contentTitle: s.title, summaryText: s.text),
+        ),
+      ),
+    );
+  }
+}
+
+Future<NotificationGroups> _groups() async =>
+    NotificationGroups(await notificationDatabase(), _PluginTray(), await notificationLanguage());
+
+/// Removes shown notifications, for the UI. Only Android has grouped local notifications (iOS shows APNs alerts,
+/// which the system removes on tap). Failures are ignored: the shade is cosmetic.
+class TrayActions {
+  const TrayActions();
+
+  Future<void> _run(Future<void> Function(NotificationGroups) body) async {
+    if (!Platform.isAndroid) return;
+    try {
+      await body(await _groups());
+    } catch (_) {
+      return;
+    }
+  }
+
+  Future<void> dismissEvents(Iterable<String> eventIds) {
+    final ids = {for (final id in eventIds) notificationIdFor(id)};
+    return ids.isEmpty ? Future.value() : _run((g) => g.dismiss(ids));
+  }
+
+  Future<void> dismissWhere(bool Function(PushCategory, Json) test) => _run((g) => g.dismissWhere(test));
+
+  /// Brings the summaries in line after the user swiped notifications away.
+  Future<void> sync() => _run((g) => g.sync());
+}
+
+final trayActionsProvider = Provider<TrayActions>((ref) => const TrayActions());
+
 /// Atomic across the UI, Firebase and UnifiedPush engines. Keep only recent event IDs.
 Future<Database> notificationDatabase() async => openDatabase(
   p.join(await getDatabasesPath(), 'push_events.db'),
   version: 1,
   onCreate: (db, _) => db.execute('CREATE TABLE seen (event TEXT UNIQUE)'),
+  onOpen: NotificationGroups.createTable,
 );
 
 Future<bool> claimEvent(Database db, String id) => db.transaction((tx) async {
@@ -86,11 +161,20 @@ Future<void> showPush(Json data) async {
   final event = PushPayload(data);
   final id = event.id;
   if (id == null || id.isEmpty || event.type == null) return;
+  // The own push server and the app's update check must not announce the same release twice.
+  final release = event.type == 'app_update' ? Version.tryParse('${data['release']}') : null;
+  SharedPreferences? prefs;
+  if (release != null) {
+    prefs = await SharedPreferences.getInstance();
+    await prefs.reload();
+    if (updateAlreadyHandled(prefs, release)) return;
+  }
   final l = await notificationLanguage();
   await showNotification(id: id, category: event.category, title: l.appName, body: event.text(l), tapData: event.tapData);
+  if (release != null) await prefs!.setString(updateNotifiedKey, '$release');
 }
 
-/// Shows one notification per event id, whichever transport or engine delivers it.
+/// Shows one notification per event id, whichever transport or engine delivers it, in the group of its category.
 Future<void> showNotification({
   required String id,
   required PushCategory category,
@@ -101,12 +185,15 @@ Future<void> showNotification({
   final l = await notificationLanguage();
   final db = await notificationDatabase();
   if (!await claimEvent(db, id)) return;
+  final groups = NotificationGroups(db, _PluginTray(), l);
+  final nid = notificationIdFor(id);
   try {
+    final line = body.split('\n').first;
+    await groups.add(
+      TrayEntry(id: nid, category: category, line: title == l.appName ? line : '$title · $line', data: tapData),
+    );
     await _plugin.show(
-      id: int.parse(
-        sha256.convert(utf8.encode(id)).toString().substring(0, 7),
-        radix: 16,
-      ),
+      id: nid,
       title: title,
       body: body,
       payload: jsonEncode(tapData),
@@ -114,15 +201,25 @@ Future<void> showNotification({
         android: AndroidNotificationDetails(
           category.name,
           category.label(l),
+          icon: _icon,
           importance: Importance.high,
           priority: Priority.high,
           onlyAlertOnce: true,
+          autoCancel: true,
+          groupKey: groupKeyFor(category),
+          groupAlertBehavior: GroupAlertBehavior.children,
           styleInformation: BigTextStyleInformation(body),
         ),
       ),
     );
   } catch (_) {
     await db.delete('seen', where: 'event=?', whereArgs: [id]);
+    await groups.forget(nid);
     rethrow;
+  }
+  try {
+    await groups.sync(added: {nid});
+  } catch (_) {
+    return; // The notification is shown; the next change repairs the summary.
   }
 }

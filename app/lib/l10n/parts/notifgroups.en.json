@@ -1,0 +1,18 @@
+{
+  "notifgroupsUpdates": "App updates",
+  "notifgroupsNewDocuments": "{count, plural, one{1 new document} other{{count} new documents}}",
+  "@notifgroupsNewDocuments": {"placeholders": {"count": {"type": "int"}}},
+  "notifgroupsDocuments": "{count, plural, one{1 document notification} other{{count} document notifications}}",
+  "@notifgroupsDocuments": {"placeholders": {"count": {"type": "int"}}},
+  "notifgroupsErrors": "{count, plural, one{1 error} other{{count} errors}}",
+  "@notifgroupsErrors": {"placeholders": {"count": {"type": "int"}}},
+  "notifgroupsReminders": "{count, plural, one{1 reminder} other{{count} reminders}}",
+  "@notifgroupsReminders": {"placeholders": {"count": {"type": "int"}}},
+  "notifgroupsServer": "{count, plural, one{1 server message} other{{count} server messages}}",
+  "@notifgroupsServer": {"placeholders": {"count": {"type": "int"}}},
+  "notifgroupsAppUpdates": "{count, plural, one{1 app update} other{{count} app updates}}",
+  "@notifgroupsAppUpdates": {"placeholders": {"count": {"type": "int"}}},
+  "notifgroupsUpdateTitle": "Paperdeck {version} available",
+  "@notifgroupsUpdateTitle": {"placeholders": {"version": {"type": "String"}}},
+  "notifgroupsUpdateNoNotes": "Tap to see the release."
+}

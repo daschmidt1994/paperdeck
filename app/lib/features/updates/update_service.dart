@@ -8,6 +8,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/storage/app_settings.dart';
 import 'release_info.dart';
+import 'update_notification.dart';
+import 'update_prefs.dart';
 
 /// How often the automatic check may hit the network.
 const autoCheckInterval = Duration(hours: 12);
@@ -113,7 +115,7 @@ enum UpdateCheckResult { available, upToDate }
 class UpdateController extends Notifier<UpdateState> {
   static const _kLastCheck = 'updatesLastCheck';
   static const _kLatest = 'updatesLatestRelease';
-  static const _kDismissed = 'updatesDismissed';
+  static const _kDismissed = updateDismissedKey;
   static const _kAuto = 'updatesAutoCheck';
 
   SharedPreferences get _prefs => ref.read(sharedPreferencesProvider);
@@ -165,6 +167,39 @@ class UpdateController extends Notifier<UpdateState> {
     final v = release.version.toString();
     state = state.copyWith(dismissed: v);
     await _prefs.setString(_kDismissed, v);
+    await ref.read(updateNotificationsProvider).clear();
+  }
+
+  /// Posts one system notification for a newer release the user has neither been told about nor dismissed. Does
+  /// nothing without the updater or with the automatic check switched off. Never throws.
+  Future<void> notifyIfNew() async {
+    if (!ref.read(updatesSupportedProvider)) return;
+    try {
+      final notifications = ref.read(updateNotificationsProvider);
+      final current = await ref.read(currentVersionProvider.future);
+      if (current == null) return;
+      // The server push may have recorded a version in another isolate.
+      await _prefs.reload();
+      final notified = Version.tryParse(_prefs.getString(updateNotifiedKey));
+      final release = state.latest;
+      if (release == null || !(release.version > current)) {
+        // Installed meanwhile: a notification about it is obsolete.
+        if (notified != null && !(notified > current)) await notifications.clear();
+        return;
+      }
+      if (!state.autoCheck || updateAlreadyHandled(_prefs, release.version)) return;
+      if (!await notifications.canNotify()) return;
+      await notifications.show(release);
+      await _prefs.setString(updateNotifiedKey, '${release.version}');
+    } on Exception {
+      return; // Repeated on the next start or resume.
+    }
+  }
+
+  /// The user is looking at this release: no notification needed any more.
+  Future<void> markSeen(ReleaseInfo release) async {
+    await _prefs.setString(updateNotifiedKey, '${release.version}');
+    await ref.read(updateNotificationsProvider).clear();
   }
 
   Future<void> setAutoCheck(bool value) async {
