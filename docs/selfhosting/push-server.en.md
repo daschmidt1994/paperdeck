@@ -175,7 +175,7 @@ Do not expose the server over plain HTTP outside a trusted network: API tokens a
 notifications add a **webhook**:
 
 - *Automatic*: *Instances > (your instance) > Create / update Paperless workflow*. Paperdeck creates (or only repoints) a
-  workflow named **Paperdeck Push** through the Paperless API: triggers *Document Added* and *Document Updated*, action
+  workflow named **Paperdeck Push (self-hosted)** (recognised by its webhook URL; an older "Paperdeck Push" workflow with that URL is renamed) through the Paperless API: triggers *Document Added* and *Document Updated*, action
   *Webhook* to `<PUBLIC_URL>/api/v1/hooks/paperless/<instance id>`, header `X-Paperdeck-Secret`, parameters
   `doc_id={{doc_id}}` and `doc_url={{doc_url}}`, **without** attaching the document. Each run also generates a new webhook secret
   and writes it into the workflow; changes you made to the workflow in Paperless are preserved.

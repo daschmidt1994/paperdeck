@@ -1,0 +1,85 @@
+# Production stack for one VPS. Copy this directory to the server, create .env from .env.example, then:
+#   docker compose up -d
+name: paperdeck-hosted-push
+
+services:
+  hosted-push:
+    image: ghcr.io/daschmidt1994/paperdeck-hosted-push:latest
+    restart: unless-stopped
+    environment:
+      HP_DATA_DIR: /data
+      HP_PUBLIC_URL: "https://${HP_DOMAIN:?set HP_DOMAIN in .env}"
+      HP_ENC_KEY: "${HP_ENC_KEY:?set HP_ENC_KEY in .env}"
+      HP_FCM_SERVICE_ACCOUNT_FILE: /run/secrets/fcm.json
+      HP_INTEGRITY_SERVICE_ACCOUNT_FILE: /run/secrets/integrity.json
+      HP_INTEGRITY_MODE: "${HP_INTEGRITY_MODE:-play}"
+      HP_INTEGRITY_PACKAGE: "${HP_INTEGRITY_PACKAGE:-at.daschmidt.paperdeck}"
+      HP_METRICS_TOKEN: "${HP_METRICS_TOKEN:-}"
+      HP_LOG_LEVEL: "${HP_LOG_LEVEL:-INFO}"
+      # Only Caddy (on the network below) may set X-Forwarded-For.
+      HP_TRUSTED_PROXIES: 172.31.250.0/24
+      HP_MAX_INSTALLATIONS_PER_INSTANCE: "${HP_MAX_INSTALLATIONS_PER_INSTANCE:-15}"
+      HP_MAX_INSTANCES_PER_INSTALLATION: "${HP_MAX_INSTANCES_PER_INSTALLATION:-10}"
+      HP_MAX_PENDING_REMINDERS: "${HP_MAX_PENDING_REMINDERS:-200}"
+      HP_WEBHOOK_RATE_PER_MINUTE: "${HP_WEBHOOK_RATE_PER_MINUTE:-60}"
+      HP_AUTH_FAILURES_PER_MINUTE: "${HP_AUTH_FAILURES_PER_MINUTE:-10}"
+      HP_REGISTRATIONS_PER_HOUR: "${HP_REGISTRATIONS_PER_HOUR:-20}"
+    volumes:
+      - hp-data:/data
+      - "${HP_FCM_KEY_PATH:-./secrets/fcm.json}:/run/secrets/fcm.json:ro"
+      - "${HP_INTEGRITY_KEY_PATH:-./secrets/fcm.json}:/run/secrets/integrity.json:ro"
+    networks: [internal]
+    mem_limit: 256m
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/healthz', timeout=4)"]
+      interval: 30s
+      timeout: 5s
+      start_period: 30s
+      retries: 3
+    logging: &logging
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on:
+      hosted-push:
+        condition: service_healthy
+    environment:
+      HP_DOMAIN: "${HP_DOMAIN:?set HP_DOMAIN in .env}"
+      HP_SITE_DOMAIN: "${HP_SITE_DOMAIN:-localhost}"
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./site:/srv/site:ro
+      - ./website:/srv/website:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    networks: [internal]
+    mem_limit: 128m
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:2019/config/"]
+      interval: 30s
+      timeout: 5s
+      start_period: 10s
+      retries: 3
+    logging: *logging
+
+networks:
+  internal:
+    ipam:
+      config:
+        - subnet: 172.31.250.0/24
+
+volumes:
+  hp-data:
+  caddy-data:
+  caddy-config:

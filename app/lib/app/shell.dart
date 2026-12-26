@@ -9,6 +9,7 @@ import '../features/notifications/notifications_watcher.dart';
 import '../features/sync/sync_service.dart';
 import '../features/updates/update_service.dart';
 import '../features/upload/add_document_sheet.dart';
+import 'startup_prompts.dart';
 import 'router.dart';
 
 /// Main scaffold: app title with search / add / settings actions and the four-tab navigation bar.
@@ -70,7 +71,7 @@ class AppShell extends ConsumerWidget {
         ],
       ),
       // Tie foreground sync to the lifetime of the authenticated shell.
-      body: NotificationsWatcher(child: SyncScheduler(child: shell)),
+      body: StartupPrompts(child: NotificationsWatcher(child: SyncScheduler(child: shell))),
       bottomNavigationBar: NavigationBar(
         selectedIndex: shell.currentIndex,
         onDestinationSelected: (i) => shell.goBranch(i, initialLocation: i == shell.currentIndex),

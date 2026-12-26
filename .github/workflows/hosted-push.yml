@@ -1,0 +1,79 @@
+name: Hosted push
+on:
+  pull_request:
+    paths: ['hosted-push/**', 'docs/dev/hosted-push-openapi.json', '.github/workflows/hosted-push.yml']
+  push:
+    branches: [main]
+    tags: ['hosted-push-v*']
+    paths: ['hosted-push/**', 'docs/dev/hosted-push-openapi.json', '.github/workflows/hosted-push.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: hosted-push
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: '3.12'
+          working-directory: hosted-push
+          enable-cache: true
+      - run: uv run --locked --extra dev ruff check .
+      - run: uv run --locked --extra dev pytest -q
+      - name: Check that requirements.txt matches the lock file
+        run: |
+          uv export --locked --no-dev --no-hashes --no-emit-project -q -o /tmp/requirements.txt
+          diff <(grep -v '^ *#' requirements.txt) <(grep -v '^ *#' /tmp/requirements.txt)
+      - run: docker build --tag paperdeck-hosted-push:ci .
+
+  image:
+    needs: check
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    env:
+      IMAGE: ghcr.io/daschmidt1994/paperdeck-hosted-push
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - name: Choose tags
+        id: tags
+        run: |
+          {
+            echo 'tags<<END'
+            echo "$IMAGE:latest"
+            if [[ $GITHUB_REF == refs/tags/hosted-push-v* ]]; then
+              echo "$IMAGE:${GITHUB_REF_NAME#hosted-push-v}"
+            else
+              echo "$IMAGE:sha-${GITHUB_SHA::12}"
+            fi
+            echo END
+          } >> "$GITHUB_OUTPUT"
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: hosted-push
+          platforms: linux/amd64
+          push: true
+          tags: ${{ steps.tags.outputs.tags }}
+          build-args: |
+            VERSION=${{ github.ref_name }}
+            VCS_REF=${{ github.sha }}
+          sbom: true
+          provenance: mode=max

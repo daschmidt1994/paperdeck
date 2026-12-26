@@ -45,7 +45,11 @@ class _UpdateScreenState extends ConsumerState<UpdateScreen> with WidgetsBinding
     } on UpdateCheckException {
       // Offline or rate limited: fall back to the stored result.
     } finally {
-      if (mounted) setState(() => _checked = true);
+      if (mounted) {
+        setState(() => _checked = true);
+        final release = ref.read(availableUpdateProvider);
+        if (release != null) await ref.read(updateControllerProvider.notifier).markSeen(release);
+      }
     }
   }
 

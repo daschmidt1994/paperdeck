@@ -236,6 +236,67 @@
       }
     }
   },
+  "hostedpushTitle": "Paperdeck Push",
+  "hostedpushRecommended": "Paperdeck Push (recommended)",
+  "hostedpushRecommendedHint": "Ready in a minute, no account and no own server",
+  "hostedpushOwnServer": "Own push server",
+  "hostedpushOwnServerHint": "Pair your self-hosted Paperdeck push server",
+  "hostedpushIntro": "Get notified about new documents and reminders. Paperdeck adds a workflow named \"Paperdeck Push\" to your Paperless server that tells the relay the number of each new document.",
+  "hostedpushPrivacy": "The relay only learns document numbers; titles are loaded from your server. Reminder texts never leave this device.",
+  "hostedpushStepRequirements": "Check Paperless server and permissions",
+  "hostedpushStepPermission": "Allow notifications",
+  "hostedpushStepRegister": "Register this device",
+  "hostedpushStepWorkflow": "Connect the Paperless workflow",
+  "hostedpushStepSubscribe": "Subscribe your user",
+  "hostedpushStepTest": "Send a test notification",
+  "hostedpushStart": "Set up",
+  "hostedpushRetry": "Try again",
+  "hostedpushDone": "Done",
+  "hostedpushCloseAnyway": "Close without test",
+  "hostedpushSuccess": "The test notification arrived. Push is set up.",
+  "hostedpushErrorOldServer": "Paperdeck Push needs Paperless-ngx 3.0 or newer.",
+  "hostedpushErrorViewWorkflow": "Your Paperless user may not view workflows. Ask an administrator for the workflow permissions.",
+  "hostedpushErrorAddWorkflow": "Your Paperless user may not add workflows. Let an administrator set up Paperdeck Push once; then you can join.",
+  "hostedpushErrorChangeWorkflow": "The workflow has to be changed, but your Paperless user may not do that. Ask an administrator.",
+  "hostedpushErrorUsername": "Your Paperless username could not be determined.",
+  "hostedpushErrorDuplicate": "Another account of this Paperless server already receives push on this device. Remove it there first.",
+  "hostedpushErrorPermission": "Notifications are not allowed. Enable them in the system settings.",
+  "hostedpushErrorIntegrity": "This installation could not be verified. Paperdeck Push needs the app from Google Play on a certified Android device. You can use your own push server instead.",
+  "hostedpushErrorFull": "The device limit for this Paperless server is reached.",
+  "hostedpushErrorInstanceLimit": "This device is already connected to the maximum number of Paperless servers.",
+  "hostedpushErrorReminderLimit": "Too many reminders are planned for Paperdeck Push.",
+  "hostedpushErrorBlocked": "The operator has blocked Paperdeck Push for this Paperless server.",
+  "hostedpushErrorUnavailable": "The installation cannot be verified at the moment. Please try again in a minute.",
+  "hostedpushErrorRate": "Too many requests. Please try again in a few minutes.",
+  "hostedpushErrorTest": "The test notification did not arrive. Check the network and notification settings, then try again.",
+  "hostedpushTestNotification": "Paperdeck Push works.",
+  "hostedpushTestSent": "Test notification sent",
+  "hostedpushEnabled": "Notifications on this device",
+  "hostedpushOff": "off",
+  "hostedpushExpired": "The registration has expired",
+  "hostedpushSetupAgain": "Set up again",
+  "hostedpushRemindersHint": "Computed on this device from your Paperless data",
+  "hostedpushRemindersSetupHint": "Set up Paperdeck Push or your own push server in the settings to use reminders.",
+  "hostedpushRotate": "Renew webhook secret",
+  "hostedpushRotateHint": "A new secret is written into the Paperless workflow. The old one stops working immediately.",
+  "hostedpushWorkflowUpdated": "Workflow updated",
+  "hostedpushFinishRotate": "Update workflow",
+  "hostedpushFinishRotateHint": "The new secret is not in the workflow yet; new documents are not reported.",
+  "hostedpushRemove": "Remove Paperdeck Push",
+  "hostedpushRemoveHint": "This device stops receiving notifications for this account. Reminder rules stay on the device.",
+  "hostedpushRemoveWorkflow": "Also remove the Paperless workflow",
+  "hostedpushRemoveWorkflowHint": "Stops notifications for all devices of this Paperless server.",
+  "hostedpushDue": "{document} · due {date}",
+  "@hostedpushDue": {
+    "placeholders": {
+      "document": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
   "inboxMarkAllDone": "Mark all as done",
   "inboxMarkAllDoneConfirm": "{count, plural, =1{Remove the inbox tags from this document?} other{Remove the inbox tags from all {count} documents?}}",
   "@inboxMarkAllDoneConfirm": {
@@ -364,6 +425,76 @@
   "labelsEditDocumentType": "Edit document type",
   "labelsEditStoragePath": "Edit storage path",
   "labelsEditField": "Edit field",
+  "mergeTitle": "Merge",
+  "mergeMetadata": "Take metadata from",
+  "mergeNone": "None",
+  "mergeReorder": "Drag to change the merge order",
+  "mergeDelete": "Delete originals after merging",
+  "mergeConfirm": "Delete the original documents?",
+  "mergeConfirmBody": "Paperless will delete the originals after merging them into one PDF.",
+  "mergeConfirmAction": "Merge and delete originals",
+  "mergeQueued": "Merge queued",
+  "mergeFailed": "The merge failed.",
+  "mergePending": "The merge is still unconfirmed. Check Tasks for updates.",
+  "mergePdfRequired": "Each document needs a PDF version that this server can merge.",
+  "notifgroupsUpdates": "App updates",
+  "notifgroupsNewDocuments": "{count, plural, one{1 new document} other{{count} new documents}}",
+  "@notifgroupsNewDocuments": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "notifgroupsDocuments": "{count, plural, one{1 document notification} other{{count} document notifications}}",
+  "@notifgroupsDocuments": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "notifgroupsErrors": "{count, plural, one{1 error} other{{count} errors}}",
+  "@notifgroupsErrors": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "notifgroupsReminders": "{count, plural, one{1 reminder} other{{count} reminders}}",
+  "@notifgroupsReminders": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "notifgroupsServer": "{count, plural, one{1 server message} other{{count} server messages}}",
+  "@notifgroupsServer": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "notifgroupsAppUpdates": "{count, plural, one{1 app update} other{{count} app updates}}",
+  "@notifgroupsAppUpdates": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "notifgroupsUpdateTitle": "Paperdeck {version} available",
+  "@notifgroupsUpdateTitle": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "notifgroupsUpdateNoNotes": "Tap to see the release.",
   "notifTitle": "Notifications",
   "notifAll": "All",
   "notifUnread": "Unread",
@@ -402,6 +533,94 @@
       }
     }
   },
+  "pagesTitle": "Edit pages",
+  "pagesMenu": "Edit pages",
+  "pagesHint": "Long-press a page to move it. Tap to enlarge.",
+  "pagesEmpty": "This PDF has no pages",
+  "pagesAllDeleted": "At least one page must remain.",
+  "pagesPageNumber": "Page {page}",
+  "@pagesPageNumber": {
+    "placeholders": {
+      "page": {
+        "type": "int"
+      }
+    }
+  },
+  "pagesPart": "Doc {part}",
+  "@pagesPart": {
+    "placeholders": {
+      "part": {
+        "type": "int"
+      }
+    }
+  },
+  "pagesDeleted": "deleted",
+  "pagesRotateLeft": "Rotate left",
+  "pagesRotateRight": "Rotate right",
+  "pagesSplitHere": "Split after this page",
+  "pagesRemoveSplit": "Remove split",
+  "pagesDiscardTitle": "Discard your changes?",
+  "pagesDiscard": "Discard",
+  "pagesSaveTitle": "Save changes",
+  "pagesReplace": "Replace this document",
+  "pagesReplaceVersion": "Saved as a new version of the document",
+  "pagesReplaceOverwrite": "Overwrites the original file",
+  "pagesSaveNew": "Save as new document",
+  "pagesKeepMetadata": "Keep metadata",
+  "pagesKeepMetadataHint": "Title, correspondent, tags and other details",
+  "pagesDeleteOriginal": "Delete original",
+  "pagesContinue": "Continue",
+  "pagesConfirmTitle": "Apply these changes?",
+  "pagesSummaryRotated": "{count, plural, =1{1 page rotated} other{{count} pages rotated}}",
+  "@pagesSummaryRotated": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "pagesSummaryDeleted": "{count, plural, =1{1 page deleted} other{{count} pages deleted}}",
+  "@pagesSummaryDeleted": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "pagesSummaryReordered": "pages reordered",
+  "pagesSummarySplit": "split into {count} documents",
+  "@pagesSummarySplit": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "pagesQueued": "Page changes queued",
+  "pagesQueuedDelete": "Queued. The original is deleted once the new documents have been processed.",
+  "pagesDoneReplaced": "The server has edited the document",
+  "pagesDoneNew": "Pages edited. The server is now importing the new documents.",
+  "pagesOpenList": "Open documents list",
+  "pagesTaskFailed": "Processing failed: {error}",
+  "@pagesTaskFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "pagesReprocess": "Reprocess",
+  "pagesReprocessTitle": "{count, plural, =1{Reprocess this document?} other{Reprocess {count} documents?}}",
+  "@pagesReprocessTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "pagesReprocessMessage": "Text recognition (OCR) and automatic matching run again, and the archive file is replaced.",
+  "pagesReprocessQueued": "Reprocessing queued",
+  "pagesReprocessDone": "Reprocessing finished",
   "paymentMenu": "Pay (GiroCode)",
   "paymentTitle": "Pay with GiroCode",
   "paymentIntro": "Check the details. A banking app can scan the QR code and prefill the transfer.",
@@ -922,6 +1141,43 @@
   "settingsScanMode": "Default image mode",
   "settingsScanTrim": "Trim edges automatically",
   "settingsScanTrimHint": "Removes leftover background around scanned pages",
+  "shareLinksTitle": "Share links",
+  "shareLinksWarning": "Anyone with the link can open the document without signing in.",
+  "shareLinksEmpty": "No share links",
+  "shareLinksCreated": "Created {date}",
+  "@shareLinksCreated": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "shareLinksExpires": "Expires {date}",
+  "@shareLinksExpires": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "shareLinksExpired": "Expired",
+  "shareLinksUnlimited": "Never expires",
+  "shareLinksCreate": "Create link",
+  "shareLinksVersion": "File version",
+  "shareLinksExpiry": "Expires after",
+  "shareLinksDays": "{days, plural, =1{1 day} other{{days} days}}",
+  "@shareLinksDays": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "shareLinksNever": "Never",
+  "shareLinksCopy": "Copy link",
+  "shareLinksCopied": "Link copied",
+  "shareLinksConfirm": "Delete share link?",
+  "shareLinksRevoke": "Anyone using this link will lose access to the document.",
   "updateAvailableTitle": "Update to {version} available",
   "updateAvailableHint": "A new version of Paperdeck is ready.",
   "updateView": "View",
@@ -1097,6 +1353,20 @@
   "uploadAck": "Acknowledge",
   "uploadAckAll": "Acknowledge all completed tasks",
   "shareNeedsLogin": "Sign in first, then share the file with Paperdeck again.",
+  "whatsnewTitle": "What's new in {version}",
+  "@whatsnewTitle": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "whatsnewSettings": "What's new",
+  "whatsnewClose": "Got it",
+  "whatsnewPermissionTitle": "Update notifications",
+  "whatsnewPermissionBody": "Paperdeck can notify you when a new version is available. Android needs your permission to show notifications.",
+  "whatsnewPermissionAllow": "Continue",
+  "whatsnewPermissionLater": "Not now",
   "widgetSettingsHeading": "Home-screen widget",
   "widgetShowTitles": "Show document titles in widget",
   "widgetShowTitlesHint": "Off: the widget only shows counts. Titles are never stored for it then."

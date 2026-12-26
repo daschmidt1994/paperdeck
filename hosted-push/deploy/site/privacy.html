@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Paperdeck Push – Datenschutz / Privacy</title>
+<style>body{font-family:system-ui,sans-serif;line-height:1.6;max-width:52rem;margin:2rem auto;padding:0 1rem}table{border-collapse:collapse}td,th{border:1px solid #999;padding:.3rem .5rem;text-align:left;vertical-align:top}</style>
+</head>
+<body>
+<p><a href="#de">Deutsch</a> · <a href="#en">English</a></p>
+<article lang="de" id="de">
+<h1>Datenschutzerklärung – Paperdeck Push</h1>
+<blockquote>
+<p><strong>ENTWURF – vor Veröffentlichung vom Betreiber zu prüfen und zu vervollständigen (alle <code>XXX</code>).</strong>
+Keine Rechtsberatung.</p>
+</blockquote>
+<p>Stand: XXX</p>
+<h2>1. Verantwortlicher</h2>
+<p>XXX (Name), XXX (Anschrift), Österreich. E-Mail: XXX</p>
+<h2>2. Worum es geht</h2>
+<p>Paperdeck Push stellt Benachrichtigungen („neues Dokument“, Erinnerungen) an die App Paperdeck zu. Die Nutzung ist
+freiwillig. Die Adresse deines Paperless-ngx, Zugangsdaten, Dokumenttitel, -inhalte, Korrespondenten, Tags und
+Erinnerungstexte erhält der Dienst <strong>nicht</strong>.</p>
+<h2>3. Welche Daten verarbeitet werden</h2>
+<table>
+<thead>
+<tr>
+<th>Daten</th>
+<th>Zweck</th>
+<th>Speicherdauer</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Zufällige Installations-ID, Prüfwert (Hash) des Geräteschlüssels, Plattform, Sprache, Zeitpunkt der Anlage und der letzten Nutzung</td>
+<td>Gerät wiedererkennen und authentifizieren</td>
+<td>bis zur Abmeldung; sonst 90 Tage nach der letzten Nutzung</td>
+</tr>
+<tr>
+<td>Push-Token von Firebase Cloud Messaging (verschlüsselt gespeichert), Zeitpunkt, seit dem es ungültig ist</td>
+<td>Zustellung</td>
+<td>wie oben; bei ungültigem Token Löschung nach 30 Tagen</td>
+</tr>
+<tr>
+<td>Zufällige Instanz-ID, Hash des Webhook-Schlüssels, Zufallswert (Salt), Zeitpunkte, Sperrvermerk</td>
+<td>Zuordnung der Meldungen deines Paperless</td>
+<td>bis 7 Tage nachdem kein Gerät mehr verbunden ist</td>
+</tr>
+<tr>
+<td>Mit dem Salt gebildeter Prüfwert (HMAC) deines Paperless-Benutzernamens, Aktiv-Schalter, Ruhezeiten mit Zeitzone</td>
+<td>Zustellung an die richtige Person zur gewünschten Zeit</td>
+<td>bis zur Abmeldung bzw. Löschung des Geräts</td>
+</tr>
+<tr>
+<td>Erinnerungen: von der App gebildeter Schlüssel, Dokumentnummer, Zeitpunkt, Sendestatus</td>
+<td>Erinnerung zum Zeitpunkt auslösen</td>
+<td>bis die App sie entfernt; 7 Tage nach dem Senden</td>
+</tr>
+<tr>
+<td>Ereignisse: Dokumentnummer, Art, Zeitpunkt, Instanz</td>
+<td>Doppelte Meldungen verhindern</td>
+<td>7 Tage</td>
+</tr>
+<tr>
+<td>Einmalwert (Nonce, als Hash) bei der Registrierung</td>
+<td>Schutz vor Wiederholung</td>
+<td>höchstens etwa 1 Stunde</td>
+</tr>
+<tr>
+<td>IP-Adresse</td>
+<td>Schutz vor Missbrauch (Begrenzung der Anfragen)</td>
+<td>nur im Arbeitsspeicher, nicht in der Datenbank oder in Protokollen</td>
+</tr>
+<tr>
+<td>Technische Protokolle mit gekürzten Kennungen (8 Zeichen), Fehlerarten</td>
+<td>Betrieb und Fehlersuche</td>
+<td>rotierend, höchstens 30 MB je Dienst</td>
+</tr>
+<tr>
+<td>Sicherungskopien der Datenbank</td>
+<td>Wiederherstellung</td>
+<td>XXX Tage (Voreinstellung: 14 tägliche Kopien)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Benutzernamen im Klartext:</strong> Dein Paperless und die App übermitteln den Benutzernamen (bei Meldungen: den des
+Dokumentbesitzers, auch wenn diese Person die App nicht nutzt). Er wird im Arbeitsspeicher sofort in den Prüfwert
+umgerechnet und weder gespeichert noch protokolliert. Aus einer erratenen Schreibweise könnte mit Zugriff auf die
+Datenbank geprüft werden, ob sie zu einem Prüfwert passt (pseudonyme Daten).</p>
+<h2>4. Rechtsgrundlagen</h2>
+<ul>
+<li>Art. 6 Abs. 1 lit. b DSGVO: Bereitstellung der von dir eingerichteten Benachrichtigungen.</li>
+<li>Art. 6 Abs. 1 lit. f DSGVO: Sicherheit und Missbrauchsschutz (Integritätsprüfung, Anfragebegrenzung,
+  Protokolle, Sicherungen) sowie die kurzzeitige Verarbeitung von Benutzernamen anderer Personen deines
+  Paperless, um sie von deinen Meldungen zu unterscheiden.</li>
+</ul>
+<h2>5. Empfänger und Auftragsverarbeiter</h2>
+<ul>
+<li><strong>Google – Firebase Cloud Messaging</strong> (Google Ireland Ltd. / Google LLC): Push-Token und eine Datennachricht mit
+  Art der Meldung, Instanz-ID, Ereignis-ID, Dokumentnummer und ggf. Erinnerungsschlüssel.</li>
+<li><strong>Google – Play Integrity API</strong>: bei der Registrierung ein von Google auf deinem Gerät erzeugtes Prüf-Token, mit
+  dem Echtheit von App und Gerät festgestellt wird.</li>
+<li><strong>netcup GmbH</strong>, Deutschland: Hosting des Servers.</li>
+</ul>
+<p>Bei Google kann eine Übermittlung in die USA stattfinden, gestützt auf das EU-US Data Privacy Framework bzw.
+Standardvertragsklauseln (XXX: vom Betreiber zu bestätigen). Darüber hinaus werden keine Daten weitergegeben. Es
+gibt keine Werbung, keine Analyse- oder Trackingdienste und keine automatisierte Entscheidung mit rechtlicher
+Wirkung.</p>
+<h2>6. Löschen</h2>
+<p>Meldest du Push in der App ab, werden Abonnement und Erinnerungen der Instanz gelöscht; das Löschen der
+Installation entfernt alle Gerätedaten sofort (Sicherungskopien laufen wie oben aus). Entferne zusätzlich den
+Workflow „Paperdeck Push“ in Paperless, damit keine Meldungen mehr gesendet werden. Nur das Deinstallieren der App
+löscht nicht sofort; dann greifen die Fristen aus Abschnitt 3.</p>
+<h2>7. Deine Rechte</h2>
+<p>Auskunft, Berichtigung, Löschung, Einschränkung, Datenübertragbarkeit und Widerspruch (gegen Verarbeitungen nach
+lit. f). Wende dich an die oben genannte Adresse. Da der Dienst keine Namen kennt, brauchen wir zur Zuordnung in
+der Regel deine Installations-ID (Art. 11 DSGVO).</p>
+<p>Du kannst dich bei der <strong>Österreichischen Datenschutzbehörde</strong> beschweren (Barichgasse 40–42, 1030 Wien,
+dsb@dsb.gv.at, https://www.dsb.gv.at).</p>
+</article>
+<hr>
+<article lang="en" id="en">
+<h1>Privacy Policy – Paperdeck Push</h1>
+<blockquote>
+<p><strong>DRAFT – to be reviewed and completed by the operator before publication (every <code>XXX</code>).</strong> Not legal advice.</p>
+</blockquote>
+<p>Last updated: XXX</p>
+<h2>1. Controller</h2>
+<p>XXX (name), XXX (address), Austria. E-mail: XXX</p>
+<h2>2. What this is about</h2>
+<p>Paperdeck Push delivers notifications ("new document", reminders) to the Paperdeck app. Using it is optional. The
+service does <strong>not</strong> receive the address of your Paperless-ngx, credentials, document titles or contents,
+correspondents, tags or reminder texts.</p>
+<h2>3. Data we process</h2>
+<table>
+<thead>
+<tr>
+<th>Data</th>
+<th>Purpose</th>
+<th>Retention</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Random installation id, hash of the device secret, platform, language, time of creation and last use</td>
+<td>recognise and authenticate the device</td>
+<td>until you sign off; otherwise 90 days after last use</td>
+</tr>
+<tr>
+<td>Firebase Cloud Messaging push token (stored encrypted), time since which it is invalid</td>
+<td>delivery</td>
+<td>as above; deleted 30 days after it became invalid</td>
+</tr>
+<tr>
+<td>Random instance id, hash of the webhook secret, random salt, timestamps, block flag</td>
+<td>assign the messages of your Paperless</td>
+<td>until 7 days after no device is connected</td>
+</tr>
+<tr>
+<td>Salted keyed hash (HMAC) of your Paperless user name, enabled switch, quiet hours with time zone</td>
+<td>deliver to the right person at the right time</td>
+<td>until you sign off or the device is deleted</td>
+</tr>
+<tr>
+<td>Reminders: key built by the app, document number, time, send status</td>
+<td>trigger the reminder on time</td>
+<td>until the app removes them; 7 days after sending</td>
+</tr>
+<tr>
+<td>Events: document number, type, time, instance</td>
+<td>suppress duplicate messages</td>
+<td>7 days</td>
+</tr>
+<tr>
+<td>One-time value (nonce, hashed) during registration</td>
+<td>replay protection</td>
+<td>about 1 hour at most</td>
+</tr>
+<tr>
+<td>IP address</td>
+<td>abuse protection (request limits)</td>
+<td>in memory only, not in the database or logs</td>
+</tr>
+<tr>
+<td>Technical logs with shortened ids (8 characters), error types</td>
+<td>operation and troubleshooting</td>
+<td>rotating, at most 30 MB per service</td>
+</tr>
+<tr>
+<td>Database backups</td>
+<td>recovery</td>
+<td>XXX days (default: 14 daily copies)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>User names in clear text:</strong> your Paperless and the app send the user name (for document messages: that of the
+document owner, even if that person does not use the app). It is turned into the hash in memory immediately and is
+neither stored nor logged. Someone with access to the database could test whether a guessed name matches a hash
+(pseudonymous data).</p>
+<h2>4. Legal basis</h2>
+<ul>
+<li>Art. 6(1)(b) GDPR: providing the notifications you set up.</li>
+<li>Art. 6(1)(f) GDPR: security and abuse protection (integrity check, request limits, logs, backups) and the brief
+  processing of user names of other people on your Paperless in order to tell their documents from yours.</li>
+</ul>
+<h2>5. Recipients and processors</h2>
+<ul>
+<li><strong>Google – Firebase Cloud Messaging</strong> (Google Ireland Ltd. / Google LLC): the push token and a data message with
+  message type, instance id, event id, document number and, where applicable, the reminder key.</li>
+<li><strong>Google – Play Integrity API</strong>: at registration, a token created by Google on your device that attests that app
+  and device are genuine.</li>
+<li><strong>netcup GmbH</strong>, Germany: server hosting.</li>
+</ul>
+<p>Google may transfer data to the USA, based on the EU-US Data Privacy Framework or standard contractual clauses
+(XXX: to be confirmed by the operator). No other data is passed on. There is no advertising, analytics or tracking,
+and no automated decision with legal effect.</p>
+<h2>6. Deletion</h2>
+<p>Signing off from push in the app deletes the subscription and reminders of the instance; deleting the installation
+removes all device data immediately (backups expire as above). Also remove the "Paperdeck Push" workflow in
+Paperless so that no more messages are sent. Merely uninstalling the app does not delete at once; the periods in
+section 3 then apply.</p>
+<h2>7. Your rights</h2>
+<p>Access, rectification, erasure, restriction, data portability and objection (to processing under (f)). Contact the
+address above. As the service knows no names, we usually need your installation id to find your data (Art. 11 GDPR).</p>
+<p>You may lodge a complaint with the <strong>Austrian Data Protection Authority</strong> (Datenschutzbehörde, Barichgasse 40–42,
+1030 Vienna, dsb@dsb.gv.at, https://www.dsb.gv.at).</p>
+</article>
+</body>
+</html>
