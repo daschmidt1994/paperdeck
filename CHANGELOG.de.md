@@ -31,6 +31,10 @@ und [Semantic Versioning](https://semver.org/lang/de/). Die Daten geben die Ver√
 - Tippst du auf eine Benachrichtigung, wird sie entfernt und das Ereignis als gelesen markiert; liest du es im
   Benachrichtigungsverlauf, verschwindet die Benachrichtigung ebenfalls.
 
+### Behoben
+
+- Push-Server: Ein neues Dokument im Posteingang erzeugt jetzt nur noch eine Benachrichtigung statt zwei.
+
 ## [0.1.14] - 2026-12-24
 
 ### Hinzugef√ºgt

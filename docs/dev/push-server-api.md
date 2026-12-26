@@ -118,6 +118,9 @@ to `max_delivery_attempts` (8).
 Rules can select `document_*`, `tag_*` and `server_*` types; the remaining types are produced by reminders and by
 the server itself.
 
+A new document produces one event: `document_inbox` if it already has an inbox tag, otherwise `document_added`.
+A rule subscribing to either type matches a new inbox document.
+
 ## Rules
 
 ```json
