@@ -7,6 +7,7 @@ Zwei Container: `hosted-push` (Dienst) und `caddy` (TLS). Alle Befehle laufen in
 - Docker Engine mit Compose-Plugin, automatische Sicherheitsupdates.
 - Firewall: nur 80/tcp, 443/tcp, 443/udp und SSH (nur Schlüssel-Login).
 - Ein DNS-Eintrag (A und ggf. AAAA) für `HP_DOMAIN` zeigt auf den Server, bevor Caddy startet.
+- Optional: Projektseite. `HP_SITE_DOMAIN` setzen (A/AAAA für die Domain, `www` als CNAME darauf) und das Verzeichnis `website/` aus dem Repository nach `./website` kopieren. Ohne `HP_SITE_DOMAIN` antwortet Caddy dafür nur auf `localhost`.
 - Das Subnetz `172.31.250.0/24` ist frei (sonst in `compose.yaml` an beiden Stellen ändern).
 
 ## Erster Start
