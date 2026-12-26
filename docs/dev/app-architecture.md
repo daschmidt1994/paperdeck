@@ -70,6 +70,18 @@ notifications Android still shows (lines and tap payloads are stored in `push_ev
 of the event id). `notification_tap.dart` defines what a tap marks read and where it leads. The app's own update
 notification is posted on start and resume only; there is no background work for it.
 
+## Distributions
+
+`core/distribution.dart` (`distributionProvider`) says whether this is the `play` or the `github` build; see
+[ci.md](ci.md#android-distributions). Every updater entry point hangs off `updatesSupportedProvider`, which is false in
+Play builds: no settings rows, banner, `/update` route, GitHub request, update notification or channel. Gate anything
+new that is updater-related on it.
+
+"What's new" (`features/whatsnew`) reads the running version's section from the bundled `assets/CHANGELOG.md` (a
+symlink to the repository's `CHANGELOG.md`, so no network and nothing to generate). `app/startup_prompts.dart` shows it
+once after an update and then, in the GitHub build, explains and requests the notification permission for update
+notifications (Android 13+, at most once).
+
 ## Multiple instances
 
 `ServerAccount` (non-secret, JSON list in secure storage) + `AccountSecrets` (token, header values, CA, client

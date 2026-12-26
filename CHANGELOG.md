@@ -7,6 +7,10 @@ and [Semantic Versioning](https://semver.org/). Dates indicate publication.
 
 ### Added
 
+- Paperdeck is also prepared for Google Play. That build has no self-updater (the store updates it); the APK from
+  GitHub releases keeps it.
+- "What's new" shows the release notes once after an update and stays available under Settings › Help & info.
+- The GitHub build asks once for the notification permission so that update notifications can appear.
 - **Paperdeck Push**: optional central push relay (`hosted-push/`) for Play Store builds. New documents and reminders
   arrive without running an own push server; the relay only learns document numbers, titles are loaded from your
   own Paperless. The self-hosted push server remains fully supported and now coexists with it on one Paperless.

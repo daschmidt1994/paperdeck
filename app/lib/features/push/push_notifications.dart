@@ -8,6 +8,7 @@ import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite/sqflite.dart';
 
+import '../../core/distribution.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../updates/release_info.dart';
 import '../updates/update_prefs.dart';
@@ -68,8 +69,14 @@ Future<void> initNotifications([void Function(Json)? onTap, bool updates = false
   }
 }
 
-Future<bool> requestNotifications() async =>
-    await _android.requestNotificationsPermission() ?? false;
+/// Set as soon as the system permission was requested anywhere, so that no other flow asks again after a denial.
+const notificationPermissionAskedKey = 'notificationPermissionAsked';
+
+Future<bool> requestNotifications() async {
+  final granted = await _android.requestNotificationsPermission() ?? false;
+  await (await SharedPreferences.getInstance()).setBool(notificationPermissionAskedKey, true);
+  return granted;
+}
 
 Future<bool> notificationsEnabled() async => await _android.areNotificationsEnabled() ?? false;
 
@@ -161,6 +168,8 @@ Future<void> showPush(Json data) async {
   final event = PushPayload(data);
   final id = event.id;
   if (id == null || id.isEmpty || event.type == null) return;
+  // Google Play updates the app: a GitHub release announced by the own push server is not for this build.
+  if (event.type == 'app_update' && buildDistribution == Distribution.play) return;
   // The own push server and the app's update check must not announce the same release twice.
   final release = event.type == 'app_update' ? Version.tryParse('${data['release']}') : null;
   SharedPreferences? prefs;

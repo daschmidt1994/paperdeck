@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../core/distribution.dart';
 import '../../core/storage/app_settings.dart';
 import 'release_info.dart';
 import 'update_notification.dart';
@@ -215,8 +216,14 @@ class UpdateController extends Notifier<UpdateState> {
 
 final updateControllerProvider = NotifierProvider<UpdateController, UpdateState>(UpdateController.new);
 
-/// Whether the in-app updater exists on this platform (Android only). Overridden in tests.
-final updatesSupportedProvider = Provider<bool>((ref) => !kIsWeb && defaultTargetPlatform == TargetPlatform.android);
+/// Whether the in-app updater exists: the GitHub distribution on Android. Every updater entry point, the release
+/// check and the update notification are gated on this. Overridden in tests.
+final updatesSupportedProvider = Provider<bool>(
+  (ref) =>
+      !kIsWeb &&
+      defaultTargetPlatform == TargetPlatform.android &&
+      ref.watch(distributionProvider) == Distribution.github,
+);
 
 /// The release to offer, when it is newer than the installed version.
 final availableUpdateProvider = Provider<ReleaseInfo?>((ref) {
