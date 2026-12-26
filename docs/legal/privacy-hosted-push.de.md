@@ -1,12 +1,9 @@
 # Datenschutzerklärung – Paperdeck Push
 
-> **ENTWURF – vor Veröffentlichung vom Betreiber zu prüfen und zu vervollständigen (alle `XXX`).**
-> Keine Rechtsberatung.
-
-Stand: XXX
+Stand: 26. Dezember 2026
 
 ## 1. Verantwortlicher
-XXX (Name), XXX (Anschrift), Österreich. E-Mail: XXX
+Daniel Schmidt, Marchtrenk, Österreich. E-Mail: paperdeck@daschmidt.at
 
 ## 2. Worum es geht
 Paperdeck Push stellt Benachrichtigungen („neues Dokument“, Erinnerungen) an die App Paperdeck zu. Die Nutzung ist
@@ -25,7 +22,7 @@ Erinnerungstexte erhält der Dienst **nicht**.
 | Einmalwert (Nonce, als Hash) bei der Registrierung | Schutz vor Wiederholung | höchstens etwa 1 Stunde |
 | IP-Adresse | Schutz vor Missbrauch (Begrenzung der Anfragen) | nur im Arbeitsspeicher, nicht in der Datenbank oder in Protokollen |
 | Technische Protokolle mit gekürzten Kennungen (8 Zeichen), Fehlerarten | Betrieb und Fehlersuche | rotierend, höchstens 30 MB je Dienst |
-| Sicherungskopien der Datenbank | Wiederherstellung | XXX Tage (Voreinstellung: 14 tägliche Kopien) |
+| Sicherungskopien der Datenbank | Wiederherstellung | derzeit keine; werden sie eingerichtet, höchstens 14 Tage |
 
 **Benutzernamen im Klartext:** Dein Paperless und die App übermitteln den Benutzernamen (bei Meldungen: den des
 Dokumentbesitzers, auch wenn diese Person die App nicht nutzt). Er wird im Arbeitsspeicher sofort in den Prüfwert
@@ -46,7 +43,7 @@ Datenbank geprüft werden, ob sie zu einem Prüfwert passt (pseudonyme Daten).
 - **netcup GmbH**, Deutschland: Hosting des Servers.
 
 Bei Google kann eine Übermittlung in die USA stattfinden, gestützt auf das EU-US Data Privacy Framework bzw.
-Standardvertragsklauseln (XXX: vom Betreiber zu bestätigen). Darüber hinaus werden keine Daten weitergegeben. Es
+Standardvertragsklauseln. Darüber hinaus werden keine Daten weitergegeben. Es
 gibt keine Werbung, keine Analyse- oder Trackingdienste und keine automatisierte Entscheidung mit rechtlicher
 Wirkung.
 

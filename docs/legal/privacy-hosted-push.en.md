@@ -1,11 +1,9 @@
 # Privacy Policy – Paperdeck Push
 
-> **DRAFT – to be reviewed and completed by the operator before publication (every `XXX`).** Not legal advice.
-
-Last updated: XXX
+Last updated: 26 December 2026
 
 ## 1. Controller
-XXX (name), XXX (address), Austria. E-mail: XXX
+Daniel Schmidt, Marchtrenk, Austria. E-mail: paperdeck@daschmidt.at
 
 ## 2. What this is about
 Paperdeck Push delivers notifications ("new document", reminders) to the Paperdeck app. Using it is optional. The
@@ -24,7 +22,7 @@ correspondents, tags or reminder texts.
 | One-time value (nonce, hashed) during registration | replay protection | about 1 hour at most |
 | IP address | abuse protection (request limits) | in memory only, not in the database or logs |
 | Technical logs with shortened ids (8 characters), error types | operation and troubleshooting | rotating, at most 30 MB per service |
-| Database backups | recovery | XXX days (default: 14 daily copies) |
+| Database backups | recovery | none at present; if set up, at most 14 days |
 
 **User names in clear text:** your Paperless and the app send the user name (for document messages: that of the
 document owner, even if that person does not use the app). It is turned into the hash in memory immediately and is
@@ -43,8 +41,7 @@ neither stored nor logged. Someone with access to the database could test whethe
   and device are genuine.
 - **netcup GmbH**, Germany: server hosting.
 
-Google may transfer data to the USA, based on the EU-US Data Privacy Framework or standard contractual clauses
-(XXX: to be confirmed by the operator). No other data is passed on. There is no advertising, analytics or tracking,
+Google may transfer data to the USA, based on the EU-US Data Privacy Framework or standard contractual clauses. No other data is passed on. There is no advertising, analytics or tracking,
 and no automated decision with legal effect.
 
 ## 6. Deletion
