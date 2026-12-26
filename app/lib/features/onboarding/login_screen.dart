@@ -10,6 +10,7 @@ import '../../core/api/api_exception.dart';
 import '../../core/api/http_factory.dart';
 import '../../core/api/server_account.dart';
 import '../../core/widgets/common.dart';
+import '../../core/widgets/language_button.dart';
 
 enum _Method { password, token }
 
@@ -193,7 +194,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   Widget build(BuildContext context) {
     final l = context.l10n;
     return Scaffold(
-      appBar: widget.addAccount ? AppBar() : null,
+      appBar: widget.addAccount ? AppBar(actions: const [LanguageButton(compact: true)]) : null,
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
@@ -201,9 +202,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             child: Form(
               key: _form,
               child: ListView(
-                padding: const EdgeInsets.fromLTRB(24, 32, 24, 32),
+                padding: EdgeInsets.fromLTRB(24, widget.addAccount ? 32 : 8, 24, 32),
                 children: [
                   if (!widget.addAccount) ...[
+                    const Align(alignment: AlignmentDirectional.centerEnd, child: LanguageButton()),
                     Center(child: IconTileLarge(icon: Icons.description_outlined)),
                     const SizedBox(height: 24),
                   ],

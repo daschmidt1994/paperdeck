@@ -1,10 +1,9 @@
 import 'dart:async';
-import 'dart:ui';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/storage/app_settings.dart';
+import '../../../core/i18n/app_language.dart';
 import '../push_bootstrap.dart';
 import '../push_notifications.dart';
 
@@ -31,10 +30,7 @@ class HostedPlatform {
 final hostedPlatformProvider = Provider<HostedPlatform>((_) => const HostedPlatform());
 
 /// Language of notification texts: the app setting, else the device (German or English).
-final hostedLocaleProvider = Provider<String>((ref) {
-  final code = ref.watch(appSettingsProvider).localeCode ?? PlatformDispatcher.instance.locale.languageCode;
-  return code == 'de' ? 'de' : 'en';
-});
+final hostedLocaleProvider = Provider<String>((ref) => ref.watch(appLanguageProvider));
 
 /// Instance ids of `test` pushes that arrived while the app was running.
 final hostedTestArrivalsProvider = Provider<StreamController<String>>((ref) {

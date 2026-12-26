@@ -425,6 +425,14 @@
   "labelsEditDocumentType": "Edit document type",
   "labelsEditStoragePath": "Edit storage path",
   "labelsEditField": "Edit field",
+  "languageButton": "Language: {name}",
+  "@languageButton": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "mergeTitle": "Merge",
   "mergeMetadata": "Take metadata from",
   "mergeNone": "None",

@@ -7,6 +7,9 @@ und [Semantic Versioning](https://semver.org/lang/de/). Die Daten geben die Ver�
 
 ### Hinzugefügt
 
+- Du kannst die Sprache (Systemstandard, Deutsch, English) schon vor der Anmeldung wählen, ab Android 13 auch unter
+  Android-Einstellungen › Apps › Paperdeck › Sprache. Beide Stellen bleiben gleich, und Home-Screen-Widgets und
+  Benachrichtigungen folgen deiner Wahl.
 - Paperdeck ist jetzt auch für Google Play vorbereitet. Diese Variante hat keinen eigenen Updater (der Store
   übernimmt die Updates); die APK aus den GitHub-Releases behält ihn.
 - „Was ist neu“ zeigt die Versionshinweise einmal nach einem Update und bleibt unter Einstellungen › Hilfe & Info
@@ -23,6 +26,8 @@ und [Semantic Versioning](https://semver.org/lang/de/). Die Daten geben die Ver�
 
 ### Geändert
 
+- Ist dein Gerät auf eine andere Sprache als Deutsch oder Englisch eingestellt, erscheint Paperdeck jetzt auf
+  Englisch statt auf Deutsch.
 - Tippst du auf eine Benachrichtigung, wird sie entfernt und das Ereignis als gelesen markiert; liest du es im
   Benachrichtigungsverlauf, verschwindet die Benachrichtigung ebenfalls.
 

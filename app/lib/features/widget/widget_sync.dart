@@ -54,7 +54,8 @@ final widgetSnapshotProvider = Provider<WidgetSnapshot?>((ref) {
   final session = ref.watch(sessionProvider);
   if (!session.hasValue) return null;
   final active = session.requireValue.active;
-  if (active == null || !session.requireValue.isLoggedIn) return const WidgetSnapshot.signedOut();
+  final language = ref.watch(appSettingsProvider.select((s) => s.localeCode)) ?? '';
+  if (active == null || !session.requireValue.isLoggedIn) return WidgetSnapshot.signedOut(language: language);
   final showTitles = ref.watch(appSettingsProvider.select((s) => s.widgetShowTitles));
   final stats = ref.watch(statisticsProvider);
   final titles = showTitles ? ref.watch(widgetInboxProvider) : const AsyncData(<WidgetDocument>[]);
@@ -69,6 +70,7 @@ final widgetSnapshotProvider = Provider<WidgetSnapshot?>((ref) {
     updatedAt: loaded.updatedAt ?? DateTime.now(),
     showTitles: showTitles,
     titles: titles.value ?? const [],
+    language: language,
   );
 });
 
