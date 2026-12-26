@@ -1,6 +1,8 @@
 {
 	# Error messages quote the failing request: strip everything that could identify a person or leak a secret.
 	log default {
+		# The container healthcheck polls the admin API every 30 s; those lines carry no information.
+		exclude admin.api
 		format filter {
 			wrap json
 			fields {
