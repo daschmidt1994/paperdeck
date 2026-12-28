@@ -12,6 +12,7 @@ import 'package:paperdeck/core/api/paperless_client.dart';
 import 'package:paperdeck/core/api/server_account.dart';
 import 'package:paperdeck/core/storage/app_settings.dart';
 import 'package:paperdeck/core/storage/cache_db.dart';
+import 'package:paperdeck/features/sync/offline_storage.dart';
 import 'package:paperdeck/core/widgets/common.dart';
 import 'package:paperdeck/features/documents/document_detail_screen.dart';
 import 'package:paperdeck/features/documents/document_files.dart';
@@ -55,6 +56,7 @@ void main() {
   late FakeAdapter adapter;
   late SharedPreferences prefs;
   late ProviderContainer container;
+  late Directory offlineRoot;
   const path = '/api/documents/';
   const item = {'id': 1, 'title': 'Invoice'};
   Iterable<RecordedRequest> requests() => adapter.requests.where((r) => r.path == path);
@@ -64,6 +66,7 @@ void main() {
     SharedPreferences.setMockInitialValues({'autoSyncOnStart': false});
     prefs = await SharedPreferences.getInstance();
     db = await CacheDb.open(inMemoryDatabasePath, factory: databaseFactoryFfiNoIsolate);
+    offlineRoot = Directory.systemTemp.createTempSync('paperdeck-offline');
     adapter = FakeAdapter();
     for (final endpoint in ['correspondents', 'document_types', 'storage_paths', 'custom_fields']) {
       adapter.on('GET', '/api/$endpoint/', (_) => FakeResponse(200, json: {'results': []}));
@@ -96,6 +99,7 @@ void main() {
         sharedPreferencesProvider.overrideWithValue(prefs),
         cacheDbProvider.overrideWithValue(db),
         sessionProvider.overrideWith(() => _Session(adapter)),
+        offlineRootProvider.overrideWithValue(() async => offlineRoot),
       ],
       // Shell providers (inbox badge, statistics) hit routes this fake does not serve; no retry timers in tests.
       retry: (_, _) => null,
@@ -104,6 +108,7 @@ void main() {
   tearDown(() async {
     container.dispose();
     await db.close();
+    offlineRoot.deleteSync(recursive: true);
   });
 
   Future<void> show(WidgetTester tester, Widget child) async {
@@ -328,6 +333,51 @@ void main() {
     } finally {
       dir.deleteSync(recursive: true);
     }
+  });
+
+  testWidgets('Keep offline downloads one document, marks it in the list and can be removed again', (t) async {
+    adapter.on('GET', '${path}1/', (_) => FakeResponse(200, json: {...item, 'mime_type': 'image/jpeg'}));
+    adapter.on('GET', '${path}1/download/', (_) => FakeResponse(200, bytes: utf8.encode('scan')));
+    await show(t, const DocumentDetailScreen(documentId: 1));
+    await t.tap(find.byIcon(Icons.more_vert));
+    await t.pumpAndSettle();
+    expect(find.text('Remove offline copy'), findsNothing);
+    await t.tap(find.text('Keep offline'));
+    OfflineDoc? copy;
+    bool busy() => find.byType(LinearProgressIndicator).evaluate().isNotEmpty;
+    for (var i = 0; i < 100 && (copy == null || busy()); i++) {
+      await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+      await t.pump(const Duration(milliseconds: 50));
+      copy = await t.runAsync<OfflineDoc?>(() => db.offline('a', 1));
+    }
+    await t.pump(const Duration(milliseconds: 100));
+    expect(copy, isNotNull);
+    expect(File(copy!.path).readAsStringSync(), 'scan');
+    expect(container.read(appSettingsProvider).offlineEnabled, isTrue);
+
+    for (var i = 0; i < 20; i++) {
+      await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 10)));
+      await t.pump(const Duration(milliseconds: 300)); // offline ids reload, snack bar leaves
+    }
+    await t.tap(find.byIcon(Icons.more_vert));
+    await t.pumpAndSettle();
+    expect(find.text('Keep offline'), findsNothing);
+    await t.tap(find.text('Remove offline copy'));
+    for (var i = 0; i < 100 && (busy() || await t.runAsync(() => db.offline('a', 1)) != null); i++) {
+      await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+      await t.pump();
+    }
+    await t.pump(const Duration(milliseconds: 100));
+    expect(await t.runAsync(() => db.offline('a', 1)), isNull);
+    expect(File(copy.path).existsSync(), isFalse);
+  });
+
+  testWidgets('the document list marks documents kept offline', (t) async {
+    final local = File('${offlineRoot.path}/1.pdf')..writeAsStringSync('%PDF-');
+    await db.putOffline('a', 1, local.path, 5, null);
+    await show(t, const DocumentsScreen());
+    expect(find.text('Invoice'), findsOneWidget);
+    expect(find.byIcon(Icons.offline_pin), findsOneWidget);
   });
 
   testWidgets('a switch never repeats the previous account search on the next server', (t) async {

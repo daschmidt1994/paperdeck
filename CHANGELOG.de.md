@@ -5,6 +5,12 @@ und [Semantic Versioning](https://semver.org/lang/de/). Die Daten geben die Ver�
 
 ## [Unreleased]
 
+### Hinzugefügt
+
+- „Offline verfügbar machen“ im Menü eines Dokuments speichert genau dieses Dokument auf dem Gerät, auch ohne
+  automatische Downloads. Offline-Dokumente sind in der Liste markiert, und unter Einstellungen › Synchronisierung &
+  Speicher › Offline-Dokumente siehst du sie mit ihrer Größe und kannst sie wieder entfernen. Die Synchronisierung hält sie aktuell.
+
 ## [0.1.16] - 2026-12-28
 
 ### Hinzugefügt

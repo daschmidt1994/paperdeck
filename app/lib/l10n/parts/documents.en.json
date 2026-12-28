@@ -129,5 +129,10 @@
         "type": "String"
       }
     }
-  }
+  },
+  "docsKeepOffline": "Keep offline",
+  "docsRemoveOffline": "Remove offline copy",
+  "docsKeptOffline": "Available offline",
+  "docsRemovedOffline": "Offline copy removed",
+  "docsOfflineBadge": "Available offline"
 }

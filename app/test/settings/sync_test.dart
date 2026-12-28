@@ -7,10 +7,12 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:paperdeck/core/accounts/session.dart';
+import 'package:paperdeck/core/api/models.dart';
 import 'package:paperdeck/core/api/paperless_client.dart';
 import 'package:paperdeck/core/api/server_account.dart';
 import 'package:paperdeck/core/storage/app_settings.dart';
 import 'package:paperdeck/core/storage/cache_db.dart';
+import 'package:paperdeck/core/storage/offline_ids.dart';
 import 'package:paperdeck/core/widgets/document_thumbnail.dart';
 import 'package:paperdeck/features/sync/offline_storage.dart';
 import 'package:paperdeck/features/sync/sync_service.dart';
@@ -139,6 +141,39 @@ void main() {
     expect(await db.offline('a', 2), isNull);
     expect(await db.get('a', offlineKey(2)), isNull);
     expect((await db.logs('a')).first['message'], 'complete');
+  });
+
+  test('Keep offline stores one document, sync keeps it current, removing it sticks', () async {
+    final settings = container.read(appSettingsProvider.notifier);
+    await settings.update((s) => s.copyWith(offlineEnabled: false, offlineAutoDownload: false));
+    wifi = false; // an explicit "Keep offline" ignores the Wi-Fi-only rule
+    await sync.keepOffline(
+      Document(id: 2, title: 'Résumé', modified: DateTime.parse(modified), originalFileName: 'doc.jpg'),
+    );
+    expect(container.read(appSettingsProvider).offlineEnabled, isTrue, reason: 'keeping a document turns storage on');
+    expect(downloads, 1);
+    expect(await db.offline('a', 1), isNull);
+    final two = File((await db.offline('a', 2))!.path);
+    expect(await two.exists(), isTrue);
+    expect((await db.get('a', offlineKey(2)))!.value, containsPair('title', 'Résumé'));
+    expect(await container.read(offlineIdsProvider.future), {2});
+
+    wifi = true;
+    await sync.syncNow();
+    expect(downloads, 1, reason: 'intact copy, other documents are not fetched');
+    modified = '2026-02-01T10:00:00Z';
+    await sync.syncNow();
+    expect(downloads, 2, reason: 'a changed document is refreshed');
+    expect(await db.offline('a', 1), isNull);
+
+    await sync.dropOffline(2);
+    expect(await db.offline('a', 2), isNull);
+    expect(await db.get('a', offlineKey(2)), isNull);
+    expect(await two.exists(), isFalse);
+    expect(await container.read(offlineIdsProvider.future), isEmpty);
+    modified = '2026-03-01T10:00:00Z';
+    await sync.syncNow();
+    expect(downloads, 2, reason: 'a removed copy is not downloaded again');
   });
 
   test('Wi-Fi policy gates downloads, and manual repair works with automatic downloading off', () async {

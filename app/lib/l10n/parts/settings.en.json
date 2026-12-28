@@ -140,7 +140,7 @@
   "settingsWifiRequired": "Connect to Wi-Fi to finish downloading",
   "settingsOfflineHint": "Keep saved documents up to date on this device",
   "settingsDownloadAll": "Automatic downloads",
-  "settingsDownloadAllHint": "Download all documents during sync",
+  "settingsDownloadAllHint": "Download all documents during sync. Without this, only documents marked “Keep offline” are stored.",
   "settingsWifiHint": "Limit document downloads to Wi-Fi",
   "settingsRepair": "Download missing files",
   "settingsRepairHint": "Retry failed downloads and replace outdated copies",
@@ -164,5 +164,18 @@
   "settingsStorageBusy": "Wait until the storage operation finishes.",
   "settingsScanMode": "Default image mode",
   "settingsScanTrim": "Trim edges automatically",
-  "settingsScanTrimHint": "Removes leftover background around scanned pages"
+  "settingsScanTrimHint": "Removes leftover background around scanned pages",
+  "settingsOfflineDocs": "Offline documents",
+  "settingsOfflineDocsHint": "{count, plural, =0{None yet – use “Keep offline” in a document’s menu} =1{1 document · {size}} other{{count} documents · {size}}}",
+  "@settingsOfflineDocsHint": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsOfflineDocsEmpty": "No offline documents. Open a document and choose “Keep offline” in its menu."
 }

@@ -5,6 +5,12 @@ and [Semantic Versioning](https://semver.org/). Dates indicate publication.
 
 ## [Unreleased]
 
+### Added
+
+- "Keep offline" in a document's menu stores just that document on the device, also without automatic downloads.
+  Offline documents show a badge in the list, and Settings › Sync & storage › Offline documents lists them with
+  their size and lets you remove them. Syncs keep them up to date.
+
 ## [0.1.16] - 2026-12-28
 
 ### Added
