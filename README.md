@@ -237,4 +237,8 @@ HTTPS verwenden. Token, zusätzliche Headerwerte und Client-Zertifikate liegen i
 
 Mit Push erhält der selbst betriebene Server Zugriff auf die freigegebenen Paperless-Daten. Der gewählte Zustelldienst verarbeitet Benachrichtigungen. Für vertrauliche Dokumente die verborgene oder minimale Detailstufe wählen und Vorschauen auf dem Sperrbildschirm begrenzen. Der optionale GitHub-Updatecheck ist im Compose-Beispiel deaktiviert. Die Android-App fragt nur für die Update-Prüfung GitHub ab. Die automatische Prüfung lässt sich unter **Einstellungen → Hilfe & Info** ausschalten. Paperdeck enthält keine Telemetrie und keine Werbung. Bei Geräteverlust beide Token widerrufen und die Geräteregistrierung entfernen.
 
+## Unterstützen
+
+Paperdeck ist kostenlos und quelloffen. Wenn dir die App hilft, freut sich der Entwickler über einen Kaffee: [PayPal](https://www.paypal.me/daschmidt94). Die GitHub-Version der App verlinkt das auch unter **Einstellungen → Hilfe & Info**; die Play-Store- und iOS-Version enthalten wegen der Store-Regeln keinen Spendenlink.
+
 [Sicherheitsprobleme melden](SECURITY.md) · [Mitwirken](CONTRIBUTING.md) · [Technische Entscheidungen](docs/dev/decisions.md) · [GPL-3.0-only](LICENSE)

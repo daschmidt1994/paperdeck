@@ -180,6 +180,8 @@
   "docsQuickSearch": "Tags, Korrespondenten, Typen suchen …",
   "docsQuickShowAll": "{count} weitere",
   "docsQuickCreateTag": "Tag „{name}“ anlegen",
+  "donateTitle": "Paperdeck unterstützen",
+  "donateHint": "Paperdeck ist kostenlos und quelloffen. Spendier dem Entwickler einen Kaffee über PayPal.",
   "hostedpushTitle": "Paperdeck Push",
   "hostedpushRecommended": "Paperdeck Push (empfohlen)",
   "hostedpushRecommendedHint": "In einer Minute eingerichtet, ohne Konto und eigenen Server",

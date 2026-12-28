@@ -5,6 +5,11 @@ and [Semantic Versioning](https://semver.org/). Dates indicate publication.
 
 ## [Unreleased]
 
+### Added
+
+- The GitHub build offers "Support Paperdeck" under Settings › Help & info, which opens the developer's PayPal
+  page. Play Store and iOS builds have no donation link, as the store rules require.
+
 ## [0.1.15] - 2026-12-26
 
 ### Added
