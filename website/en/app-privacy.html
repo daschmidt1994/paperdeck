@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>App privacy policy – Paperdeck</title>
+<link rel="alternate" hreflang="de" href="https://paperdeck.de/app-datenschutz">
+<link rel="icon" href="/img/favicon-32.png" sizes="32x32">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="/en/"><img src="/img/icon-512.png" alt="" width="32" height="32">Paperdeck</a>
+    <nav aria-label="Main navigation"><a href="/en/">Home</a><a class="lang" href="/app-datenschutz" hreflang="de" lang="de">Deutsch</a></nav>
+  </div>
+</header>
+<main class="legal">
+  <div class="wrap">
+    <h1>Privacy policy of the Paperdeck app</h1>
+    <p>This policy applies to the <b>Paperdeck</b> app for Android (Google Play and GitHub builds). Paperdeck is a client for your own Paperless-ngx server. We do not run any server that receives your documents or credentials.</p>
+
+    <h2>Controller</h2>
+    <address>Daniel Schmidt, Marchtrenk, Austria<br>E-mail: <a href="mailto:paperdeck@daschmidt.at">paperdeck@daschmidt.at</a></address>
+
+    <h2>Your Paperless-ngx server</h2>
+    <p>The app only connects to the Paperless-ngx server whose address you enter. Your sign-in, searches, edits and uploaded files go there. You or the operator of that server are responsible for it; we do not receive this data.</p>
+
+    <h2>Data on your device</h2>
+    <ul>
+      <li><b>Credentials</b> (API token, extra headers, client certificates) are stored encrypted in your device's Android Keystore.</li>
+      <li><b>Cache</b>: document lists, metadata, thumbnails and documents you make available offline are stored locally. They are deleted when you sign out or uninstall. If you have Android backup to your Google account turned on, Android may include this cache in it; credentials are not usable from a backup because the Keystore key never leaves the device.</li>
+      <li><b>Camera</b>: used only for the document and receipt scanner when you start it. Images go only to your Paperless server.</li>
+      <li><b>Biometrics</b>: the app lock uses Android's device authentication. The app never receives fingerprint or face data.</li>
+    </ul>
+
+    <h2>Notifications (optional)</h2>
+    <p>Only if you turn on notifications is data sent to the push service you choose:</p>
+    <ul>
+      <li><b>Paperdeck Push</b> (run by us): a random installation id, the Firebase Cloud Messaging push token, document numbers and reminder times. At registration Google's Play Integrity API checks that the app is genuine. Details: <a href="https://push.paperdeck.de/privacy">Paperdeck Push privacy policy</a>.</li>
+      <li><b>Your own push server</b> or UnifiedPush/ntfy: data goes to the server you enter yourself. We receive nothing.</li>
+    </ul>
+    <p>Google (Firebase Cloud Messaging, Play Integrity) acts as a service provider; data may be transferred to the USA (EU-US Data Privacy Framework or standard contractual clauses).</p>
+
+    <h2>Update check (GitHub build only)</h2>
+    <p>The build distributed via GitHub asks GitHub (api.github.com) whether a new version is available, so GitHub sees your IP address. You can turn the check off under Settings › Help &amp; info. The Google Play build does not contain this check.</p>
+
+    <h2>What the app does not do</h2>
+    <p>No ads, no analytics or tracking services, no crash reports to us, no account with us, no selling or sharing of data.</p>
+
+    <h2>Legal basis</h2>
+    <p>Art. 6(1)(b) GDPR (providing the features you use) and Art. 6(1)(f) GDPR (security, e.g. integrity checks).</p>
+
+    <h2>Deletion</h2>
+    <p>Delete local data by signing out in the app or uninstalling it. Delete push data by signing off from Paperdeck Push in the app; periods and details are in the Paperdeck Push privacy policy. You can also send requests to the e-mail address above.</p>
+
+    <h2>Your rights</h2>
+    <p>You have the right of access, rectification, erasure, restriction of processing, data portability and objection. Contact the e-mail address above. You may also lodge a complaint with the Austrian Data Protection Authority (Barichgasse 40–42, 1030 Vienna, <a href="https://www.dsb.gv.at">dsb.gv.at</a>).</p>
+
+    <p class="note">Last updated: 28 December 2026</p>
+  </div>
+</main>
+<footer>
+  <div class="wrap">
+    <a href="/en/">Home</a>
+    <a href="/impressum">Imprint</a>
+    <a href="/en/privacy">Website privacy</a>
+    <a href="https://push.paperdeck.de/privacy">Paperdeck Push privacy</a>
+  </div>
+</footer>
+</body>
+</html>
