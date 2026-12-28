@@ -37,6 +37,10 @@ Dokumente durchsuchen, ordnen, scannen und hochladen, offline weiterarbeiten, op
 
 Die Bilder entstehen aus den echten App-Oberflächen mit ausgedachten Beispieldaten ([so werden sie erzeugt](docs/dev/screenshots.md)).
 
+Startbildschirm-Widgets (Aufnahme vom Gerät, Servername ersetzt):
+
+<img src="docs/screenshots/widgets.png" width="190" alt="Startbildschirm-Widgets">
+
 </details>
 
 </div>
