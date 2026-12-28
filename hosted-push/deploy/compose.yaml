@@ -53,6 +53,7 @@ services:
     environment:
       HP_DOMAIN: "${HP_DOMAIN:?set HP_DOMAIN in .env}"
       HP_SITE_DOMAIN: "${HP_SITE_DOMAIN:-localhost}"
+      HP_DEMO_DOMAIN: "${HP_DEMO_DOMAIN:-demo.localhost}"
     ports:
       - "80:80"
       - "443:443"
