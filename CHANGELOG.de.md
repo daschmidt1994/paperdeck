@@ -5,6 +5,11 @@ und [Semantic Versioning](https://semver.org/lang/de/). Die Daten geben die Ver�
 
 ## [Unreleased]
 
+### Hinzugefügt
+
+- In der GitHub-Version findest du unter Einstellungen › Hilfe & Info „Paperdeck unterstützen“; das öffnet die
+  PayPal-Seite des Entwicklers. Play-Store- und iOS-Version haben wegen der Store-Regeln keinen Spendenlink.
+
 ## [0.1.15] - 2026-12-26
 
 ### Hinzugefügt

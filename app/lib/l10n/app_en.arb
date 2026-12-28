@@ -236,6 +236,8 @@
       }
     }
   },
+  "donateTitle": "Support Paperdeck",
+  "donateHint": "Paperdeck is free and open source. Buy the developer a coffee via PayPal.",
   "hostedpushTitle": "Paperdeck Push",
   "hostedpushRecommended": "Paperdeck Push (recommended)",
   "hostedpushRecommendedHint": "Ready in a minute, no account and no own server",
