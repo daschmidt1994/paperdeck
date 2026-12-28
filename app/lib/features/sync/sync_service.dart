@@ -14,6 +14,7 @@ import '../../core/api/paperless_client.dart';
 import '../../core/data/repository.dart';
 import '../../core/storage/app_settings.dart';
 import '../../core/storage/cache_db.dart';
+import '../../core/storage/offline_ids.dart';
 import 'offline_storage.dart';
 
 final wifiProvider = Provider<Future<bool> Function()>(
@@ -56,6 +57,7 @@ class SyncService extends Notifier<SyncProgress> {
       if (run.mounted) {
         state = const SyncProgress(SyncPhase.idle);
         ref.invalidate(storageUsageProvider);
+        ref.invalidate(offlineIdsProvider);
       }
     }
   }
@@ -120,6 +122,7 @@ class SyncService extends Notifier<SyncProgress> {
           unregister();
           state = SyncProgress(phase, checked: state.checked, total: state.total, error: error);
           ref.invalidate(storageUsageProvider);
+          ref.invalidate(offlineIdsProvider);
         }
       }
     }
@@ -155,7 +158,9 @@ class SyncService extends Notifier<SyncProgress> {
       for (final doc in result.results) {
         if (token.isCancelled) return SyncPhase.idle;
         if (doc.id <= 0 || !seen.add(doc.id)) throw ApiException(ApiErrorKind.server);
-        final old = existing.remove(doc.id);
+        var old = existing.remove(doc.id);
+        // The user may have removed the offline copy while this sync was running.
+        if (old != null && await db.offline(id, doc.id) == null) old = null;
         final modified = doc.modified?.toUtc().toIso8601String();
         final settings = ref.read(appSettingsProvider);
         if (!settings.offlineEnabled) return SyncPhase.idle;
@@ -196,6 +201,42 @@ class SyncService extends Notifier<SyncProgress> {
     }
     if (failure != null) throw failure;
     return wifiRequired ? SyncPhase.wifiRequired : SyncPhase.complete;
+  }
+
+  /// "Keep offline" for one document: download it now (also on cellular, the user asked for it) and turn offline
+  /// storage on if it was off. Later syncs keep the copy up to date and remove it when the document is deleted.
+  Future<void> keepOffline(Document doc) async {
+    final session = ref.read(sessionProvider).value;
+    final client = session?.client;
+    if (session == null || !session.isLoggedIn || client == null) throw ApiException(ApiErrorKind.unauthorized);
+    final id = session.active!.id;
+    final db = ref.read(cacheDbProvider);
+    if (!ref.read(appSettingsProvider).offlineEnabled) {
+      await ref.read(appSettingsProvider.notifier).update((s) => s.copyWith(offlineEnabled: true));
+    }
+    final dir = offlineDirectory(await ref.read(offlineRootProvider)(), id);
+    await dir.create(recursive: true);
+    final modified = doc.modified?.toUtc().toIso8601String();
+    await _download(client, doc, await db.offline(id, doc.id), dir, db, id, modified, CancelToken());
+    await db.put(id, offlineKey(doc.id), doc.toJson()..remove('content'));
+    if (ref.mounted) {
+      ref.invalidate(offlineIdsProvider);
+      ref.invalidate(storageUsageProvider);
+    }
+  }
+
+  /// Delete the offline copy of one document. With automatic downloads on, the next sync fetches it again.
+  Future<void> dropOffline(int docId) async {
+    final id = ref.read(activeAccountProvider).id;
+    final db = ref.read(cacheDbProvider);
+    final old = await db.offline(id, docId);
+    if (old != null) await _removeFile(offlineDirectory(await ref.read(offlineRootProvider)(), id), old.path);
+    await db.removeOffline(id, docId);
+    await db.raw.delete('kv_cache', where: 'account_id = ? AND key = ?', whereArgs: [id, offlineKey(docId)]);
+    if (ref.mounted) {
+      ref.invalidate(offlineIdsProvider);
+      ref.invalidate(storageUsageProvider);
+    }
   }
 
   Future<void> _download(

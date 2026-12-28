@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../api/models.dart';
 import '../data/repository.dart';
 import '../storage/app_settings.dart';
+import '../storage/offline_ids.dart';
 import 'common.dart';
 import 'document_thumbnail.dart';
 
@@ -45,6 +46,7 @@ class DocumentCard extends ConsumerWidget {
     final tags = document.tags.map((id) => lookup.tags[id]).whereType<Label>().toList();
     final version = document.modified?.toIso8601String() ?? '';
     final bg = selected ? context.colors.secondaryContainer : null;
+    final offline = ref.watch(offlineIdsProvider).value?.contains(document.id) ?? false;
 
     Widget thumbnail(Widget child) => hero ? Hero(tag: 'document-${document.id}', child: child) : child;
     if (mode == DocumentViewMode.grid) {
@@ -63,6 +65,19 @@ class DocumentCard extends ConsumerWidget {
                     thumbnail(DocumentThumbnail(docId: document.id, version: version, radius: 0)),
                     if (selected)
                       Positioned(top: 8, right: 8, child: Icon(Icons.check_circle, color: context.colors.primary)),
+                    if (offline)
+                      Positioned(
+                        top: 8,
+                        left: 8,
+                        child: Tooltip(
+                          message: context.l10n.docsOfflineBadge,
+                          child: CircleAvatar(
+                            radius: 12,
+                            backgroundColor: context.colors.surface,
+                            child: Icon(Icons.offline_pin, size: 18, color: context.colors.primary),
+                          ),
+                        ),
+                      ),
                   ],
                 ),
               ),
@@ -162,7 +177,7 @@ class DocumentCard extends ConsumerWidget {
                           style: context.text.bodyMedium?.copyWith(color: context.colors.onSurfaceVariant),
                         ),
                       ),
-                    if (document.created != null || document.archiveSerialNumber != null)
+                    if (document.created != null || document.archiveSerialNumber != null || offline)
                       Padding(
                         padding: const EdgeInsets.only(top: 2),
                         child: Wrap(
@@ -173,6 +188,7 @@ class DocumentCard extends ConsumerWidget {
                               fact(Icons.calendar_today_outlined, formatDate(context, document.created)),
                             if (document.archiveSerialNumber != null)
                               fact(Icons.tag, '${document.archiveSerialNumber}'),
+                            if (offline) fact(Icons.offline_pin, context.l10n.docsOfflineBadge),
                           ],
                         ),
                       ),
