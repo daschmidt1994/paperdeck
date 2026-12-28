@@ -24,6 +24,8 @@ services:
     environment:
       PAPERLESS_REDIS: redis://broker:6379
       PAPERLESS_URL: "https://${DEMO_DOMAIN:?set DEMO_DOMAIN in .env}"
+      # Caddy terminates TLS; without this the API builds "next" links with http://.
+      PAPERLESS_PROXY_SSL_HEADER: '["HTTP_X_FORWARDED_PROTO", "https"]'
       PAPERLESS_SECRET_KEY: "${DEMO_SECRET_KEY:?set DEMO_SECRET_KEY in .env}"
       PAPERLESS_ADMIN_USER: admin
       PAPERLESS_ADMIN_PASSWORD: "${DEMO_ADMIN_PASSWORD:?set DEMO_ADMIN_PASSWORD in .env}"
