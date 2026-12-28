@@ -13,6 +13,7 @@ import 'package:paperdeck/core/api/server_account.dart';
 import 'package:paperdeck/core/storage/app_settings.dart';
 import 'package:paperdeck/core/storage/cache_db.dart';
 import 'package:paperdeck/core/storage/offline_ids.dart';
+import 'package:paperdeck/core/storage/offline_views.dart';
 import 'package:paperdeck/core/widgets/document_thumbnail.dart';
 import 'package:paperdeck/features/sync/offline_storage.dart';
 import 'package:paperdeck/features/sync/sync_service.dart';
@@ -174,6 +175,113 @@ void main() {
     modified = '2026-03-01T10:00:00Z';
     await sync.syncNow();
     expect(downloads, 2, reason: 'a removed copy is not downloaded again');
+  });
+
+  test('offline views download their documents and drop copies that leave every view, pinned ones stay', () async {
+    var inView = [2];
+    var withAll = true;
+    adapter.on(
+      'GET',
+      '/api/saved_views/',
+      (_) => FakeResponse(
+        200,
+        json: {
+          'results': [
+            {
+              'id': 7,
+              'name': 'Trip',
+              'filter_rules': [
+                {'rule_type': 6, 'value': '3'},
+              ],
+            },
+            {'id': 8, 'name': 'Other', 'filter_rules': []},
+          ],
+        },
+      ),
+    );
+    final listing = adapter.routes['GET /api/documents/']!;
+    adapter.on('GET', '/api/documents/', (r) {
+      if (r.query['tags__id__all'] != '3') return listing(r);
+      expect(r.query['fields'], 'id');
+      if (withAll) return FakeResponse(200, json: {'count': inView.length, 'all': inView, 'results': []});
+      // Without `all` the ids are paged.
+      final page = int.parse(r.query['page']);
+      final size = int.parse(r.query['page_size']);
+      final slice = inView.skip((page - 1) * size).take(size).toList();
+      return FakeResponse(
+        200,
+        json: {
+          'count': inView.length,
+          if (page * size < inView.length) 'next': 'next',
+          'results': [for (final id in slice) {'id': id}],
+        },
+      );
+    });
+    await container.read(appSettingsProvider.notifier).update((s) => s.copyWith(offlineAutoDownload: false));
+    await container.read(offlineViewsProvider.notifier).set({7});
+    final prefs = container.read(sharedPreferencesProvider);
+    expect(prefs.getStringList('offlineViews.a'), ['7'], reason: 'stored per account');
+
+    await sync.syncNow();
+    expect(container.read(syncServiceProvider).error, isNull);
+    expect(downloads, 1);
+    expect(await db.offline('a', 1), isNull, reason: 'not in the view');
+    final two = (await db.offline('a', 2))!;
+    expect(two.viaView, isTrue);
+
+    // Pin document 1 by hand, then document 2 leaves the view (e.g. a workflow removed the tag).
+    await sync.keepOffline(Document(id: 1, title: 'Résumé', modified: DateTime.parse(modified)));
+    expect((await db.offline('a', 1))!.viaView, isFalse);
+    inView = [];
+    withAll = false;
+    await sync.syncNow();
+    expect(container.read(syncServiceProvider).error, isNull);
+    expect(await db.offline('a', 2), isNull);
+    expect(await File(two.path).exists(), isFalse);
+    expect(await db.get('a', offlineKey(2)), isNull);
+    expect(await db.offline('a', 1), isNotNull, reason: 'pinned copies are never pruned by views');
+
+    // Back in the view, found through paging this time.
+    inView = [1, 2];
+    await sync.syncNow();
+    expect((await db.offline('a', 2))!.viaView, isTrue);
+    expect((await db.offline('a', 1))!.viaView, isFalse, reason: 'a pinned copy stays pinned');
+
+    // A failing view lookup fails the sync and keeps every copy.
+    adapter.on('GET', '/api/documents/', (r) => r.query['tags__id__all'] == '3' ? FakeResponse(500) : listing(r));
+    await sync.syncNow();
+    expect(container.read(syncServiceProvider).phase, SyncPhase.failed);
+    expect((await db.offlineDocs('a')).length, 2);
+
+    // Unselecting the view removes its copies on the next sync.
+    await container.read(offlineViewsProvider.notifier).set({});
+    adapter.on('GET', '/api/documents/', listing);
+    await sync.syncNow();
+    expect(await db.offline('a', 2), isNull);
+    expect(await db.offline('a', 1), isNotNull);
+    expect(prefs.getStringList('offlineViews.a'), isNull);
+  });
+
+  test('database version 2 gains the view flag and keeps old copies pinned', () async {
+    final path = '${root.path}/v2.db';
+    final old = await databaseFactoryFfi.openDatabase(
+      path,
+      options: OpenDatabaseOptions(
+        version: 2,
+        onCreate: (d, _) async {
+          await d.execute('''
+            CREATE TABLE offline_docs(account_id TEXT NOT NULL, doc_id INTEGER NOT NULL, path TEXT NOT NULL,
+              size INTEGER NOT NULL, modified TEXT, downloaded_at INTEGER NOT NULL, PRIMARY KEY(account_id, doc_id))''');
+          await d.insert('offline_docs', {'account_id': 'a', 'doc_id': 5, 'path': 'x', 'size': 1, 'downloaded_at': 0});
+        },
+      ),
+    );
+    await old.close();
+    final upgraded = await CacheDb.open(path, factory: databaseFactoryFfi);
+    addTearDown(upgraded.close);
+    expect((await upgraded.offline('a', 5))!.viaView, isFalse);
+    await upgraded.putOffline('a', 6, 'y', 1, null, viaView: true);
+    expect((await upgraded.offline('a', 6))!.viaView, isTrue);
   });
 
   test('Wi-Fi policy gates downloads, and manual repair works with automatic downloading off', () async {

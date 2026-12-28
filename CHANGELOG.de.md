@@ -5,6 +5,14 @@ und [Semantic Versioning](https://semver.org/lang/de/). Die Daten geben die Ver�
 
 ## [Unreleased]
 
+### Hinzugefügt
+
+- Offline-Ansichten: Unter Einstellungen › Synchronisierung & Speicher › Offline-Ansichten wählst du gespeicherte
+  Ansichten, deren Dokumente auf dem Gerät bleiben. Die Synchronisierung lädt neue Treffer und löscht die Kopie
+  wieder, sobald ein Dokument aus allen gewählten Ansichten herausfällt, etwa wenn ein Workflow den Tag eines
+  abgelaufenen Tickets entfernt. Was du „offline verfügbar“ gemacht hast, bleibt immer. Für einen Tag legst du einfach
+  eine Ansicht mit diesem Tag als Filter an.
+
 ## [0.1.17] - 2026-12-28
 
 ### Hinzugefügt

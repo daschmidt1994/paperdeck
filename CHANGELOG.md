@@ -5,6 +5,13 @@ and [Semantic Versioning](https://semver.org/). Dates indicate publication.
 
 ## [Unreleased]
 
+### Added
+
+- Offline views: under Settings › Sync & storage › Offline views you pick saved views whose documents stay on the
+  device. Syncs download new matches and remove a copy again once its document has left every selected view, for
+  example when a workflow removes the tag of an expired ticket. Documents kept with "Keep offline" always stay. To
+  keep a tag offline, create a saved view filtered on that tag.
+
 ## [0.1.17] - 2026-12-28
 
 ### Added

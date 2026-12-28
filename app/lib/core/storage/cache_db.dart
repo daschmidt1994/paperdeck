@@ -13,7 +13,7 @@ class CacheDb {
   final Database _db;
   Database get raw => _db;
 
-  static const _version = 2;
+  static const _version = 3;
 
   static Future<CacheDb> open(String path, {DatabaseFactory? factory}) async {
     final f = factory ?? databaseFactory;
@@ -23,6 +23,8 @@ class CacheDb {
         version: _version,
         onUpgrade: (db, from, _) async {
           if (from < 2) await _createReminderTables(db);
+          // Copies stored before version 3 were kept by hand or by automatic downloads: they stay pinned.
+          if (from < 3) await db.execute('ALTER TABLE offline_docs ADD COLUMN via_view INTEGER NOT NULL DEFAULT 0');
         },
         onCreate: (db, _) async {
           await _createReminderTables(db);
@@ -41,6 +43,7 @@ class CacheDb {
               size INTEGER NOT NULL,
               modified TEXT,
               downloaded_at INTEGER NOT NULL,
+              via_view INTEGER NOT NULL DEFAULT 0,
               PRIMARY KEY(account_id, doc_id))''');
           await db.execute('''
             CREATE TABLE upload_queue(
@@ -198,15 +201,24 @@ class CacheDb {
 
   // ----------------------------------------------------------- offline documents
 
-  Future<void> putOffline(String accountId, int docId, String path, int size, String? modified) =>
-      _db.insert('offline_docs', {
-        'account_id': accountId,
-        'doc_id': docId,
-        'path': path,
-        'size': size,
-        'modified': modified,
-        'downloaded_at': DateTime.now().millisecondsSinceEpoch,
-      }, conflictAlgorithm: ConflictAlgorithm.replace);
+  /// [viaView]: stored only because the document matches an offline view, so a sync removes it again once the
+  /// document leaves every offline view. Copies kept by hand or by automatic downloads use false.
+  Future<void> putOffline(
+    String accountId,
+    int docId,
+    String path,
+    int size,
+    String? modified, {
+    bool viaView = false,
+  }) => _db.insert('offline_docs', {
+    'account_id': accountId,
+    'doc_id': docId,
+    'path': path,
+    'size': size,
+    'modified': modified,
+    'downloaded_at': DateTime.now().millisecondsSinceEpoch,
+    'via_view': viaView ? 1 : 0,
+  }, conflictAlgorithm: ConflictAlgorithm.replace);
 
   Future<OfflineDoc?> offline(String accountId, int docId) async {
     final rows = await _db.query(
@@ -349,6 +361,7 @@ class OfflineDoc {
     required this.size,
     this.modified,
     required this.downloadedAt,
+    this.viaView = false,
   });
 
   final String accountId;
@@ -358,6 +371,9 @@ class OfflineDoc {
   final String? modified;
   final DateTime downloadedAt;
 
+  /// Stored because of an offline view, not pinned (see [CacheDb.putOffline]).
+  final bool viaView;
+
   factory OfflineDoc.fromRow(Map<String, Object?> r) => OfflineDoc(
     accountId: r['account_id'] as String,
     docId: r['doc_id'] as int,
@@ -365,5 +381,6 @@ class OfflineDoc {
     size: r['size'] as int,
     modified: r['modified'] as String?,
     downloadedAt: DateTime.fromMillisecondsSinceEpoch(r['downloaded_at'] as int),
+    viaView: r['via_view'] == 1,
   );
 }
