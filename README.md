@@ -66,6 +66,8 @@ Offene Punkte stehen in der [TODO-Liste](TODO.md), Änderungen im [Changelog](CH
 
 ## App installieren
 
+> **Ohne eigenen Server ausprobieren:** In der App als Server `https://demo.paperdeck.de` eintragen und mit Benutzer `demo`, Passwort `paperdeck-demo` anmelden. Der Zugang ist für alle gemeinsam, enthält nur erfundene Beispieldokumente und setzt sich jede Stunde zurück. Bitte nichts Persönliches hochladen.
+
 | Plattform | Installation |
 | --- | --- |
 | Android ab 7.0 (API 24) | Unter [Releases](https://github.com/daschmidt1994/paperdeck/releases) die `paperdeck-universal.apk` oder die kleinere APK für die eigene Architektur herunterladen. Auf vielen aktuellen Smartphones passt `arm64-v8a`. |
