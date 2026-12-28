@@ -5,6 +5,8 @@ und [Semantic Versioning](https://semver.org/lang/de/). Die Daten geben die Ver�
 
 ## [Unreleased]
 
+## [0.1.17] - 2026-12-28
+
 ### Hinzugefügt
 
 - „Offline verfügbar machen“ im Menü eines Dokuments speichert genau dieses Dokument auf dem Gerät, auch ohne
