@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pdfrx/pdfrx.dart';
@@ -12,10 +13,25 @@ import '../../core/widgets/common.dart';
 import '../../core/widgets/document_thumbnail.dart';
 import 'document_files.dart';
 
+/// Matrix changes can arrive during layout or while the tree is torn down, so the parent hears about them
+/// after the frame instead of rebuilding in the middle of one.
+void notifyZoomed(ValueChanged<bool>? callback, bool value) {
+  if (callback == null) return;
+  if (SchedulerBinding.instance.schedulerPhase == SchedulerPhase.idle) {
+    callback(value);
+  } else {
+    SchedulerBinding.instance.addPostFrameCallback((_) => callback(value));
+  }
+}
+
 class DocumentPreview extends ConsumerStatefulWidget {
-  const DocumentPreview({super.key, required this.doc, required this.openOriginal});
+  const DocumentPreview({super.key, required this.doc, required this.openOriginal, this.onZoomedChanged});
   final Document doc;
   final VoidCallback openOriginal;
+
+  /// Reports whether the preview is zoomed beyond the fitting size, so that a surrounding pager can stop
+  /// claiming horizontal drags that the zoomed preview needs for panning.
+  final ValueChanged<bool>? onZoomedChanged;
   @override
   ConsumerState<DocumentPreview> createState() => _DocumentPreviewState();
 }
@@ -27,6 +43,20 @@ class _DocumentPreviewState extends ConsumerState<DocumentPreview> with Automati
   final progress = ValueNotifier<double?>(null);
   late final files = DocumentFiles(ref);
   late Future<Object> future = load();
+  final transform = TransformationController();
+  bool zoomed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    transform.addListener(() => setZoomed(transform.value.getMaxScaleOnAxis() > 1.01));
+  }
+
+  void setZoomed(bool value) {
+    if (value == zoomed) return;
+    zoomed = value;
+    notifyZoomed(widget.onZoomedChanged, value);
+  }
 
   Future<Object> load() async {
     final doc = widget.doc;
@@ -50,7 +80,9 @@ class _DocumentPreviewState extends ConsumerState<DocumentPreview> with Automati
     token.cancel();
     // Wait for any outstanding file operation before releasing its directory.
     unawaited(future.then((_) => files.release(), onError: (Object _) => files.release()));
+    if (zoomed) notifyZoomed(widget.onZoomedChanged, false);
     progress.dispose();
+    transform.dispose();
     super.dispose();
   }
 
@@ -80,9 +112,10 @@ class _DocumentPreviewState extends ConsumerState<DocumentPreview> with Automati
             ),
           );
         } else if (snapshot.data case File file) {
-          return _Pdf(path: file.path);
+          return _Pdf(path: file.path, onZoomedChanged: setZoomed);
         } else {
           content = InteractiveViewer(
+            transformationController: transform,
             maxScale: 8,
             child: Image.memory(
               snapshot.data! as Uint8List,
@@ -113,8 +146,9 @@ class _DocumentPreviewState extends ConsumerState<DocumentPreview> with Automati
 }
 
 class _Pdf extends StatefulWidget {
-  const _Pdf({required this.path});
+  const _Pdf({required this.path, required this.onZoomedChanged});
   final String path;
+  final ValueChanged<bool> onZoomedChanged;
   @override
   State<_Pdf> createState() => _PdfState();
 }
@@ -125,8 +159,23 @@ class _PdfState extends State<_Pdf> {
   final page = ValueNotifier<int>(1);
   final ready = ValueNotifier<bool>(false);
   bool searching = false;
+
+  @override
+  void initState() {
+    super.initState();
+    viewer.addListener(onMatrixChanged);
+  }
+
+  /// The document can be panned sideways once its laid-out width exceeds the view port.
+  void onMatrixChanged() {
+    if (!mounted || !ready.value) return;
+    final wide = viewer.documentSize.width * viewer.currentZoom > viewer.viewSize.width + 1;
+    widget.onZoomedChanged(wide);
+  }
+
   @override
   void dispose() {
+    viewer.removeListener(onMatrixChanged);
     searcher.dispose();
     page.dispose();
     ready.dispose();
@@ -144,7 +193,9 @@ class _PdfState extends State<_Pdf> {
             controller: viewer,
             params: PdfViewerParams(
               onViewerReady: (_, _) {
-                if (mounted) ready.value = true;
+                if (!mounted) return;
+                ready.value = true;
+                onMatrixChanged();
               },
               onPageChanged: (n) {
                 if (n != null && mounted) page.value = n;

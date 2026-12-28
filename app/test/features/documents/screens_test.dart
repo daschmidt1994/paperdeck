@@ -307,6 +307,29 @@ void main() {
     expect(find.text('Recognized'), findsOneWidget);
   });
 
+  testWidgets('a zoomed preview keeps horizontal drags instead of switching tabs', (t) async {
+    // 1x1 transparent PNG.
+    final png = base64Decode(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=',
+    );
+    adapter.on('GET', '${path}1/', (_) => FakeResponse(200, json: {...item, 'mime_type': 'image/png'}));
+    adapter.on('GET', '${path}1/preview/', (_) => FakeResponse(200, bytes: png));
+    await show(t, const DocumentDetailScreen(documentId: 1));
+    for (var i = 0; i < 50 && find.byType(InteractiveViewer).evaluate().isEmpty; i++) {
+      await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+      await t.pump();
+    }
+    ScrollPhysics? physics() => t.widget<TabBarView>(find.byType(TabBarView)).physics;
+    final transform = t.widget<InteractiveViewer>(find.byType(InteractiveViewer)).transformationController!;
+    expect(physics(), isNull);
+    transform.value = Matrix4.diagonal3Values(3, 3, 1);
+    await t.pumpAndSettle();
+    expect(physics(), isA<NeverScrollableScrollPhysics>());
+    transform.value = Matrix4.identity();
+    await t.pumpAndSettle();
+    expect(physics(), isNull);
+  });
+
   testWidgets('preview uses the active account offline copy and leaves it intact', (t) async {
     late DocumentFiles files;
     await show(

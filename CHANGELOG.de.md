@@ -5,6 +5,11 @@ und [Semantic Versioning](https://semver.org/lang/de/). Die Daten geben die Ver�
 
 ## [Unreleased]
 
+### Behoben
+
+- Eine gezoomte Vorschau lässt sich wieder seitlich verschieben. Bisher wechselte das Wischen stattdessen den Tab;
+  solange die Vorschau gezoomt ist, wechselst du die Tabs jetzt per Antippen.
+
 ## [0.1.18] - 2026-12-28
 
 ### Hinzugefügt

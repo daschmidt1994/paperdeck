@@ -5,6 +5,11 @@ and [Semantic Versioning](https://semver.org/). Dates indicate publication.
 
 ## [Unreleased]
 
+### Fixed
+
+- A zoomed preview can be moved sideways again. Swiping used to switch to the next tab instead; while the preview
+  is zoomed in, the tabs now change only by tapping them.
+
 ## [0.1.18] - 2026-12-28
 
 ### Added
