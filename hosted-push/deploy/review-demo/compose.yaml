@@ -1,0 +1,58 @@
+# Paperless-ngx demo instance for the Google Play / App Store review team (fictitious sample data only).
+# Runs next to the hosted-push stack and is published by its Caddy (Caddyfile block for HP_DEMO_DOMAIN).
+#   cp .env.example .env && chmod 600 .env   # fill every XXX
+#   docker compose up -d
+#   python3 make_samples.py seed/samples && cp seed.py seed/   # on a machine with reportlab
+#   docker compose exec -e DEMO_REVIEW_PASSWORD -e DEMO_ADMIN_PASSWORD paperless python3 /seed/seed.py
+name: paperdeck-review-demo
+
+services:
+  broker:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "48mb"]
+    networks: [demo]
+    mem_limit: 64m
+    logging: &logging
+      driver: json-file
+      options: { max-size: "5m", max-file: "2" }
+
+  paperless:
+    image: ghcr.io/paperless-ngx/paperless-ngx:3.6.3
+    restart: unless-stopped
+    depends_on: [broker]
+    environment:
+      PAPERLESS_REDIS: redis://broker:6379
+      PAPERLESS_URL: "https://${DEMO_DOMAIN:?set DEMO_DOMAIN in .env}"
+      PAPERLESS_SECRET_KEY: "${DEMO_SECRET_KEY:?set DEMO_SECRET_KEY in .env}"
+      PAPERLESS_ADMIN_USER: admin
+      PAPERLESS_ADMIN_PASSWORD: "${DEMO_ADMIN_PASSWORD:?set DEMO_ADMIN_PASSWORD in .env}"
+      PAPERLESS_TIME_ZONE: Europe/Vienna
+      PAPERLESS_OCR_LANGUAGE: deu+eng
+      # Sample PDFs carry a text layer; skipping OCR keeps CPU and RAM low on the small VPS.
+      PAPERLESS_OCR_MODE: skip
+      PAPERLESS_TASK_WORKERS: 1
+      PAPERLESS_THREADS_PER_WORKER: 1
+      PAPERLESS_WEBSERVER_WORKERS: 1
+      PAPERLESS_ENABLE_UPDATE_CHECK: "false"
+      PAPERLESS_DISABLE_REGULAR_LOGIN: "false"
+      PAPERLESS_ACCOUNT_ALLOW_SIGNUPS: "false"
+      PAPERLESS_SOCIALACCOUNT_ALLOW_SIGNUPS: "false"
+    volumes:
+      - demo-data:/usr/src/paperless/data
+      - demo-media:/usr/src/paperless/media
+      - ./seed:/seed:ro
+    networks: [demo, push]
+    mem_limit: 1200m
+    logging: *logging
+
+networks:
+  demo: {}
+  # The hosted-push stack's network, so its Caddy can reach "paperless:8000".
+  push:
+    external: true
+    name: paperdeck-hosted-push_internal
+
+volumes:
+  demo-data:
+  demo-media:
