@@ -30,6 +30,17 @@ void main() {
     if (client.apiVersion >= 10) expect(page.results.every((doc) => doc.content == null), isTrue);
   }, skip: skip);
 
+  test('offline views list every matching document id, also across pages', () async {
+    final all = await client.documentIds(const DocumentQuery());
+    expect(all.length, await client.countDocuments(const DocumentQuery()));
+    for (final view in await client.savedViews()) {
+      final query = DocumentQuery.fromSavedView(view);
+      final ids = await client.documentIds(query);
+      expect(ids.length, await client.countDocuments(query), reason: view.name);
+      expect(all.containsAll(ids), isTrue);
+    }
+  }, skip: skip);
+
   test('trash listing is paginated', () async {
     final trash = await client.trash();
     expect(trash.count, greaterThanOrEqualTo(trash.results.length));

@@ -639,6 +639,32 @@ class PaperlessClient {
     return (r.data?['count'] as num?)?.toInt() ?? 0;
   });
 
+  /// Every document id matching [query] (offline views), paged by 100. Uses the `all` id list when a server sends
+  /// it (Paperless 3.6 does not). Throws if the listing is incomplete, so callers never prune against it.
+  Future<Set<int>> documentIds(DocumentQuery query, {CancelToken? cancelToken}) => _wrap(() async {
+    final params = {...query.toQueryParameters(apiVersion: apiVersion), 'fields': 'id'};
+    final ids = <int>{};
+    int? count;
+    for (var page = 1; ; page++) {
+      final r = await _dio.get<Map<String, dynamic>>(
+        '/api/documents/',
+        queryParameters: {...params, 'page': page, 'page_size': 100},
+        cancelToken: cancelToken,
+      );
+      final data = r.data;
+      if (data == null || data['count'] is! int || data['results'] is! List) throw ApiException(ApiErrorKind.server);
+      final result = Paginated.fromJson(data, Document.fromJson);
+      if (count != null && result.count != count) throw ApiException(ApiErrorKind.server);
+      count = result.count;
+      if (page == 1 && result.all.length == count) return result.all.toSet();
+      ids.addAll(result.results.map((d) => d.id));
+      if (!result.hasMore) break;
+      if (result.results.isEmpty) throw ApiException(ApiErrorKind.server);
+    }
+    if (ids.length != count) throw ApiException(ApiErrorKind.server);
+    return ids;
+  });
+
   // ---------------------------------------------------------------- trash
 
   Future<Paginated<Document>> trash({int page = 1}) => _wrap(() async {
