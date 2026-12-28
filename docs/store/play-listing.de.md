@@ -26,6 +26,7 @@ SCANNEN UND HOCHLADEN
 POSTEINGANG UND OFFLINE
 • Neue Dokumente prüfen und mit Wischgesten erledigen, mit Rückgängig
 • Offline-Cache und Offline-Dokumente für unterwegs
+• Startbildschirm-Widgets: Posteingang mit den neuesten Dokumenten, Scannen, Hochladen und Suchen mit einem Tipp
 • Mehrere Paperless-Server, auch mit Client-Zertifikat, eigener CA oder Zusatz-Headern
 
 BENACHRICHTIGUNGEN
