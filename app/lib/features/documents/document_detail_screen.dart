@@ -1,4 +1,5 @@
 import '../reminders/document_reminder.dart';
+
 import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -11,6 +12,7 @@ import '../../core/accounts/session.dart';
 import '../../core/api/api_exception.dart';
 import '../../core/api/models.dart';
 import '../../core/data/repository.dart';
+import '../../core/storage/app_settings.dart';
 import '../../core/widgets/common.dart';
 import '../../core/widgets/document_thumbnail.dart';
 import '../pages/page_actions.dart';
@@ -22,6 +24,8 @@ import 'document_tabs.dart';
 import 'edit_document_screen.dart';
 import '../payment/payment_screen.dart';
 import '../sharelinks/share_links_sheet.dart';
+import '../../core/storage/offline_ids.dart';
+import '../sync/sync_service.dart';
 import 'quick_edit_sheet.dart';
 
 final _detail = FutureProvider.autoDispose.family<Cached<Document>, int>((ref, id) async {
@@ -137,6 +141,8 @@ enum _Action {
   shareLinks,
   editPages,
   reprocess,
+  keepOffline,
+  removeOffline,
 }
 
 class _DetailState extends ConsumerState<_Detail> {
@@ -209,6 +215,12 @@ class _DetailState extends ConsumerState<_Detail> {
         // ----
         case _Action.pay:
           await Navigator.push<void>(context, MaterialPageRoute(builder: (_) => PaymentScreen(document: doc)));
+        case _Action.keepOffline:
+          await ref.read(syncServiceProvider.notifier).keepOffline(doc);
+          if (mounted) showSnack(context, l.docsKeptOffline);
+        case _Action.removeOffline:
+          await ref.read(syncServiceProvider.notifier).dropOffline(doc.id);
+          if (mounted) showSnack(context, l.docsRemovedOffline);
         case _Action.browser:
           final url = Uri.parse('${account.baseUrl}/documents/${doc.id}/details');
           if (!await launchUrl(url, mode: LaunchMode.externalApplication) && mounted) {
@@ -288,7 +300,19 @@ class _DetailState extends ConsumerState<_Detail> {
     final provider = _detail(widget.id);
     final value = ref.watch(provider);
     final doc = value.value?.data;
+    final settings = ref.watch(appSettingsProvider);
+    final kept = ref.watch(offlineIdsProvider).value?.contains(widget.id);
+    // With automatic downloads every document is kept anyway; offline, a new copy cannot be fetched.
+    final offlineAction = kept == null || (settings.offlineEnabled && settings.offlineAutoDownload)
+        ? null
+        : kept
+        ? _Action.removeOffline
+        : value.value?.fromCache == true
+        ? null
+        : _Action.keepOffline;
     final actions = {
+      if (offlineAction == _Action.keepOffline) _Action.keepOffline: l.docsKeepOffline,
+      if (offlineAction == _Action.removeOffline) _Action.removeOffline: l.docsRemoveOffline,
       _Action.remind: l.remindersRemindMe,
       if (doc?.hasArchive == true) _Action.save: '${l.actionDownload} · ${l.docsArchive}',
       _Action.saveOriginal: '${l.actionDownload} · ${l.docsOriginal}',
@@ -332,13 +356,17 @@ class _DetailState extends ConsumerState<_Detail> {
                       spacing: 12,
                       children: [
                         if (e.key == _Action.remind) const Icon(Icons.notifications_active, size: 20),
+                        if (e.key == _Action.keepOffline) const Icon(Icons.offline_pin_outlined, size: 20),
+                        if (e.key == _Action.removeOffline) const Icon(Icons.cloud_off_outlined, size: 20),
                         if (e.key == _Action.shareLinks) const Icon(Icons.link, size: 20),
                         if (e.key == _Action.pay) const Icon(Icons.qr_code_2, size: 20),
                         if (e.key == _Action.editPages) const Icon(Icons.auto_stories, size: 20),
                         if (e.key == _Action.reprocess) const Icon(Icons.document_scanner_outlined, size: 20),
-                        Text(
-                          e.value,
-                          style: e.key == _Action.delete ? TextStyle(color: context.colors.error) : null,
+                        Flexible(
+                          child: Text(
+                            e.value,
+                            style: e.key == _Action.delete ? TextStyle(color: context.colors.error) : null,
+                          ),
                         ),
                       ],
                     ),
