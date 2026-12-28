@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 # Paperdeck push server. Build context: ./push-server  (docker build -t paperdeck-push push-server)
 
-FROM python:3.13-slim AS builder
+FROM python:3.15-slim AS builder
 ENV PIP_DISABLE_PIP_VERSION_CHECK=1 PIP_NO_CACHE_DIR=1
 RUN python -m venv /opt/venv
 COPY requirements.txt /tmp/requirements.txt
@@ -9,7 +9,7 @@ COPY requirements.txt /tmp/requirements.txt
 RUN /opt/venv/bin/pip install -r /tmp/requirements.txt \
  && /opt/venv/bin/python -m pip uninstall --yes pip
 
-FROM python:3.13-slim AS runtime
+FROM python:3.15-slim AS runtime
 ARG VERSION=0.1.0
 ARG VCS_REF=unknown
 ARG BUILD_DATE=unknown
