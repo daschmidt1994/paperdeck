@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Datenschutz App – Paperdeck</title>
+<link rel="alternate" hreflang="en" href="https://paperdeck.de/en/app-privacy">
+<link rel="icon" href="/img/favicon-32.png" sizes="32x32">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="/"><img src="/img/icon-512.png" alt="" width="32" height="32">Paperdeck</a>
+    <nav aria-label="Hauptnavigation"><a href="/">Startseite</a><a class="lang" href="/en/app-privacy" hreflang="en" lang="en">English</a></nav>
+  </div>
+</header>
+<main class="legal">
+  <div class="wrap">
+    <h1>Datenschutzerklärung der App Paperdeck</h1>
+    <p>Diese Erklärung gilt für die App <b>Paperdeck</b> für Android (Google Play und GitHub-Version). Paperdeck ist ein Client für deinen eigenen Paperless-ngx-Server. Wir betreiben keinen Server, der deine Dokumente oder Zugangsdaten erhält.</p>
+
+    <h2>Verantwortlicher</h2>
+    <address>Daniel Schmidt, Marchtrenk, Österreich<br>E-Mail: <a href="mailto:paperdeck@daschmidt.at">paperdeck@daschmidt.at</a></address>
+
+    <h2>Dein Paperless-ngx-Server</h2>
+    <p>Die App verbindet sich nur mit dem Paperless-ngx-Server, dessen Adresse du einträgst. Dorthin gehen deine Anmeldung, Suchanfragen, Änderungen und hochgeladene Dateien. Für diesen Server bist du bzw. dein Betreiber verantwortlich; wir erhalten diese Daten nicht.</p>
+
+    <h2>Daten auf deinem Gerät</h2>
+    <ul>
+      <li><b>Zugangsdaten</b> (API-Token, Zusatz-Header, Client-Zertifikate) liegen verschlüsselt im Android Keystore deines Geräts.</li>
+      <li><b>Zwischenspeicher</b>: Dokumentlisten, Metadaten, Vorschaubilder und Dokumente, die du offline verfügbar machst, speichert die App lokal. Sie werden beim Abmelden bzw. Deinstallieren gelöscht. Hast du die Android-Datensicherung in deinem Google-Konto eingeschaltet, kann Android diesen Zwischenspeicher dort mitsichern; Zugangsdaten sind davon ausgenommen, weil der Keystore-Schlüssel das Gerät nicht verlässt.</li>
+      <li><b>Kamera</b>: wird nur für den Dokumenten- und Belegscanner verwendet, wenn du ihn startest. Die Bilder gehen nur an deinen Paperless-Server.</li>
+      <li><b>Biometrie</b>: Die App-Sperre nutzt die Gerätesperre von Android. Fingerabdruck- oder Gesichtsdaten erhält die App nicht.</li>
+    </ul>
+
+    <h2>Benachrichtigungen (optional)</h2>
+    <p>Nur wenn du Benachrichtigungen einschaltest, werden Daten an den gewählten Push-Dienst übermittelt:</p>
+    <ul>
+      <li><b>Paperdeck Push</b> (von uns betrieben): eine zufällige Installations-ID, das Push-Token von Firebase Cloud Messaging, Dokumentnummern und Zeitpunkte für Erinnerungen. Bei der Anmeldung prüft die Play Integrity API von Google die Echtheit der App. Details: <a href="https://push.paperdeck.de/privacy">Datenschutzerklärung Paperdeck Push</a>.</li>
+      <li><b>Eigener Push-Server</b> oder UnifiedPush/ntfy: Die Daten gehen an den Server, den du selbst einträgst. Wir erhalten nichts.</li>
+    </ul>
+    <p>Google (Firebase Cloud Messaging, Play Integrity) handelt dabei als Dienstleister; eine Übermittlung in die USA kann stattfinden (EU-US Data Privacy Framework bzw. Standardvertragsklauseln).</p>
+
+    <h2>Updateprüfung (nur GitHub-Version)</h2>
+    <p>Die über GitHub verteilte Version fragt bei GitHub (api.github.com) ab, ob eine neue Version vorliegt. Dabei sieht GitHub deine IP-Adresse. Die Prüfung lässt sich unter Einstellungen › Hilfe &amp; Info ausschalten. Die Google-Play-Version enthält diese Prüfung nicht.</p>
+
+    <h2>Was die App nicht macht</h2>
+    <p>Keine Werbung, keine Analyse- oder Trackingdienste, keine Absturzberichte an uns, kein Konto bei uns, kein Verkauf oder Weitergabe von Daten.</p>
+
+    <h2>Rechtsgrundlagen</h2>
+    <p>Art. 6 Abs. 1 lit. b DSGVO (Bereitstellung der von dir genutzten Funktionen) und Art. 6 Abs. 1 lit. f DSGVO (Sicherheit, z. B. Integritätsprüfung).</p>
+
+    <h2>Löschen</h2>
+    <p>Lokale Daten löschst du durch Abmelden in der App oder Deinstallieren. Push-Daten löschst du, indem du Paperdeck Push in der App abmeldest; Fristen und Einzelheiten stehen in der Datenschutzerklärung von Paperdeck Push. Anfragen kannst du auch per E-Mail an die oben genannte Adresse schicken.</p>
+
+    <h2>Deine Rechte</h2>
+    <p>Du hast das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung, Datenübertragbarkeit und Widerspruch. Wende dich dafür an die oben genannte E-Mail-Adresse. Außerdem kannst du dich bei der österreichischen Datenschutzbehörde (Barichgasse 40–42, 1030 Wien, <a href="https://www.dsb.gv.at">dsb.gv.at</a>) beschweren.</p>
+
+    <p class="note">Stand: 28. Dezember 2026</p>
+  </div>
+</main>
+<footer>
+  <div class="wrap">
+    <a href="/">Startseite</a>
+    <a href="/impressum">Impressum</a>
+    <a href="/datenschutz">Datenschutz Website</a>
+    <a href="https://push.paperdeck.de/privacy">Datenschutz Paperdeck Push</a>
+  </div>
+</footer>
+</body>
+</html>
