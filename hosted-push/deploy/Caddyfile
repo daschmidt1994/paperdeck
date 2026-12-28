@@ -76,3 +76,20 @@
 www.{$HP_SITE_DOMAIN:localhost} {
 	redir https://{$HP_SITE_DOMAIN:localhost}{uri} permanent
 }
+
+# Review demo (review-demo/compose.yaml): Paperless-ngx with fictitious data for the store review team.
+# Without HP_DEMO_DOMAIN this only answers on demo.localhost.
+{$HP_DEMO_DOMAIN:demo.localhost} {
+	encode gzip
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		Referrer-Policy no-referrer
+		X-Robots-Tag "noindex, nofollow"
+		-Server
+	}
+	request_body {
+		max_size 64MB
+	}
+	reverse_proxy paperless:8000
+}
