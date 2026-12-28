@@ -1,4 +1,4 @@
-# Paperless-ngx demo instance for the Google Play / App Store review team (fictitious sample data only).
+# Paperless-ngx demo instance (fictitious sample data only): store review account + public demo account, see README.md.
 # Runs next to the hosted-push stack and is published by its Caddy (Caddyfile block for HP_DEMO_DOMAIN).
 #   cp .env.example .env && chmod 600 .env   # fill every XXX
 #   docker compose up -d
