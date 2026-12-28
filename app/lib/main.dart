@@ -11,6 +11,7 @@ import 'core/accounts/session.dart';
 import 'core/data/retry_policy.dart';
 import 'core/storage/app_settings.dart';
 import 'core/storage/cache_db.dart';
+import 'features/pick/pick_bridge.dart';
 
 Future<void> main(List<String> args) async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -21,12 +22,15 @@ Future<void> main(List<String> args) async {
   final db = await CacheDb.open(
     p.join(await getDatabasesPath(), 'paperdeck_cache.db'),
   );
+  // Non-null when another app's file chooser opened us (PickActivity).
+  final pick = await initialPickRequest();
   runApp(
     ProviderScope(
       retry: paperdeckRetry,
       overrides: [
         sharedPreferencesProvider.overrideWithValue(prefs),
         cacheDbProvider.overrideWithValue(db),
+        pickRequestProvider.overrideWithValue(pick),
       ],
       child: const PaperdeckApp(),
     ),

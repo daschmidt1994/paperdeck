@@ -10,7 +10,6 @@ import android.os.Handler
 import android.os.LocaleList
 import android.os.Looper
 import android.provider.OpenableColumns
-import android.view.WindowManager
 import com.google.android.play.core.integrity.IntegrityManagerFactory
 import com.google.android.play.core.integrity.IntegrityTokenRequest
 import io.flutter.embedding.android.FlutterFragmentActivity
@@ -44,23 +43,7 @@ class MainActivity : FlutterFragmentActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         configureShare(flutterEngine)
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "paperdeck/security")
-            .setMethodCallHandler { call, result ->
-                if (call.method != "setSecure") {
-                    result.notImplemented()
-                    return@setMethodCallHandler
-                }
-                val flag = WindowManager.LayoutParams.FLAG_SECURE
-                when (call.arguments) {
-                    true -> window.addFlags(flag)
-                    false -> window.clearFlags(flag)
-                    else -> {
-                        result.error("invalid_argument", "Expected Boolean", null)
-                        return@setMethodCallHandler
-                    }
-                }
-                result.success(null)
-            }
+        registerSecurityChannel(flutterEngine)
         // Implemented per distribution flavor: src/github and src/play.
         Updater.register(this, flutterEngine)
         configureIntegrity(flutterEngine)

@@ -65,6 +65,7 @@ class DocumentResults extends ConsumerWidget {
     this.mode = DocumentViewMode.detailed,
     this.hero = true,
     this.quickEdit = true,
+    this.enabled,
   });
   final DocumentQuery query;
   final bool quickEdit;
@@ -73,6 +74,9 @@ class DocumentResults extends ConsumerWidget {
   final Set<int> selected;
   final DocumentViewMode mode;
   final bool hero;
+
+  /// Documents it rejects are greyed out and cannot be tapped (pick mode).
+  final bool Function(Document)? enabled;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -149,7 +153,8 @@ class _PagesState extends ConsumerState<_Pages> {
     final l = context.l10n;
     Widget card(BuildContext context, int index) {
       final d = docs[index];
-      return Padding(
+      final enabled = options.enabled?.call(d) ?? true;
+      final child = Padding(
         padding: EdgeInsets.only(bottom: grid ? 0 : 8),
         child: DocumentCard(
           document: d,
@@ -172,6 +177,7 @@ class _PagesState extends ConsumerState<_Pages> {
               : null,
         ),
       );
+      return enabled ? child : IgnorePointer(child: Opacity(opacity: 0.38, child: child));
     }
 
     return CustomScrollView(
