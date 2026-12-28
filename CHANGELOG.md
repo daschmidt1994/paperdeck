@@ -5,6 +5,8 @@ and [Semantic Versioning](https://semver.org/). Dates indicate publication.
 
 ## [Unreleased]
 
+## [0.1.18] - 2026-12-28
+
 ### Added
 
 - Offline views: under Settings › Sync & storage › Offline views you pick saved views whose documents stay on the
