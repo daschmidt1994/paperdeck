@@ -38,6 +38,6 @@ WHAT PAPERDECK DOESN'T DO
 • Credentials stay in your device's Android Keystore
 
 REQUIREMENT
-A reachable Paperless-ngx server (version 2.x or 3.x). Paperdeck is an independent open-source project (GPL-3.0) and not affiliated with the Paperless-ngx developers.
+A reachable Paperless-ngx server (version 2.x or 3.x). To try it without your own server: https://demo.paperdeck.de with user "demo" and password "paperdeck-demo" (fictitious sample data, resets every hour). Paperdeck is an independent open-source project (GPL-3.0) and not affiliated with the Paperless-ngx developers.
 
 Source code: https://github.com/daschmidt1994/paperdeck
