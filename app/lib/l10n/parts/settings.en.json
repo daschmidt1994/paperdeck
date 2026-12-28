@@ -140,7 +140,7 @@
   "settingsWifiRequired": "Connect to Wi-Fi to finish downloading",
   "settingsOfflineHint": "Keep saved documents up to date on this device",
   "settingsDownloadAll": "Automatic downloads",
-  "settingsDownloadAllHint": "Download all documents during sync. Without this, only documents marked “Keep offline” are stored.",
+  "settingsDownloadAllHint": "Download all documents during sync. Without this, only documents marked “Keep offline” or in an offline view are stored.",
   "settingsWifiHint": "Limit document downloads to Wi-Fi",
   "settingsRepair": "Download missing files",
   "settingsRepairHint": "Retry failed downloads and replace outdated copies",
@@ -177,5 +177,18 @@
       }
     }
   },
-  "settingsOfflineDocsEmpty": "No offline documents. Open a document and choose “Keep offline” in its menu."
+  "settingsOfflineDocsEmpty": "No offline documents. Open a document and choose “Keep offline” in its menu.",
+  "settingsOfflineViews": "Offline views",
+  "settingsOfflineViewsHint": "{count, plural, =0{Keep the documents of saved views on this device} =1{1 view} other{{count} views}}",
+  "@settingsOfflineViewsHint": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsOfflineViewsInfo": "Documents in the selected saved views are downloaded during sync. When a document leaves all of them, its offline copy is removed again. Documents you keep with “Keep offline” always stay.",
+  "settingsOfflineViewsEmpty": "No saved views yet. Create one in Paperless-ngx, for example filtered on a tag, and it appears here.",
+  "settingsOfflineViewsUnsupported": "Some filters of this view are not supported, so more documents may be stored.",
+  "settingsOfflineViewCopy": "from an offline view"
 }

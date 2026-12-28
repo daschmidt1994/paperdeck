@@ -12,9 +12,12 @@ import 'package:share_plus/share_plus.dart';
 
 import '../../app/router.dart';
 import '../../core/accounts/session.dart';
+import '../../core/api/document_query.dart';
+import '../../core/data/repository.dart';
 import '../../core/storage/app_settings.dart';
 import '../../core/storage/cache_db.dart';
 import '../../core/storage/offline_ids.dart';
+import '../../core/storage/offline_views.dart';
 import '../../core/widgets/common.dart';
 import '../../core/widgets/document_thumbnail.dart';
 import '../sync/offline_storage.dart';
@@ -108,6 +111,7 @@ class _SyncControls extends ConsumerWidget {
               (v) => update((s) => s.copyWith(offlineAutoDownload: v)),
               hint: l.settingsDownloadAllHint,
             ),
+            const _OfflineViewsRow(),
             const _OfflineDocsRow(),
             toggle(
               Icons.wifi,
@@ -304,6 +308,92 @@ class SyncLogScreen extends ConsumerWidget {
   }
 }
 
+class _OfflineViewsRow extends ConsumerWidget {
+  const _OfflineViewsRow();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = context.l10n;
+    final count = ref.watch(offlineViewsProvider).length;
+    return setting(
+      Icons.bookmarks_outlined,
+      l.settingsOfflineViews,
+      hint: l.settingsOfflineViewsHint(count),
+      tap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const OfflineViewsScreen())),
+    );
+  }
+}
+
+/// Pick the saved views whose documents stay on this device. Leaving the screen after a change starts a sync.
+class OfflineViewsScreen extends ConsumerStatefulWidget {
+  const OfflineViewsScreen({super.key});
+
+  @override
+  ConsumerState<OfflineViewsScreen> createState() => _OfflineViewsScreenState();
+}
+
+class _OfflineViewsScreenState extends ConsumerState<OfflineViewsScreen> {
+  late final Set<int> _initial;
+
+  @override
+  void initState() {
+    super.initState();
+    _initial = {...ref.read(offlineViewsProvider)};
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final selected = ref.watch(offlineViewsProvider);
+    final views = ref.watch(savedViewsProvider);
+    return PopScope(
+      onPopInvokedWithResult: (didPop, _) {
+        final now = ref.read(offlineViewsProvider);
+        if (didPop && (now.length != _initial.length || !now.containsAll(_initial))) {
+          ref.read(syncServiceProvider.notifier).syncNow();
+        }
+      },
+      child: Scaffold(
+        appBar: AppBar(title: Text(l.settingsOfflineViews)),
+        body: AsyncView(
+          value: views,
+          onRetry: () => ref.invalidate(savedViewsProvider),
+          data: (cached) {
+            final list = [...cached.data]..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+            return ListView(
+              children: [
+                Padding(padding: const EdgeInsets.fromLTRB(16, 16, 16, 8), child: Text(l.settingsOfflineViewsInfo)),
+                if (list.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Text(l.settingsOfflineViewsEmpty, textAlign: TextAlign.center),
+                  ),
+                for (final view in list)
+                  Builder(
+                    builder: (context) {
+                      final unsupported = <int>[];
+                      DocumentQuery.fromSavedView(view, unsupported: unsupported);
+                      return CheckboxListTile(
+                        secondary: const Icon(Icons.bookmark_outline),
+                        title: Text(view.name),
+                        subtitle: unsupported.isEmpty ? null : Text(l.settingsOfflineViewsUnsupported),
+                        value: selected.contains(view.id),
+                        onChanged: (v) => runAction(
+                          context,
+                          () => ref.read(offlineViewsProvider.notifier).toggle(view.id, v ?? false),
+                        ),
+                      );
+                    },
+                  ),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
 final _offlineDocsProvider = FutureProvider.autoDispose<List<(OfflineDoc, String)>>((ref) async {
   ref.watch(offlineIdsProvider);
   final id = ref.watch(activeAccountProvider).id;
@@ -365,7 +455,9 @@ class OfflineDocsScreen extends ConsumerWidget {
                     ListTile(
                       leading: const Icon(Icons.offline_pin),
                       title: Text(title, maxLines: 2, overflow: TextOverflow.ellipsis),
-                      subtitle: Text(formatBytes(doc.size)),
+                      subtitle: Text(
+                        doc.viaView ? '${formatBytes(doc.size)} · ${l.settingsOfflineViewCopy}' : formatBytes(doc.size),
+                      ),
                       onTap: () => context.push(Routes.document(doc.docId)),
                       trailing: IconButton(
                         tooltip: l.docsRemoveOffline,

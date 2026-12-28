@@ -102,7 +102,7 @@
   "settingsWifiRequired": "Zum Abschließen der Downloads mit WLAN verbinden",
   "settingsOfflineHint": "Gespeicherte Dokumente auf diesem Gerät aktuell halten",
   "settingsDownloadAll": "Automatische Downloads",
-  "settingsDownloadAllHint": "Alle Dokumente bei der Synchronisierung laden. Ohne diese Option werden nur Dokumente gespeichert, die du „offline verfügbar“ machst.",
+  "settingsDownloadAllHint": "Alle Dokumente bei der Synchronisierung laden. Ohne diese Option werden nur Dokumente gespeichert, die du „offline verfügbar“ machst oder die in einer Offline-Ansicht liegen.",
   "settingsWifiHint": "Dokumente nur über WLAN herunterladen",
   "settingsRepair": "Fehlende Dateien herunterladen",
   "settingsRepairHint": "Fehlgeschlagene Downloads wiederholen und veraltete Kopien ersetzen",
@@ -129,5 +129,11 @@
   "settingsScanTrimHint": "Entfernt übrig gebliebenen Hintergrund um gescannte Seiten",
   "settingsOfflineDocs": "Offline-Dokumente",
   "settingsOfflineDocsHint": "{count, plural, =0{Noch keine – im Menü eines Dokuments „Offline verfügbar machen“ wählen} =1{1 Dokument · {size}} other{{count} Dokumente · {size}}}",
-  "settingsOfflineDocsEmpty": "Keine Offline-Dokumente. Öffne ein Dokument und wähle im Menü „Offline verfügbar machen“."
+  "settingsOfflineDocsEmpty": "Keine Offline-Dokumente. Öffne ein Dokument und wähle im Menü „Offline verfügbar machen“.",
+  "settingsOfflineViews": "Offline-Ansichten",
+  "settingsOfflineViewsHint": "{count, plural, =0{Dokumente gespeicherter Ansichten auf dem Gerät behalten} =1{1 Ansicht} other{{count} Ansichten}}",
+  "settingsOfflineViewsInfo": "Dokumente in den gewählten Ansichten werden beim Synchronisieren geladen. Fällt ein Dokument aus allen heraus, wird die Offline-Kopie wieder gelöscht. Was du „offline verfügbar“ gemacht hast, bleibt immer.",
+  "settingsOfflineViewsEmpty": "Noch keine gespeicherten Ansichten. Leg in Paperless-ngx eine an, zum Beispiel mit einem Tag als Filter, dann erscheint sie hier.",
+  "settingsOfflineViewsUnsupported": "Manche Filter dieser Ansicht werden nicht unterstützt, daher können mehr Dokumente gespeichert werden.",
+  "settingsOfflineViewCopy": "aus einer Offline-Ansicht"
 }
