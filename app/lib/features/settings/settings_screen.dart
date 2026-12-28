@@ -11,6 +11,7 @@ import '../../core/data/document_filter.dart';
 import '../../core/storage/app_settings.dart';
 import '../../core/storage/scan_mode.dart';
 import '../../core/widgets/common.dart';
+import '../donate/donate.dart';
 import '../push/push_settings_card.dart';
 import '../security/app_lock.dart';
 import '../updates/update_settings_rows.dart';
@@ -297,6 +298,7 @@ class _About extends ConsumerWidget {
             }
           }),
         ),
+        ...donateSettingsRows(context, ref),
         setting(Icons.privacy_tip_outlined, l.settingsPrivacy, hint: l.settingsPrivacyText),
       ]),
     );
