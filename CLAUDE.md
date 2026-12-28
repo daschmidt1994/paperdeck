@@ -1,7 +1,7 @@
 # Paperdeck – rules for every contributor (human or agent)
 
 Paperdeck is an independent, self-hosted Android client for an existing **Paperless-ngx** server plus an
-optional self-hosted push server. Repository name: `paperdeck`, owner `daschmidt1994`.
+optional self-hosted push server. Repository `daschmidt1994/paperdeck`.
 App name **Paperdeck**, applicationId `at.daschmidt.paperdeck`. License GPL-3.0-only.
 
 ## Non-negotiable
