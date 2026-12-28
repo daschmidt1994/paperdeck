@@ -66,11 +66,14 @@ Offene Punkte stehen in der [TODO-Liste](TODO.md), Änderungen im [Changelog](CH
 
 ## App installieren
 
+> **Beta-Tester gesucht:** Paperdeck ist im geschlossenen Test auf Google Play. [Testgruppe beitreten](https://groups.google.com/g/paperdeck-testers), dann [Tester werden](https://play.google.com/apps/testing/at.daschmidt.paperdeck) und [aus dem Play Store installieren](https://play.google.com/store/apps/details?id=at.daschmidt.paperdeck). Bitte bleib mindestens 14 Tage dabei, danach gibt Google die App für alle frei.
+
 > **Ohne eigenen Server ausprobieren:** In der App als Server `https://demo.paperdeck.de` eintragen und mit Benutzer `demo`, Passwort `paperdeck-demo` anmelden. Der Zugang ist für alle gemeinsam, enthält nur erfundene Beispieldokumente und setzt sich jede Stunde zurück. Bitte nichts Persönliches hochladen.
 
 | Plattform | Installation |
 | --- | --- |
-| Android ab 7.0 (API 24) | Unter [Releases](https://github.com/daschmidt1994/paperdeck/releases) die `paperdeck-universal.apk` oder die kleinere APK für die eigene Architektur herunterladen. Auf vielen aktuellen Smartphones passt `arm64-v8a`. |
+| Android ab 7.0 (API 24), Google Play | Im geschlossenen Test, siehe Hinweis oben. Updates kommen über den Play Store. |
+| Android ab 7.0 (API 24), GitHub | Unter [Releases](https://github.com/daschmidt1994/paperdeck/releases) die `paperdeck-universal.apk` oder die kleinere APK für die eigene Architektur herunterladen. Auf vielen aktuellen Smartphones passt `arm64-v8a`. |
 | iOS ab 15.0 | Mit einer Einladung über TestFlight installieren oder über Xcode für das eigene Gerät signieren. Ein unsigniertes `.xcarchive.zip` lässt sich nicht direkt installieren. |
 
 Für Android die passende Zeile aus `SHA256SUMS` im Downloadordner prüfen, z. B. unter Linux mit `grep 'paperdeck-universal.apk$' SHA256SUMS | sha256sum -c -`. Anschließend die APK öffnen und bei Bedarf die Installation aus dieser Quelle vorübergehend erlauben. Die AAB ist für die Verteilung über Google Play vorgesehen.
