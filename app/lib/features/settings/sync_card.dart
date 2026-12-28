@@ -3,15 +3,18 @@ import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../app/router.dart';
 import '../../core/accounts/session.dart';
 import '../../core/storage/app_settings.dart';
 import '../../core/storage/cache_db.dart';
+import '../../core/storage/offline_ids.dart';
 import '../../core/widgets/common.dart';
 import '../../core/widgets/document_thumbnail.dart';
 import '../sync/offline_storage.dart';
@@ -105,6 +108,7 @@ class _SyncControls extends ConsumerWidget {
               (v) => update((s) => s.copyWith(offlineAutoDownload: v)),
               hint: l.settingsDownloadAllHint,
             ),
+            const _OfflineDocsRow(),
             toggle(
               Icons.wifi,
               l.settingsOfflineWifiOnly,
@@ -295,6 +299,85 @@ class SyncLogScreen extends ConsumerWidget {
                   ),
                 ),
         ),
+      ),
+    );
+  }
+}
+
+final _offlineDocsProvider = FutureProvider.autoDispose<List<(OfflineDoc, String)>>((ref) async {
+  ref.watch(offlineIdsProvider);
+  final id = ref.watch(activeAccountProvider).id;
+  final db = ref.watch(cacheDbProvider);
+  final docs = await db.offlineDocs(id);
+  final out = <(OfflineDoc, String)>[];
+  for (final doc in docs) {
+    final meta = (await db.get(id, offlineKey(doc.docId)))?.value;
+    final title = meta is Map && meta['title'] is String ? meta['title'] as String : '#${doc.docId}';
+    out.add((doc, title));
+  }
+  out.sort((a, b) => a.$2.toLowerCase().compareTo(b.$2.toLowerCase()));
+  return out;
+});
+
+class _OfflineDocsRow extends ConsumerWidget {
+  const _OfflineDocsRow();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = context.l10n;
+    final docs = ref.watch(_offlineDocsProvider);
+    return setting(
+      Icons.offline_pin_outlined,
+      l.settingsOfflineDocs,
+      hint: docs.when(
+        data: (d) => l.settingsOfflineDocsHint(d.length, formatBytes(d.fold(0, (sum, e) => sum + e.$1.size))),
+        loading: () => l.loading,
+        error: (_, _) => l.errorUnknown,
+      ),
+      tap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const OfflineDocsScreen())),
+    );
+  }
+}
+
+/// Documents kept on this device, with their size; open or remove each one.
+class OfflineDocsScreen extends ConsumerWidget {
+  const OfflineDocsScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = context.l10n;
+    final value = ref.watch(_offlineDocsProvider);
+    return Scaffold(
+      appBar: AppBar(title: Text(l.settingsOfflineDocs)),
+      body: AsyncView(
+        value: value,
+        onRetry: () => ref.invalidate(_offlineDocsProvider),
+        data: (docs) => docs.isEmpty
+            ? Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Text(l.settingsOfflineDocsEmpty, textAlign: TextAlign.center),
+                ),
+              )
+            : ListView(
+                children: [
+                  for (final (doc, title) in docs)
+                    ListTile(
+                      leading: const Icon(Icons.offline_pin),
+                      title: Text(title, maxLines: 2, overflow: TextOverflow.ellipsis),
+                      subtitle: Text(formatBytes(doc.size)),
+                      onTap: () => context.push(Routes.document(doc.docId)),
+                      trailing: IconButton(
+                        tooltip: l.docsRemoveOffline,
+                        icon: const Icon(Icons.delete_outline),
+                        onPressed: () => runAction(context, () async {
+                          await ref.read(syncServiceProvider.notifier).dropOffline(doc.docId);
+                          if (context.mounted) showSnack(context, l.docsRemovedOffline);
+                        }),
+                      ),
+                    ),
+                ],
+              ),
       ),
     );
   }

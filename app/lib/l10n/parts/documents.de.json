@@ -94,5 +94,10 @@
   "docsQuickEdit": "Schnell bearbeiten",
   "docsQuickSearch": "Tags, Korrespondenten, Typen suchen …",
   "docsQuickShowAll": "{count} weitere",
-  "docsQuickCreateTag": "Tag „{name}“ anlegen"
+  "docsQuickCreateTag": "Tag „{name}“ anlegen",
+  "docsKeepOffline": "Offline verfügbar machen",
+  "docsRemoveOffline": "Offline-Kopie entfernen",
+  "docsKeptOffline": "Offline verfügbar",
+  "docsRemovedOffline": "Offline-Kopie entfernt",
+  "docsOfflineBadge": "Offline verfügbar"
 }
