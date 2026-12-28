@@ -1,15 +1,23 @@
 # Review demo (demo.paperdeck.de)
 
-A small Paperless-ngx with fictitious sample documents, only for the Google Play / App Store review team. Normal users
-always connect Paperdeck to their own Paperless-ngx; the credentials are handed out only in the store consoles
-("App access"), never published.
+A small Paperless-ngx with fictitious sample documents, so the app can be tried without an own server. Real use is
+always with your own Paperless-ngx. Two accounts, each with its own copy of the samples (they cannot see each other):
+
+- `review` for the Google Play / App Store review teams. Its password is handed out only in the store consoles
+  ("App access"), never published.
+- `demo` / `paperdeck-demo`, public (README, website, store listing). Shared by everybody, so a cron job resets it every
+  hour: `17 * * * * /bin/bash /opt/paperdeck-demo/run-seed.sh --reset demo` (deletes everything `demo` owns, sets the
+  password again, drops TOTP, seeds afresh; takes about 2 minutes).
+
+Neither account gets workflow permissions (webhook actions would let a user make the server send requests into the
+VPS network), user/group/mail management, or (for `demo`) share links, which would turn the demo into public file
+hosting.
 
 - Runs on the hosted-push VPS next to that stack and joins its network `paperdeck-hosted-push_internal`. The
   hosted-push Caddy publishes it for `HP_DEMO_DOMAIN` (set `HP_DEMO_DOMAIN=demo.paperdeck.de` in the hosted-push
   `.env` and recreate caddy: `docker compose up -d --no-deps caddy`).
 - DNS: `A`/`AAAA` for `demo.paperdeck.de` pointing at the VPS.
 - SQLite, one worker, OCR skipped (the sample PDFs have a text layer): about 750 MB RAM.
-- The `review` user has the normal document permissions but cannot manage users, groups or mail accounts.
 
 ## Setup
 

@@ -38,6 +38,6 @@ WAS PAPERDECK NICHT MACHT
 • Zugangsdaten bleiben im Android Keystore deines Geräts
 
 VORAUSSETZUNG
-Ein erreichbarer Paperless-ngx-Server (Version 2.x oder 3.x). Paperdeck ist ein unabhängiges Open-Source-Projekt (GPL-3.0) und steht in keiner Verbindung zu den Entwicklern von Paperless-ngx.
+Ein erreichbarer Paperless-ngx-Server (Version 2.x oder 3.x). Zum Ausprobieren ohne eigenen Server: https://demo.paperdeck.de mit Benutzer „demo“ und Passwort „paperdeck-demo“ (erfundene Beispieldaten, setzt sich stündlich zurück). Paperdeck ist ein unabhängiges Open-Source-Projekt (GPL-3.0) und steht in keiner Verbindung zu den Entwicklern von Paperless-ngx.
 
 Quellcode: https://github.com/daschmidt1994/paperdeck
