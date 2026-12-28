@@ -5,6 +5,8 @@ und [Semantic Versioning](https://semver.org/lang/de/). Die Daten geben die Ver�
 
 ## [Unreleased]
 
+## [0.1.18] - 2026-12-28
+
 ### Hinzugefügt
 
 - Offline-Ansichten: Unter Einstellungen › Synchronisierung & Speicher › Offline-Ansichten wählst du gespeicherte
