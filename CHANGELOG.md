@@ -5,10 +5,16 @@ and [Semantic Versioning](https://semver.org/). Dates indicate publication.
 
 ## [Unreleased]
 
+## [0.1.16] - 2026-12-28
+
 ### Added
 
 - The GitHub build offers "Support Paperdeck" under Settings › Help & info, which opens the developer's PayPal
   page. Play Store and iOS builds have no donation link, as the store rules require.
+
+### Changed
+
+- The push server image runs on Python 3.15; the Android build uses Kotlin 2.4.21.
 
 ## [0.1.15] - 2026-12-26
 

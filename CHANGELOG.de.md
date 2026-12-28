@@ -5,10 +5,16 @@ und [Semantic Versioning](https://semver.org/lang/de/). Die Daten geben die Ver�
 
 ## [Unreleased]
 
+## [0.1.16] - 2026-12-28
+
 ### Hinzugefügt
 
 - In der GitHub-Version findest du unter Einstellungen › Hilfe & Info „Paperdeck unterstützen“; das öffnet die
   PayPal-Seite des Entwicklers. Play-Store- und iOS-Version haben wegen der Store-Regeln keinen Spendenlink.
+
+### Geändert
+
+- Das Image des Push-Servers läuft jetzt mit Python 3.15, der Android-Build nutzt Kotlin 2.4.21.
 
 ## [0.1.15] - 2026-12-26
 
