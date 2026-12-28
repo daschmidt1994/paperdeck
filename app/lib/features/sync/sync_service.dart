@@ -9,12 +9,14 @@ import 'package:path/path.dart' as p;
 
 import '../../core/accounts/session.dart';
 import '../../core/api/api_exception.dart';
+import '../../core/api/document_query.dart';
 import '../../core/api/models.dart';
 import '../../core/api/paperless_client.dart';
 import '../../core/data/repository.dart';
 import '../../core/storage/app_settings.dart';
 import '../../core/storage/cache_db.dart';
 import '../../core/storage/offline_ids.dart';
+import '../../core/storage/offline_views.dart';
 import 'offline_storage.dart';
 
 final wifiProvider = Provider<Future<bool> Function()>(
@@ -142,7 +144,13 @@ class SyncService extends Notifier<SyncProgress> {
     final dir = offlineDirectory(root, id);
     final existing = {for (final item in await db.offlineDocs(id)) item.docId: item};
     if (token.isCancelled) return SyncPhase.idle;
-    if (!repair && !ref.read(appSettingsProvider).offlineAutoDownload && existing.isEmpty) return SyncPhase.complete;
+    final viewIds = ref.read(offlineViewsProvider);
+    if (!repair && !ref.read(appSettingsProvider).offlineAutoDownload && existing.isEmpty && viewIds.isEmpty) {
+      return SyncPhase.complete;
+    }
+    // null = the offline views could not be resolved: keep their copies as they are and fetch nothing new for them.
+    final inViews = await _viewDocuments(client, viewIds, token);
+    if (token.isCancelled) return SyncPhase.idle;
     await dir.create(recursive: true);
     final seen = <int>{};
     var page = 1;
@@ -164,7 +172,16 @@ class SyncService extends Notifier<SyncProgress> {
         final modified = doc.modified?.toUtc().toIso8601String();
         final settings = ref.read(appSettingsProvider);
         if (!settings.offlineEnabled) return SyncPhase.idle;
-        if (old != null || repair || settings.offlineAutoDownload) {
+        final inView = inViews?.contains(doc.id) ?? old?.viaView ?? false;
+        // A copy that only came from an offline view goes once the document has left every offline view.
+        if (old != null && old.viaView && !inView && !repair && !settings.offlineAutoDownload) {
+          existing[doc.id] = old;
+          state = SyncProgress(SyncPhase.running, checked: seen.length, total: result.count);
+          continue;
+        }
+        // Pinned copies stay pinned; a new copy is marked as view copy when an offline view asked for it.
+        final viaView = inView && (old == null || old.viaView);
+        if (old != null || repair || settings.offlineAutoDownload || inView) {
           try {
             final intact =
                 old != null &&
@@ -174,7 +191,7 @@ class SyncService extends Notifier<SyncProgress> {
             if (!intact && settings.offlineWifiOnly && !(await ref.read(wifiProvider)())) {
               wifiRequired = true;
             } else {
-              if (!intact) await _download(client, doc, old, dir, db, id, modified, token);
+              if (!intact) await _download(client, doc, old, dir, db, id, modified, token, viaView: viaView);
               if (token.isCancelled) return SyncPhase.idle;
               await db.put(id, offlineKey(doc.id), doc.toJson()..remove('content'));
             }
@@ -201,6 +218,25 @@ class SyncService extends Notifier<SyncProgress> {
     }
     if (failure != null) throw failure;
     return wifiRequired ? SyncPhase.wifiRequired : SyncPhase.complete;
+  }
+
+  /// Ids of the documents in the selected offline views, or null when the views are unknown (saved views not
+  /// readable or served from cache). Views deleted on the server are skipped.
+  Future<Set<int>?> _viewDocuments(PaperlessClient client, Set<int> viewIds, CancelToken token) async {
+    if (viewIds.isEmpty) return const {};
+    final Cached<List<SavedView>> views;
+    try {
+      views = await ref.read(savedViewsProvider.future);
+    } on ApiException {
+      return null;
+    }
+    if (views.fromCache) return null;
+    final ids = <int>{};
+    for (final view in views.data.where((v) => viewIds.contains(v.id))) {
+      if (token.isCancelled) return null;
+      ids.addAll(await client.documentIds(DocumentQuery.fromSavedView(view), cancelToken: token));
+    }
+    return ids;
   }
 
   /// "Keep offline" for one document: download it now (also on cellular, the user asked for it) and turn offline
@@ -247,8 +283,9 @@ class SyncService extends Notifier<SyncProgress> {
     CacheDb db,
     String id,
     String? modified,
-    CancelToken token,
-  ) async {
+    CancelToken token, {
+    bool viaView = false,
+  }) async {
     final partial = File(p.join(dir.path, '.${doc.id}-${DateTime.now().microsecondsSinceEpoch}.part'));
     try {
       final name = await client.downloadDocument(doc.id, partial.path, cancelToken: token);
@@ -259,7 +296,7 @@ class SyncService extends Notifier<SyncProgress> {
       final safe = RegExp(r'^\.[a-z0-9]{1,12}$').hasMatch(ext) ? ext : (doc.isPdf ? '.pdf' : '.bin');
       final path = p.join(dir.path, '${doc.id}$safe');
       await partial.rename(path);
-      await db.putOffline(id, doc.id, path, size, modified);
+      await db.putOffline(id, doc.id, path, size, modified, viaView: viaView);
       if (old != null && old.path != path) await _removeFile(dir, old.path);
     } finally {
       if (await partial.exists()) await partial.delete();
