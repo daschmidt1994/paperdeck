@@ -6,10 +6,12 @@ Datenschutz `https://push.paperdeck.de/privacy`.
 
 ## App-Zugriff (App access)
 „Alle oder einige Funktionen sind eingeschränkt“ → Anleitung für die Prüfung:
-- Server-URL: `https://demo.paperless-ngx.com` · Benutzer `demo` · Passwort `demo` (offizielle Paperless-ngx-Demo,
-  wird regelmäßig zurückgesetzt). Vor dem Einreichen prüfen, ob die Demo erreichbar ist.
-- Text: „Paperdeck ist ein Client für den selbst gehosteten Dokumentenserver Paperless-ngx. Zum Testen beim Start
-  die Server-Adresse und die Zugangsdaten oben eingeben (Anmeldung mit Benutzername und Passwort).“
+- Eigene Demo-Instanz mit erfundenen Daten: `https://demo.paperdeck.de`, Benutzer `review`, Passwort aus
+  `PAPERDECK_DEMO_REVIEW_PASSWORD` (nicht im Repo; Aufbau: `hosted-push/deploy/review-demo/`). Die öffentliche
+  Paperless-Demo steht hinter einer Cloudflare-Botprüfung und funktioniert mit der App nicht.
+- Text: „Paperdeck is a client for the self-hosted document server Paperless-ngx. On the first screen enter the
+  server address https://demo.paperdeck.de and sign in with the username and password above. The demo server
+  contains fictitious sample documents only.“
 
 ## Werbung
 Nein.
