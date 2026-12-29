@@ -135,5 +135,7 @@
   "settingsOfflineViewsInfo": "Dokumente in den gewählten Ansichten werden beim Synchronisieren geladen. Fällt ein Dokument aus allen heraus, wird die Offline-Kopie wieder gelöscht. Was du „offline verfügbar“ gemacht hast, bleibt immer.",
   "settingsOfflineViewsEmpty": "Noch keine gespeicherten Ansichten. Leg in Paperless-ngx eine an, zum Beispiel mit einem Tag als Filter, dann erscheint sie hier.",
   "settingsOfflineViewsUnsupported": "Manche Filter dieser Ansicht werden nicht unterstützt, daher können mehr Dokumente gespeichert werden.",
-  "settingsOfflineViewCopy": "aus einer Offline-Ansicht"
+  "settingsOfflineViewCopy": "aus einer Offline-Ansicht",
+  "settingsTrashPreviousPage": "Vorherige Seite",
+  "settingsTrashNextPage": "Nächste Seite"
 }

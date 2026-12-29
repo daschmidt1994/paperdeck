@@ -266,6 +266,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         labelText: l.loginPassword,
                         prefixIcon: const Icon(Icons.lock_outline),
                         suffixIcon: IconButton(
+                          tooltip: _obscure ? l.loginShowPassword : l.loginHidePassword,
                           icon: Icon(_obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined),
                           onPressed: () => setState(() => _obscure = !_obscure),
                         ),
@@ -284,6 +285,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         helperMaxLines: 2,
                         prefixIcon: const Icon(Icons.key),
                         suffixIcon: IconButton(
+                          tooltip: _obscure ? l.loginShowToken : l.loginHideToken,
                           icon: Icon(_obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined),
                           onPressed: () => setState(() => _obscure = !_obscure),
                         ),
@@ -461,7 +463,11 @@ class _AdvancedSection extends StatelessWidget {
                                 decoration: InputDecoration(labelText: l.loginHeaderValue, isDense: true),
                               ),
                             ),
-                            IconButton(icon: const Icon(Icons.close), onPressed: () => onRemoveHeader(h)),
+                            IconButton(
+                              tooltip: l.loginRemoveHeader,
+                              icon: const Icon(Icons.close),
+                              onPressed: () => onRemoveHeader(h),
+                            ),
                           ],
                         ),
                       ),

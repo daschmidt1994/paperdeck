@@ -68,7 +68,7 @@ android {
         }
     }
 
-    // Two distributions of the same app (same applicationId and signing key), see docs/dev/ci.md.
+    // Two distributions of the same app (same applicationId and signing key) plus a dev test build, see docs/dev/ci.md.
     // `github` ships the self-updater (src/github); `play` must not (src/play). Flutter needs --flavor with these names.
     flavorDimensions += "distribution"
     productFlavors {
@@ -78,6 +78,13 @@ android {
         }
         create("play") {
             dimension = "distribution"
+        }
+        // Test build of a branch or PR: own applicationId, so it installs next to the regular app and keeps its own
+        // data. No self-updater (src/dev), own label and icon colour (src/dev/res). CI signs it with a separate dev key
+        // passed through the same PAPERDECK_KEYSTORE_* variables; the release key never reaches PR runs.
+        create("dev") {
+            dimension = "distribution"
+            applicationIdSuffix = ".dev"
         }
     }
 

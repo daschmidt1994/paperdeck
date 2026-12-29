@@ -12,6 +12,24 @@ und [Semantic Versioning](https://semver.org/lang/de/). Die Daten geben die Ver�
   „Scannen“: Der Scan wird zu Paperless hochgeladen und in einem Schritt an die andere App übergeben. Ohne Verbindung
   wartet er in der Upload-Warteschlange, bis du Paperdeck öffnest.
 
+## [0.1.19] - 2026-12-29
+
+### Sicherheit
+
+- Android nimmt die Daten von Paperdeck nicht mehr in Google-Backups oder in die Übertragung auf ein neues Gerät auf.
+  Bisher konnten Offline-Dokumente, der lokale Cache und die Upload-Warteschlange in der Cloud-Sicherung landen. Nach
+  einem Handywechsel meldest du dich neu an (das war für die gespeicherten Zugangsdaten ohnehin nötig).
+
+### Behoben
+
+- Screenreader sagen jetzt die Schalter zum Anzeigen von Passwort und Token, das Entfernen eigener Header, die
+  Seitenknöpfe im Papierkorb und das Leeren der Suche in der Schnellbearbeitung an.
+
+### Geändert
+
+- Die Bibliotheken archive, dio und image sind aktualisiert. Push-Server und Paperdeck-Push-Relay werden bei jeder
+  Änderung auf Formatierung und bekannte Schwachstellen im Image geprüft.
+
 ## [0.1.18] - 2026-12-28
 
 ### Hinzugefügt
