@@ -5,6 +5,22 @@ and [Semantic Versioning](https://semver.org/). Dates indicate publication.
 
 ## [Unreleased]
 
+### Security
+
+- Android no longer includes Paperdeck's data in Google backups or device-to-device transfers. Before, offline
+  documents, the local cache and the upload queue could end up in the cloud backup. After moving to a new phone you
+  sign in again (which was already needed for the stored credentials).
+
+### Fixed
+
+- Screen readers now announce the password and token visibility toggles, the remove button for custom headers, the
+  page buttons in the trash and the clear button in quick edit.
+
+### Changed
+
+- Updated the archive, dio and image libraries. The push server and the Paperdeck Push relay are checked for
+  formatting and known image vulnerabilities on every change.
+
 ## [0.1.18] - 2026-12-28
 
 ### Added
