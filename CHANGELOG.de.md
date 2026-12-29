@@ -5,6 +5,8 @@ und [Semantic Versioning](https://semver.org/lang/de/). Die Daten geben die Ver�
 
 ## [Unreleased]
 
+## [0.1.19] - 2026-12-29
+
 ### Sicherheit
 
 - Android nimmt die Daten von Paperdeck nicht mehr in Google-Backups oder in die Übertragung auf ein neues Gerät auf.

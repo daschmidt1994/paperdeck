@@ -5,6 +5,8 @@ and [Semantic Versioning](https://semver.org/). Dates indicate publication.
 
 ## [Unreleased]
 
+## [0.1.19] - 2026-12-29
+
 ### Security
 
 - Android no longer includes Paperdeck's data in Google backups or device-to-device transfers. Before, offline
