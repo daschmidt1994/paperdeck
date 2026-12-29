@@ -20,7 +20,9 @@ def workflow(wid: int, name: str, url: str) -> dict:
         "id": wid,
         "name": name,
         "enabled": True,
-        "actions": [{"id": wid, "type": 4, "webhook": {"url": url, "headers": {"X-Paperdeck-Secret": "old"}}}],
+        "actions": [
+            {"id": wid, "type": 4, "webhook": {"url": url, "headers": {"X-Paperdeck-Secret": "old"}}}
+        ],
     }
 
 

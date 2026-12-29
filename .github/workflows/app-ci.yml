@@ -59,6 +59,20 @@ jobs:
             echo '::error::The Play build requests REQUEST_INSTALL_PACKAGES'
             exit 1
           fi
+      # Plugins merge their own backup rules into <application>; the merged manifest must keep backup off.
+      - name: Check that app data is excluded from Android backups
+        run: |
+          aapt2="$ANDROID_HOME/build-tools/37.0.0/aapt2"
+          for apk in build/app/outputs/flutter-apk/app-{github,play}-debug.apk; do
+            tree=$("$aapt2" dump xmltree --file AndroidManifest.xml "$apk")
+            backup=$(grep -E 'android:allowBackup\(' <<< "$tree" || true)
+            echo "$apk: ${backup:-allowBackup missing}"
+            if ! grep -qiE '=(false|0x0+)( |$)|Raw: "false"' <<< "$backup"; then
+              echo "::error::$apk does not set android:allowBackup=false"
+              exit 1
+            fi
+            grep -q 'android:dataExtractionRules(' <<< "$tree" || { echo "::error::$apk has no dataExtractionRules"; exit 1; }
+          done
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: android-debug
