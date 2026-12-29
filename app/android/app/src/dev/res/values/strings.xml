@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Dev flavor: tell the test build apart from the regular app on the home screen and in the widget picker. -->
+<resources>
+    <string name="app_name" translatable="false">Paperdeck Dev</string>
+    <string name="app_name_widget" translatable="false">Paperdeck Dev</string>
+</resources>

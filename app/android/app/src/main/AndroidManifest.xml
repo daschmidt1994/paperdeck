@@ -7,7 +7,7 @@
     <!-- Device authentication for the optional app lock. -->
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />
     <application
-        android:label="Paperdeck"
+        android:label="@string/app_name"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
         android:localeConfig="@xml/locales_config">

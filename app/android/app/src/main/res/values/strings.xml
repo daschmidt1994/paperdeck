@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- Launcher label; the dev flavor overrides it (src/dev/res). -->
+    <string name="app_name" translatable="false">Paperdeck</string>
     <string name="app_name_widget" translatable="false">Paperdeck</string>
     <string name="widget_description">Inbox and document counts with shortcuts to scan and upload</string>
     <string name="widget_inbox">Inbox</string>

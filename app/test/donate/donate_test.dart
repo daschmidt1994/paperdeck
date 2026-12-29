@@ -47,6 +47,16 @@ void main() {
     }
   });
 
+  testWidgets('Dev build shows no donation link', (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    try {
+      await pump(tester, Distribution.dev);
+      expect(find.text('Support Paperdeck'), findsNothing);
+    } finally {
+      debugDefaultTargetPlatformOverride = null;
+    }
+  });
+
   testWidgets('iOS never shows a donation link (App Store rules)', (tester) async {
     debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
     try {
