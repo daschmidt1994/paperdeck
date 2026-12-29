@@ -10,6 +10,24 @@ and [Semantic Versioning](https://semver.org/). Dates indicate publication.
 - A zoomed preview can be moved sideways again. Swiping used to switch to the next tab instead; while the preview
   is zoomed in, the tabs now change only by tapping them.
 
+## [0.1.19] - 2026-12-29
+
+### Security
+
+- Android no longer includes Paperdeck's data in Google backups or device-to-device transfers. Before, offline
+  documents, the local cache and the upload queue could end up in the cloud backup. After moving to a new phone you
+  sign in again (which was already needed for the stored credentials).
+
+### Fixed
+
+- Screen readers now announce the password and token visibility toggles, the remove button for custom headers, the
+  page buttons in the trash and the clear button in quick edit.
+
+### Changed
+
+- Updated the archive, dio and image libraries. The push server and the Paperdeck Push relay are checked for
+  formatting and known image vulnerabilities on every change.
+
 ## [0.1.18] - 2026-12-28
 
 ### Added

@@ -161,11 +161,13 @@ class _TrashPageState extends ConsumerState<_TrashPage> {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   IconButton(
+                    tooltip: context.l10n.settingsTrashPreviousPage,
                     onPressed: !_busy && _page > 1 ? () => _go(_page - 1) : null,
                     icon: const Icon(Icons.chevron_left),
                   ),
                   Text('$_page'),
                   IconButton(
+                    tooltip: context.l10n.settingsTrashNextPage,
                     onPressed: ready && result.value!.hasMore ? () => _go(_page + 1) : null,
                     icon: const Icon(Icons.chevron_right),
                   ),

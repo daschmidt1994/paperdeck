@@ -45,6 +45,14 @@ void main() {
     expect(buildDistribution, Distribution.github, reason: 'default for local builds');
   });
 
+  test('either the define or the flavor makes a dev build, but play always wins', () {
+    expect(distributionFrom('dev', 'dev'), Distribution.dev);
+    expect(distributionFrom('dev', null), Distribution.dev);
+    expect(distributionFrom('github', 'dev'), Distribution.dev);
+    expect(distributionFrom('dev', 'play'), Distribution.play);
+    expect(distributionFrom('play', 'dev'), Distribution.play);
+  });
+
   Future<(CountingSource, RecordingNotifications, ProviderContainer)> pump(
     WidgetTester tester,
     Distribution distribution,
@@ -89,6 +97,18 @@ void main() {
     expect(container.read(availableUpdateProvider), isNull);
     expect(find.byType(SwitchListTile), findsNothing);
     expect(find.byType(ListTile), findsNothing);
+    expect(find.byIcon(Icons.system_update), findsNothing);
+    expect(source.calls, 0);
+    expect(notifications.calls, 0);
+  });
+
+  testWidgets('Dev build has no updater: a GitHub release would install the regular app next to it', (tester) async {
+    final (source, notifications, container) = await pump(tester, Distribution.dev);
+    container.read(updateBootstrapProvider);
+    await container.read(updateControllerProvider.notifier).notifyIfNew();
+    await tester.pumpAndSettle();
+    expect(container.read(updatesSupportedProvider), isFalse);
+    expect(container.read(availableUpdateProvider), isNull);
     expect(find.byIcon(Icons.system_update), findsNothing);
     expect(source.calls, 0);
     expect(notifications.calls, 0);

@@ -190,5 +190,7 @@
   "settingsOfflineViewsInfo": "Documents in the selected saved views are downloaded during sync. When a document leaves all of them, its offline copy is removed again. Documents you keep with “Keep offline” always stay.",
   "settingsOfflineViewsEmpty": "No saved views yet. Create one in Paperless-ngx, for example filtered on a tag, and it appears here.",
   "settingsOfflineViewsUnsupported": "Some filters of this view are not supported, so more documents may be stored.",
-  "settingsOfflineViewCopy": "from an offline view"
+  "settingsOfflineViewCopy": "from an offline view",
+  "settingsTrashPreviousPage": "Previous page",
+  "settingsTrashNextPage": "Next page"
 }

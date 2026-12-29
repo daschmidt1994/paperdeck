@@ -5,7 +5,9 @@ FROM python:3.12-slim AS builder
 ENV PIP_DISABLE_PIP_VERSION_CHECK=1 PIP_NO_CACHE_DIR=1
 RUN python -m venv /opt/venv
 COPY requirements.txt /tmp/requirements.txt
-RUN /opt/venv/bin/pip install -r /tmp/requirements.txt
+# pip is only needed to build the venv; its vendored urllib3/msgpack/setuptools copies carry CVEs of their own
+RUN /opt/venv/bin/pip install -r /tmp/requirements.txt \
+ && /opt/venv/bin/python -m pip uninstall --yes pip
 
 FROM python:3.12-slim AS runtime
 ARG VERSION=0.1.0
@@ -22,8 +24,9 @@ ENV PATH="/opt/venv/bin:$PATH" \
     PYTHONDONTWRITEBYTECODE=1 \
     HP_DATA_DIR=/data
 
-# sqlite3 is used by deploy/backup.sh for consistent online backups.
-RUN apt-get update \
+# sqlite3 is used by deploy/backup.sh for consistent online backups. The base image's pip is not used at runtime.
+RUN python -m pip uninstall --yes pip \
+ && apt-get update \
  && apt-get install -y --no-install-recommends sqlite3 \
  && rm -rf /var/lib/apt/lists/* \
  && groupadd --gid 10001 hostedpush \

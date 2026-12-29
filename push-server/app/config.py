@@ -36,7 +36,7 @@ class Settings(BaseSettings):
 
     # --- APNs -----------------------------------------------------------------------
     apns_key_file: str | None = None  # path to .p8 key file
-    apns_key: str | None = None       # inline PEM content
+    apns_key: str | None = None  # inline PEM content
     apns_key_id: str | None = None
     apns_team_id: str | None = None
     apns_topic: str = "at.daschmidt.paperdeck"
