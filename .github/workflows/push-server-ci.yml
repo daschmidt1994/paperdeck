@@ -24,6 +24,7 @@ jobs:
           working-directory: push-server
           enable-cache: true
       - run: uv run --locked --extra dev ruff check .
+      - run: uv run --locked --extra dev ruff format --check .
       - run: uv run --locked --extra dev pytest -q
       - run: docker build --tag paperdeck-push:ci .
       # The published image must not ship known HIGH/CRITICAL vulnerabilities that have a fix. Debian base packages
