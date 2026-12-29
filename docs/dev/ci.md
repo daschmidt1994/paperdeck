@@ -55,13 +55,33 @@ flutter build apk --release --flavor github --dart-define=DISTRIBUTION=github
 flutter build appbundle --release --flavor play --dart-define=DISTRIBUTION=play
 ```
 
-`core/distribution.dart` treats a build as `play` if either the define or the flavor says so, so a forgotten define
+`core/distribution.dart` treats a build as `play` if either the define or the flavor says so (`play` beats `dev`), so a forgotten define
 cannot put the updater into a Play build. App CI fails if the Play APK requests `REQUEST_INSTALL_PACKAGES`.
 
 Switching a device between the two channels is the user's concern. It only works in place when both are signed with
 the same certificate (with Play App Signing: upload this key as the app signing key) and the new `versionCode` is not
 lower. The split APKs carry Flutter's per-ABI `versionCode` offsets, the bundle does not, so moving from a split
 GitHub APK to Play needs an uninstall.
+
+### Dev test build
+
+A third flavor, `dev`, is for trying a branch on a real phone before it is merged or released. It has its own
+`applicationId` `at.daschmidt.paperdeck.dev`, the label "Paperdeck Dev" and an orange launcher icon, so it installs
+next to the regular app and keeps its own accounts, settings and offline documents.
+
+- App CI job `android-dev` builds it in release mode (arm64) on every PR and manual run and uploads
+  `paperdeck-dev-<sha>.apk` as the artifact `paperdeck-dev` (14 days). The run summary links the download.
+- Signed with a separate dev key from the secrets `PAPERDECK_DEV_KEYSTORE_BASE64` and
+  `PAPERDECK_DEV_KEYSTORE_PASSWORD` (alias `paperdeck-dev`). The release key never reaches PR runs. Fork and Dependabot
+  PRs have no secrets; the job then skips with a notice.
+- `versionCode` is the workflow run number, so every newer dev build installs over the previous one.
+- No self-updater (`src/dev/` has a no-op), no `app_update` push, no donation link.
+- No Firebase or "Paperdeck Push" defines: FCM and Play Integrity are registered for the regular `applicationId`. Push
+  through the own push server, FCM and Paperdeck Push therefore cannot be tested with the dev build.
+
+```sh
+flutter build apk --release --flavor dev --dart-define=DISTRIBUTION=dev   # needs PAPERDECK_KEYSTORE_* of the dev key
+```
 
 ## Preparing a release
 

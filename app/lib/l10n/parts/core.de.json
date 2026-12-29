@@ -82,5 +82,10 @@
   "homeFileTypes": "Dateitypen",
   "emptyTitle": "Hier ist noch nichts",
   "noResults": "Keine Ergebnisse",
-  "unknownValue": "Unbekannt"
+  "unknownValue": "Unbekannt",
+  "loginShowPassword": "Passwort anzeigen",
+  "loginHidePassword": "Passwort verbergen",
+  "loginShowToken": "Token anzeigen",
+  "loginHideToken": "Token verbergen",
+  "loginRemoveHeader": "Header entfernen"
 }

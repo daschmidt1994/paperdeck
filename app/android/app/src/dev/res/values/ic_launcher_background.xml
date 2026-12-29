@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Dev flavor: orange instead of the regular blue launcher background. -->
+<resources>
+    <color name="ic_launcher_background">#D9822B</color>
+</resources>

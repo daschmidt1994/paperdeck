@@ -27,12 +27,24 @@ jobs:
           working-directory: hosted-push
           enable-cache: true
       - run: uv run --locked --extra dev ruff check .
+      - run: uv run --locked --extra dev ruff format --check .
       - run: uv run --locked --extra dev pytest -q
       - name: Check that requirements.txt matches the lock file
         run: |
           uv export --locked --no-dev --no-hashes --no-emit-project -q -o /tmp/requirements.txt
           diff <(grep -v '^ *#' requirements.txt) <(grep -v '^ *#' /tmp/requirements.txt)
       - run: docker build --tag paperdeck-hosted-push:ci .
+      # The relay is internet-facing: like the push server image it must not ship known HIGH/CRITICAL
+      # vulnerabilities that have a fix.
+      - name: Scan image for fixable vulnerabilities
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: image
+          image-ref: paperdeck-hosted-push:ci
+          severity: HIGH,CRITICAL
+          ignore-unfixed: 'true'
+          exit-code: '1'
+          format: table
 
   image:
     needs: check
