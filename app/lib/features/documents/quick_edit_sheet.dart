@@ -228,6 +228,7 @@ class _QuickEditSheetState extends ConsumerState<QuickEditSheet> {
                 suffixIcon: search.isEmpty
                     ? null
                     : IconButton(
+                        tooltip: l.docsClear,
                         icon: const Icon(Icons.close),
                         onPressed: () {
                           searchField.clear();

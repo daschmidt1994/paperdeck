@@ -103,5 +103,10 @@
   "homeFileTypes": "File types",
   "emptyTitle": "Nothing here yet",
   "noResults": "No results",
-  "unknownValue": "Unknown"
+  "unknownValue": "Unknown",
+  "loginShowPassword": "Show password",
+  "loginHidePassword": "Hide password",
+  "loginShowToken": "Show token",
+  "loginHideToken": "Hide token",
+  "loginRemoveHeader": "Remove header"
 }
