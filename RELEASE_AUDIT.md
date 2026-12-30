@@ -132,7 +132,11 @@ Fixdatei, Test rot, Fix wieder angewandt, Test grün), außer beim statischen iO
 - Manueller Lauf `52653185223` (`workflow_dispatch`, `ios=true`): `release-tools`, `analyze-test` und `android` grün,
   `ios` **rot** mit `The sandbox is not in sync with the Podfile.lock` (PDA-25, bestand unabhängig von dieser Runde).
 
-Der letzte Commit (Bericht, CHANGELOG, Dependabot) wird nach diesem Bericht gepusht und in derselben CI geprüft.
+- PR-Run `52654510998` auf `5309adb` (letzter Commit mit Bericht, CHANGELOG und Dependabot): **success** –
+  `release-tools`, `analyze-test` und `android` grün.
+
+- PR-Run `52653169447` auf `22fc5aa`: **success** – `release-tools`, `analyze-test` (476 Tests) und `android` (beide
+  Debug-APKs gebaut, damit ist `MainActivity.kt` kompiliert).
 
 **Performanz:** keine Codeänderung mit messbarem Effekt; siehe Abschnitt 6.
 
