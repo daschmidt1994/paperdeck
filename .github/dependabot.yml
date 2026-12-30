@@ -1,30 +1,37 @@
 version: 2
 # Minor/patch bumps arrive as one grouped PR per ecosystem and week; majors stay separate so a breaking
 # change can be reviewed on its own. Security updates (Dependabot alerts) are grouped the same way.
+# A cooldown holds version updates back for a week (security updates are not delayed), so a freshly published
+# and compromised release of a dependency is not proposed before it is usually caught.
 updates:
   - package-ecosystem: pub
     directory: /app
     schedule: {interval: weekly}
+    cooldown: {default-days: 7}
     groups:
       pub-minor: {applies-to: version-updates, update-types: [minor, patch]}
       pub-security: {applies-to: security-updates, patterns: ['*']}
   - package-ecosystem: uv
     directory: /push-server
     schedule: {interval: weekly}
+    cooldown: {default-days: 7}
     groups:
       uv-minor: {applies-to: version-updates, update-types: [minor, patch]}
       uv-security: {applies-to: security-updates, patterns: ['*']}
   - package-ecosystem: docker
     directory: /push-server
     schedule: {interval: weekly}
+    cooldown: {default-days: 7}
   - package-ecosystem: github-actions
     directory: /
     schedule: {interval: weekly}
+    cooldown: {default-days: 7}
     groups:
       actions: {patterns: ['*']}
   - package-ecosystem: gradle
     directory: /app/android
     schedule: {interval: weekly}
+    cooldown: {default-days: 7}
     ignore:
       # Kotlin 2.5 drops language version 2.0, which unifiedpush_android still compiles with
       # (UNSUPPORTED_LANGUAGE_VERSION). Lift once the plugin targets 2.2+.
