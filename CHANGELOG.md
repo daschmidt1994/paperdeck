@@ -9,6 +9,7 @@ and [Semantic Versioning](https://semver.org/). Dates indicate publication.
 
 - A zoomed preview can be moved sideways again. Swiping used to switch to the next tab instead; while the preview
   is zoomed in, the tabs now change only by tapping them.
+- Pinch with two fingers zooms the preview again, in addition to the zoom buttons. The pinch used to switch the tab.
 
 ## [0.1.19] - 2026-12-29
 

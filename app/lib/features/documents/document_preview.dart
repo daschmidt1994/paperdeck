@@ -44,7 +44,16 @@ class _DocumentPreviewState extends ConsumerState<DocumentPreview> with Automati
   late final files = DocumentFiles(ref);
   late Future<Object> future = load();
   final transform = TransformationController();
+
+  /// What the surrounding pager was last told.
   bool zoomed = false;
+
+  /// Whether the content itself is zoomed beyond the fitting size.
+  bool contentZoomed = false;
+
+  /// Touch pointers currently down on the preview. A second finger starts a pinch, so the pager must let go of
+  /// the gesture before its horizontal drag wins the arena and switches the tab instead of zooming.
+  final pointers = <int>{};
 
   @override
   void initState() {
@@ -53,9 +62,30 @@ class _DocumentPreviewState extends ConsumerState<DocumentPreview> with Automati
   }
 
   void setZoomed(bool value) {
+    contentZoomed = value;
+    report();
+  }
+
+  void report({bool now = false}) {
+    final value = contentZoomed || pointers.length >= 2;
     if (value == zoomed) return;
     zoomed = value;
-    notifyZoomed(widget.onZoomedChanged, value);
+    if (now) {
+      // Pointer events arrive outside of a frame; telling the pager right away lets it drop its drag
+      // recognizer before the fingers have moved far enough for it to win.
+      widget.onZoomedChanged?.call(value);
+    } else {
+      notifyZoomed(widget.onZoomedChanged, value);
+    }
+  }
+
+  void pointerDown(PointerDownEvent e) {
+    pointers.add(e.pointer);
+    report(now: true);
+  }
+
+  void pointerGone(PointerEvent e) {
+    if (pointers.remove(e.pointer)) report(now: true);
   }
 
   Future<Object> load() async {
@@ -81,6 +111,7 @@ class _DocumentPreviewState extends ConsumerState<DocumentPreview> with Automati
     // Wait for any outstanding file operation before releasing its directory.
     unawaited(future.then((_) => files.release(), onError: (Object _) => files.release()));
     if (zoomed) notifyZoomed(widget.onZoomedChanged, false);
+    pointers.clear();
     progress.dispose();
     transform.dispose();
     super.dispose();
@@ -90,57 +121,63 @@ class _DocumentPreviewState extends ConsumerState<DocumentPreview> with Automati
   Widget build(BuildContext context) {
     super.build(context);
     final doc = widget.doc;
-    return FutureBuilder<Object>(
-      future: future,
-      builder: (ctx, snapshot) {
-        Widget content;
-        if (snapshot.hasError) {
-          content = SingleChildScrollView(
-            child: ErrorView(
-              error: snapshot.error!,
-              onRetry: () => setState(() {
-                progress.value = null;
-                future = load();
-              }),
-            ),
-          );
-        } else if (snapshot.connectionState != ConnectionState.done) {
-          content = Center(
-            child: ValueListenableBuilder(
-              valueListenable: progress,
-              builder: (_, v, _) => CircularProgressIndicator(value: v),
-            ),
-          );
-        } else if (snapshot.data case File file) {
-          return _Pdf(path: file.path, onZoomedChanged: setZoomed);
-        } else {
-          content = InteractiveViewer(
-            transformationController: transform,
-            maxScale: 8,
-            child: Image.memory(
-              snapshot.data! as Uint8List,
-              fit: BoxFit.contain,
-              errorBuilder: (_, _, _) => DocumentThumbnail(
-                docId: doc.id,
-                width: 240,
-                height: 320,
-                version: doc.modified?.toIso8601String() ?? '',
+    return Listener(
+      behavior: HitTestBehavior.translucent,
+      onPointerDown: pointerDown,
+      onPointerUp: pointerGone,
+      onPointerCancel: pointerGone,
+      child: FutureBuilder<Object>(
+        future: future,
+        builder: (ctx, snapshot) {
+          Widget content;
+          if (snapshot.hasError) {
+            content = SingleChildScrollView(
+              child: ErrorView(
+                error: snapshot.error!,
+                onRetry: () => setState(() {
+                  progress.value = null;
+                  future = load();
+                }),
               ),
-            ),
+            );
+          } else if (snapshot.connectionState != ConnectionState.done) {
+            content = Center(
+              child: ValueListenableBuilder(
+                valueListenable: progress,
+                builder: (_, v, _) => CircularProgressIndicator(value: v),
+              ),
+            );
+          } else if (snapshot.data case File file) {
+            return _Pdf(path: file.path, onZoomedChanged: setZoomed);
+          } else {
+            content = InteractiveViewer(
+              transformationController: transform,
+              maxScale: 8,
+              child: Image.memory(
+                snapshot.data! as Uint8List,
+                fit: BoxFit.contain,
+                errorBuilder: (_, _, _) => DocumentThumbnail(
+                  docId: doc.id,
+                  width: 240,
+                  height: 320,
+                  version: doc.modified?.toIso8601String() ?? '',
+                ),
+              ),
+            );
+          }
+          if (doc.isPdf) return content;
+          return Column(
+            children: [
+              Expanded(child: Center(child: content)),
+              FilledButton.icon(
+                onPressed: widget.openOriginal,
+                icon: const Icon(Icons.ios_share),
+                label: Text(ctx.l10n.docsOpenOriginal),
+              ),
+            ],
           );
-        }
-        if (doc.isPdf) return content;
-        return Column(
-          children: [
-            Expanded(child: Center(child: content)),
-            FilledButton.icon(
-              onPressed: widget.openOriginal,
-              icon: const Icon(Icons.ios_share),
-              label: Text(ctx.l10n.docsOpenOriginal),
-            ),
-          ],
-        );
-      },
+        },
+      ),
     );
   }
 }

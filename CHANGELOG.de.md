@@ -9,6 +9,8 @@ und [Semantic Versioning](https://semver.org/lang/de/). Die Daten geben die Ver�
 
 - Eine gezoomte Vorschau lässt sich wieder seitlich verschieben. Bisher wechselte das Wischen stattdessen den Tab;
   solange die Vorschau gezoomt ist, wechselst du die Tabs jetzt per Antippen.
+- Mit zwei Fingern lässt sich die Vorschau wieder zoomen, zusätzlich zu den Lupen-Tasten. Bisher wechselte die
+  Geste stattdessen den Tab.
 
 ## [0.1.19] - 2026-12-29
 
