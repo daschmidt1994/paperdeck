@@ -17,6 +17,8 @@ import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
+import java.io.IOException
+import java.io.InputStream
 import java.util.UUID
 import java.util.concurrent.Executors
 
@@ -199,23 +201,48 @@ class MainActivity : FlutterFragmentActivity() {
         if (!batchDir.mkdirs()) return emptyList()
         val used = mutableSetOf<String>()
         val files = mutableListOf<Map<String, String>>()
+        var batchBytes = 0L
         for ((index, uri) in uris.withIndex()) {
+            val remaining = MAX_SHARED_BATCH_BYTES - batchBytes
+            if (remaining <= 0L) break
+            var target: File? = null
             try {
                 val name = uniqueName(safeName(displayName(uri), index), used)
-                val target = File(batchDir, name)
+                target = File(batchDir, name)
                 val input = contentResolver.openInputStream(uri) ?: continue
-                input.use { source -> target.outputStream().use { source.copyTo(it) } }
-                if (target.length() == 0L) {
+                val written = copyWithLimit(input, target, minOf(MAX_SHARED_BYTES, remaining))
+                if (written == 0L) {
                     target.delete()
                     continue
                 }
+                batchBytes += written
                 files.add(mapOf("path" to target.absolutePath, "name" to name, "batch" to batchDir.absolutePath))
             } catch (_: Exception) {
-                // Unreadable entry (revoked grant, provider error): skip it, keep the rest of the batch.
+                // Unreadable entry (revoked grant, provider error) or above the size cap: skip it, delete the
+                // partial copy and keep the rest of the batch.
+                target?.delete()
             }
         }
         if (files.isEmpty()) batchDir.deleteRecursively()
         return files
+    }
+
+    /** Copies at most [limit] bytes; a larger source aborts with [IOException] so a share cannot fill the cache. */
+    private fun copyWithLimit(input: InputStream, target: File, limit: Long): Long {
+        var total = 0L
+        input.use { source ->
+            target.outputStream().use { out ->
+                val buffer = ByteArray(64 * 1024)
+                while (true) {
+                    val read = source.read(buffer)
+                    if (read < 0) break
+                    total += read
+                    if (total > limit) throw IOException("shared file exceeds the size limit")
+                    out.write(buffer, 0, read)
+                }
+            }
+        }
+        return total
     }
 
     private fun displayName(uri: Uri): String? = try {
@@ -251,5 +278,9 @@ class MainActivity : FlutterFragmentActivity() {
     private companion object {
         const val SHARED_DIR = "shared"
         const val MAX_SHARED_FILES = 50
+
+        /** A shared file is copied into the app cache before the upload starts. Cap file and batch size. */
+        const val MAX_SHARED_BYTES = 200L * 1024 * 1024
+        const val MAX_SHARED_BATCH_BYTES = 500L * 1024 * 1024
     }
 }
