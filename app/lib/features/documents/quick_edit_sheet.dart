@@ -277,12 +277,7 @@ class _ToggleChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bg = parseHexColor(color, context.colors.primaryContainer);
-    final fg = color == null
-        ? context.colors.onPrimaryContainer
-        : parseHexColor(
-            textColor,
-            ThemeData.estimateBrightnessForColor(bg) == Brightness.dark ? Colors.white : Colors.black,
-          );
+    final fg = color == null ? context.colors.onPrimaryContainer : readableOn(bg, parseHexColorOrNull(textColor));
     return Semantics(
       button: true,
       selected: selected,

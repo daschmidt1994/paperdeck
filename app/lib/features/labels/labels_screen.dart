@@ -280,10 +280,7 @@ class _LabelsScreenState extends ConsumerState<LabelsScreen> {
     final label = item.label;
     final field = item.field?.dataType.display(l);
     final bg = parseHexColor(label?.color, context.colors.primaryContainer);
-    final fg = parseHexColor(
-      label?.textColor,
-      ThemeData.estimateBrightnessForColor(bg) == Brightness.dark ? Colors.white : Colors.black,
-    );
+    final fg = readableOn(bg, parseHexColorOrNull(label?.textColor));
     final count = l.labelsDocumentCount(item.count);
     return Card(
       child: Padding(
