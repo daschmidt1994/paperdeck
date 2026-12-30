@@ -5,6 +5,22 @@ and [Semantic Versioning](https://semver.org/). Dates indicate publication.
 
 ## [Unreleased]
 
+### Security
+
+- On iOS, offline documents and pending uploads are no longer included in iCloud or Finder backups.
+
+### Fixed
+
+- Tag chips and labels stay readable when a tag's colours from Paperless have too little contrast, for example
+  white text on a yellow tag.
+- A link to a document with an invalid id opens the document list instead of failing.
+- Sharing very large files with Paperdeck no longer fills the app cache: files over 200 MB are skipped.
+
+### Changed
+
+- Dependabot waits a week before it proposes a new dependency release, so a compromised publish is not pulled in
+  immediately. Security updates are not delayed.
+
 ## [0.1.19] - 2026-12-29
 
 ### Security
