@@ -87,6 +87,12 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '${Routes.documents}/:id',
         parentNavigatorKey: rootNavigatorKey,
+        // The id comes from a route path, so it is parsed defensively: anything that is not a positive
+        // integer (a stale link, an edited payload) lands on the document list instead of throwing in build.
+        redirect: (context, state) {
+          final id = int.tryParse(state.pathParameters['id'] ?? '');
+          return id == null || id <= 0 ? Routes.documents : null;
+        },
         builder: (context, state) => DocumentDetailScreen(
           documentId: int.parse(state.pathParameters['id']!),
           accountId: state.uri.queryParameters['account'],

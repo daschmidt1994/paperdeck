@@ -300,10 +300,7 @@ class TagChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bg = parseHexColor(color, context.colors.secondaryContainer);
-    final fg = parseHexColor(
-      textColor,
-      ThemeData.estimateBrightnessForColor(bg) == Brightness.dark ? Colors.white : Colors.black,
-    );
+    final fg = readableOn(bg, parseHexColorOrNull(textColor));
     return Container(
       padding: EdgeInsets.symmetric(horizontal: dense ? 8 : 12, vertical: dense ? 2 : 6),
       decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(8)),

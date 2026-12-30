@@ -12,10 +12,31 @@ import UserNotifications
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
     UNUserNotificationCenter.current().delegate = push
+    excludeAppDataFromBackup()
     if let info = launchOptions?[.remoteNotification] as? [AnyHashable: Any] {
       push.open(info)
     }
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
+  }
+
+  /// Offline document copies and pending uploads live in Application Support and are re-downloadable app data.
+  /// iOS backs that directory up to iCloud and copies it to a new device by default, so both folders are marked
+  /// as excluded. Android does the same with allowBackup=false and its data extraction rules (CWE-530).
+  private func excludeAppDataFromBackup() {
+    guard let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
+    else { return }
+    for name in ["offline", "uploads"] {
+      let dir = support.appendingPathComponent(name, isDirectory: true)
+      do {
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        var url = dir
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        try url.setResourceValues(values)
+      } catch {
+        // Best effort: the app works without the attribute, data still follows at-rest encryption.
+      }
+    }
   }
 
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {

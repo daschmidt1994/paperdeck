@@ -1,207 +1,219 @@
-# Paperdeck – Pre-Release-Audit (nach 0.1.18)
+# Paperdeck – Pre-Release-Audit (nach 0.1.19)
 
-Stand: 29.12.2026 · Branch `audit/pre-release` (Basis `origin/main` 3055673) · maschinenlesbar: `RELEASE_AUDIT.csv`
+Stand: 30.12.2026 · Branch `audit/pre-release-2` (Basis `origin/main` 5a878e7 = v0.1.19) · Draft-PR #35 ·
+maschinenlesbar: `RELEASE_AUDIT.csv`
 
 ## 1. Zusammenfassung
 
-Paperdeck ist in gutem Zustand. Die sicherheitskritischen Pfade sind sauber gebaut und waren es schon vor dem Audit:
-TLS-Pinning, Secrets im Keystore, Share-Intake, App-Sperre, Updater, Relay-Authentifizierung, CSRF und Rate-Limits
-im Push-Server.
+Paperdeck ist in gutem Zustand. Die sicherheitskritischen Pfade (TLS-Pinning, Secrets im Keystore, App-Sperre,
+Share-Intake, Relay-Authentifizierung, CSRF und Rate-Limits der Server, Play-Integrity-Prüfung) sind sauber gebaut und
+haben auch dieser Durchsicht standgehalten. Es gibt **keine bekannten CVEs** in den Abhängigkeiten und **keine P0-
+oder P1-Befunde**.
 
-Gefunden und behoben wurde **ein P1**: Android hat die App-Daten in Google-Backups und Geräteübertragungen
-aufgenommen, darunter Offline-PDFs, Cache und Upload-Warteschlange. Ursache war ein Plugin, das eigene Backup-Regeln in
-die App mergt. Dazu kommen kleinere Punkte: Barrierefreiheit, CI-Gates, Migrationstests und Abhängigkeiten.
+Diese Runde schließt die drei offenen Punkte der letzten Prüfung (iOS-Backup-Ausschluss, Größenlimit beim Teilen in
+den Cache, Kontrast von Tag-Farben) und bringt drei kleinere neue Befunde mit: eine Absturzstelle im Router, fehlende
+Barrierefreiheits-Matcher auf weiteren Screens und eine Cooldown-Lücke in der Dependabot-Konfiguration. Neu und
+offen ist aufgefallen, dass der **iOS-Build in der CI schon vor diesem Audit nicht durchläuft** (CocoaPods gegen
+Swift Package Manager). Das blockiert kein Android-Release, verhindert aber jeden iOS-Release.
 
-Offen bleiben **ein P2**, das nur iOS betrifft und vor einem iOS-Release behoben werden muss, und mehrere P3.
-
-**Bekannte CVEs:** keine. OSV und pip-audit wurden über alle Lockfiles gefahren, Trivy über die veröffentlichten Images.
-
-| Schweregrad | gefunden | behoben | offen / akzeptiert / Entscheidung |
+| Schweregrad | gefunden | behoben | offen / Entscheidung / akzeptiert / Falsch-Positiv |
 | --- | --- | --- | --- |
 | P0 – Critical | 0 | 0 | 0 |
-| P1 – High | 1 | 1 | 0 |
-| P2 – Medium | 1 | 0 | 1 (iOS, offen) |
-| P3 – Low | 13 | 6 | 7 (4 offen, 3 akzeptiert; zusätzlich 1 Entscheidung) |
-| Falsch-positiv / verworfen | 5 Sammelzeilen | – | – |
+| P1 – High | 0 | 0 | 0 |
+| P2 – Medium | 1 | 1 | 0 |
+| P3 – Low | 16 Zeilen | 5 | 2 offen, 1 Entscheidung, 3 akzeptiert, 5 Falsch-Positiv-Sammelzeilen |
 
-Die P3-Zeile im Detail: Behoben sind PDA-02 bis PDA-07. Offen sind PDA-12, 13 und 15, akzeptiert sind PDA-10, 11 und
-14. Auf deine Entscheidung wartet PDA-09 (`CLAUDE.md`). Die volle Liste steht in `RELEASE_AUDIT.csv`.
+Die 16 P3-Zeilen im Detail: behoben sind PDA-12, 13, 21, 22 und 23. Offen sind PDA-15 (Dependabot-Branches) und
+PDA-25 (iOS-Build). Auf deine Entscheidung wartet PDA-09 (`CLAUDE.md`). Akzeptiert sind PDA-10, 11 und 14. Die volle
+Liste mit Beschreibung, Datei, Commit und Restrisiko steht in `RELEASE_AUDIT.csv`.
+
+Die bereits in der letzten Runde behobenen Punkte PDA-01 bis PDA-07 wurden nur gegengeprüft (Manifest weiterhin
+`allowBackup="false"`, die damaligen Tests existieren und laufen); sie sind nicht erneut vollständig geprüft worden.
 
 ## 2. Behobene Probleme
 
 | ID | Sev. | Problem | Commit |
 | --- | --- | --- | --- |
-| PDA-01 | P1 | Android Auto Backup und Geräteübertragung enthielten Offline-PDFs, den SQLite-Cache und den verschlüsselten Secret-Store (CWE-530) | `6fb7e48` |
-| PDA-02 | P3 | 7 Icon-Buttons ohne zugänglichen Namen (WCAG 2.2 SC 4.1.2) | `7b655d3` |
-| PDA-03 | P3 | Push-Server nicht ruff-formatiert, CI prüfte die Formatierung nicht | `36798a4`, `48cf9f9` |
-| PDA-04 | P3 | Das öffentlich erreichbare Relay-Image hatte keinen Trivy-Gate und enthielt pip | `48cf9f9` |
-| PDA-05 | P3 | Kein Test für Upgrades der lokalen DB von Schema v1/v2 | `267aae0` |
-| PDA-06 | P3 | Doppelt deklarierte Berechtigungen im Manifest | `6fb7e48` |
-| PDA-07 | P3 | archive, dio und image veraltet (ohne Advisory) | `5ea6156` |
+| PDA-08 | P2 | iOS schloss `Application Support/offline` und `uploads` nicht aus dem iCloud-/Finder-Backup aus (CWE-530) | `9c1949c` |
+| PDA-12 | P3 | Geteilte Dateien wurden ohne Größenlimit in den Cache kopiert; Teilkopien blieben bei Fehlern liegen (CWE-770) | `22fc5aa` |
+| PDA-13 | P3 | Tag- und Label-Farben vom Server konnten unlesbar sein (z. B. weiß auf gelb, 1,07:1; WCAG 2.2 SC 1.4.3) | `8bb3b46` |
+| PDA-21 | P3 | `/documents/:id` warf bei nicht-numerischer Kennung eine FormatException im Route-Builder (CWE-20) | `ae0ac44` |
+| PDA-22 | P3 | Barrierefreiheits-Matcher liefen nur auf dem Login-Screen | `e22336c` |
+| PDA-23 | P3 | Dependabot schlug neue Abhängigkeitsversionen ohne Cooldown vor (CWE-1357) | `0742852` |
 
-Behobene Sicherheitslücken: PDA-01 (Datenabfluss über Backup), PDA-04 (Supply-Chain-Gate).
+### Details zu PDA-08 (iOS-Backup)
 
-### Details zu PDA-01
+- Offline-Kopien liegen unter `Library/Application Support/offline`, wartende Uploads unter
+  `Library/Application Support/uploads`. iOS sichert `Application Support` in iCloud und kopiert es auf ein neues
+  Gerät; nichts setzte `NSURLIsExcludedFromBackupKey`. Android hatte das schon (PDA-01 der letzten Runde).
+- Der Fix setzt in `AppDelegate.didFinishLaunchingWithOptions` für beide Ordner `isExcludedFromBackup = true`
+  (Ordner werden angelegt, falls sie fehlen). Ein statischer Test hält die Ordnernamen mit dem Dart-Speicherlayout
+  synchron.
+- **Nicht kompiliert:** der iOS-Build der CI scheitert vorher an PDA-25 (CocoaPods-Manifest). Der Swift-Code ist
+  daher nur gelesen, nicht gebaut. Vor einem iOS-Release: Build reparieren, in Xcode/Finder prüfen, dass die Ordner
+  nicht gesichert werden.
 
-- `cunning_document_scanner` setzt `dataExtractionRules`/`fullBackupContent` auf `<application>`. Diese Regeln schließen
-  nur `external/Pictures/` aus.
-- Die App selbst setzte kein `allowBackup`. Damit galt der Default `true`, und `files/offline/<konto>/`, `databases/`
-  und `shared_prefs/` waren sicherungsfähig.
-- Der Fix setzt `allowBackup=false` und `fullBackupContent=false` und ergänzt `data_extraction_rules.xml`. Die Datei
-  schließt alle Domains für `cloud-backup` und `device-transfer` aus, denn Android 12+ ignoriert `allowBackup` bei der
-  Geräteübertragung. Die Plugin-Attribute werden per `tools:replace` überschrieben.
-- Auswirkung für Nutzer: Nach einem Handywechsel ist eine Neuanmeldung nötig. Die war bisher ohnehin fällig, weil die
-  Secrets an einen gerätegebundenen Keystore-Schlüssel hängen.
+### Details zu PDA-12 (Share-Größenlimit)
+
+- `MainActivity.copyShared` kopierte jede geteilte `content://`-URI mit einem unbegrenzten `copyTo` in
+  `cacheDir/shared/<batch>/`; ein riesiger Share aus einer anderen App konnte den Cache füllen, bevor der Upload
+  beginnt. Bei einem Abbruch mitten im Kopieren blieb die Teilkopie liegen.
+- Der Fix kopiert über einen zählenden Stream mit 200 MiB pro Datei und 500 MiB pro Batch. Überschreitet eine Datei
+  das Limit, wird ihre Teilkopie gelöscht und der Rest des Batches weiterverarbeitet.
+- Die Kotlin-Änderung wird vom `android`-Job der CI kompiliert (beide Debug-APKs gebaut, PR-Run grün). Kein
+  Gerätetest; eine übersprungene Datei wird dem Nutzer nicht gemeldet.
+
+### Details zu PDA-13 (Kontrast)
+
+- Drei Stellen nutzten die Server-Farben unverändert: `TagChip`, der Tag-Schalter in der Schnellbearbeitung und der
+  Avatar in der Label-Liste. Zusätzlich war die Schwarz/Weiß-Ersatzwahl `estimateBrightnessForColor` von Flutters
+  Schwelle 0,15 abhängig, nicht vom AA-Wert 4,5:1.
+- Der Fix zieht eine Hilfsfunktion `readableOn(background, preferred)` in `app_theme.dart`: der Serverwert bleibt,
+  wenn das Paar 4,5:1 erreicht, sonst gewinnt Schwarz oder Weiß. Das Design bleibt sonst unverändert.
 
 ## 3. Geänderte Dateien und Begründung
 
 | Datei | Grund |
 | --- | --- |
-| `app/android/app/src/main/AndroidManifest.xml` | Backup aus, Plugin-Regeln ersetzt, Duplikate entfernt (PDA-01/06) |
-| `app/android/app/src/main/res/xml/data_extraction_rules.xml` (neu) | Ausschluss aller Domains für Cloud-Backup und Transfer |
-| `.github/tests/test_android_manifest.py` (neu) | Statischer Test des Manifests (läuft im CI-Job `release-tools`) |
-| `.github/workflows/app-ci.yml` | Prüft `allowBackup`/`dataExtractionRules` im gemergten Manifest beider APKs |
-| `.github/workflows/push-server-ci.yml`, `hosted-push.yml` | `ruff format --check`; Trivy-Image-Scan fürs Relay |
-| `hosted-push/Dockerfile` | pip aus Builder-venv und Runtime entfernt (wie beim Push-Server) |
-| `push-server/app/config.py`, `ui.py`, `tests/test_workflow.py` | Nur `ruff format` |
-| `app/lib/features/onboarding/login_screen.dart`, `settings/trash_screen.dart`, `documents/quick_edit_sheet.dart` | Tooltips für Icon-Buttons |
-| `app/lib/l10n/parts/{core,settings}.{en,de}.json`, `app_{en,de}.arb` | Neue Texte EN/DE |
-| `app/pubspec.lock` | archive 4.8.3, dio 5.12.0, image 4.15.1 |
-| `CHANGELOG.md`, `CHANGELOG.de.md` | `[Unreleased]`-Einträge |
-| `scripts/audit_csv.py`, `scripts/test_audit_csv.py` (neu) | CSV-Export dieses Berichts mit Formula-Injection-Schutz |
+| `app/lib/app/router.dart` | Kennung der Dokumentroute im Redirect prüfen (PDA-21) |
+| `app/lib/core/theme/app_theme.dart` | `parseHexColorOrNull`, `contrastRatio`, `readableOn` (PDA-13) |
+| `app/lib/core/widgets/common.dart` | `TagChip` nutzt `readableOn` (PDA-13) |
+| `app/lib/features/documents/quick_edit_sheet.dart` | Tag-Schalter nutzt `readableOn` (PDA-13) |
+| `app/lib/features/labels/labels_screen.dart` | Label-Avatar nutzt `readableOn` (PDA-13) |
+| `app/ios/Runner/AppDelegate.swift` | `offline/` und `uploads/` vom Backup ausnehmen (PDA-08) |
+| `app/android/app/src/main/kotlin/at/daschmidt/paperdeck/MainActivity.kt` | Größenlimit und Aufräumen beim Share-Kopieren (PDA-12) |
+| `.github/dependabot.yml` | `cooldown: {default-days: 7}` für alle fünf Ökosysteme (PDA-23) |
+| `app/test/app/router_test.dart` (neu) | Regressionstest Dokumentroute (PDA-21) |
+| `app/test/core/tag_contrast_test.dart` (neu) | Kontrast-Helfer und Tag-Chip-Widget-Test (PDA-13) |
+| `app/test/features/labels/labels_a11y_test.dart` (neu) | Guideline-Matcher für den Labels-Screen (PDA-22) |
+| `.github/tests/test_ios_backup.py` (neu) | Statischer Test iOS-Backup-Ausschluss (PDA-08) |
+| `CHANGELOG.md`, `CHANGELOG.de.md` | Einträge unter `[Unreleased]` |
+| `RELEASE_AUDIT.md`, `RELEASE_AUDIT.csv` | dieser Bericht und die maschinenlesbare Übersicht |
 
-## 4. Neue Tests
+## 4. Neu erstellte Tests
 
-- `app/test/onboarding/login_a11y_test.dart`: prüft die Tooltip-Logik von Anzeigen/Verbergen und
-  `labeledTapTargetGuideline`. Vor dem Fix rot, danach grün.
-- `app/test/core/cache_db_migration_test.dart`: Upgrade v1→v3 und v2→v3 mit Datenerhalt. Gegenprobe per Mutation: Wird
-  der Schritt v1→v2 entfernt, schlägt der Test fehl.
-- `.github/tests/test_android_manifest.py`: 4 Tests für Backup-Regeln und doppelte Berechtigungen. Vor dem Fix rot,
-  danach grün.
-- `scripts/test_audit_csv.py`: 3 Tests für die Neutralisierung von `= + - @ Tab CR LF` (auch in Vollbreite und mit
-  führenden Leerzeichen) und für den Roundtrip.
+- `app/test/app/router_test.dart`: 2 Tests. `/documents/abc` landet auf der Dokumentenliste (vorher `FormatException`,
+  rot), eine gültige Kennung öffnet weiterhin die Detailansicht.
+- `app/test/core/tag_contrast_test.dart`: 4 Tests. `contrastRatio` an den Enden 1 und 21, `readableOn` mit
+  Serverwert und ohne, Widget-Test für weiß auf gelb (vorher 1,07:1, rot) und für einen lesbaren Serverwert, in Hell
+  und Dunkel.
+- `app/test/features/labels/labels_a11y_test.dart`: 1 Test mit `labeledTapTargetGuideline`,
+  `androidTapTargetGuideline`, `iOSTapTargetGuideline` und `textContrastGuideline`.
+- `.github/tests/test_ios_backup.py`: 3 Tests (Attribut gesetzt, Aufruf in `didFinishLaunchingWithOptions`,
+  Ordnernamen stimmen mit `offline_storage.dart`/`cache_db.dart` überein).
 
-## 5. Testergebnisse (lokal ausgeführt)
+Die vorherigen Tests wurden nicht abgeschwächt oder entfernt. Rot/Grün jeweils direkt geprüft (`git checkout` der
+Fixdatei, Test rot, Fix wieder angewandt, Test grün), außer beim statischen iOS-Test (dort gibt es keinen Vorher-Zustand).
 
-| Prüfung | vorher (3055673) | nachher (`audit/pre-release`) |
+## 5. Testergebnisse
+
+| Prüfung | vorher (5a878e7) | nachher (`audit/pre-release-2`) |
 | --- | --- | --- |
 | `flutter analyze` | No issues found | No issues found |
-| `flutter test` | 465 bestanden, 28 übersprungen | **469 bestanden, 28 übersprungen** |
-| `flutter test test/live` (read-only, echter Paperless-ngx 3.6.2) | – | 11 bestanden |
+| `flutter test` | 469 bestanden, 28 übersprungen | **476 bestanden, 28 übersprungen** |
+| `flutter test test/live` (nur lesend, echter Paperless 3.6.2) | – | 11 bestanden |
 | Push-Server `pytest` | 149 bestanden | 149 bestanden |
-| Push-Server `ruff check` / `format --check` | ok / **3 Dateien unformatiert** | ok / ok |
 | Hosted-Push `pytest` | 60 bestanden | 60 bestanden |
-| Hosted-Push `ruff check` / `format --check` | ok / ok | ok / ok |
-| `.github/tests` (unittest) | 4 bestanden | 8 bestanden |
+| `ruff check` / `format --check` (beide Server) | ok | ok |
+| `.github/tests` | 8 bestanden | **11 bestanden** |
+| `scripts/test_audit_csv.py` | 3 bestanden | 3 bestanden |
 | actionlint (alle Workflows) | – | sauber |
 | pip-audit (beide Server) | keine Schwachstellen | keine Schwachstellen |
-| osv-scanner (pubspec.lock, uv.lock, requirements.txt) | 0 | 0 |
-| trivy fs (vuln, misconfig, secret) | 0 Schwachstellen | 0 Schwachstellen |
-| trivy image `paperdeck-hosted-push:latest`, `paperdeck-push:latest` | 0 behebbare HIGH/CRITICAL | – |
-| gitleaks (Historie + Verzeichnis) | 6 Treffer, alle Test-Fixtures | unverändert |
-| semgrep / bandit | nur Falsch-Positive (PDA-16…19) | keine neuen Treffer |
+| OSV (pubspec.lock 161 Pakete, uv.lock/requirements 30+39 und 51 Pakete) | 0 | 0 |
+| trivy fs (vuln, misconfig, secret) | 0 / 0 / 0 | 0 / 0 / 0 |
+| semgrep (p/default, p/python, p/secrets) | 41 Treffer | 36 Treffer (5× `dependabot-missing-cooldown` weg; Rest geprüft, nur Falsch-Positive PDA-16…19, 24) |
+| bandit | nur Falsch-Positive | unverändert |
+| gitleaks (Historie + Verzeichnis) | nur Test-Fixtures | unverändert |
 
-**Noch nicht gelaufen:** die GitHub-CI auf diesem Branch, also Android-APK-Builds mit gemergtem Manifest und der neue
-Trivy-Gate mit Image-Build. Es gibt noch keinen PR. Ein Push aus dieser Sitzung heraus war nicht möglich, weil sie von
-einer Hintergrundmeldung gestartet wurde.
+**CI:**
+
+- PR-Run `52653169447` auf `22fc5aa`: **success** – `release-tools`, `analyze-test` (476 Tests) und `android` (beide
+  Debug-APKs gebaut, damit ist `MainActivity.kt` kompiliert).
+- Manueller Lauf `52653185223` (`workflow_dispatch`, `ios=true`): `release-tools`, `analyze-test` und `android` grün,
+  `ios` **rot** mit `The sandbox is not in sync with the Podfile.lock` (PDA-25, bestand unabhängig von dieser Runde).
+
+- PR-Run `52654510998` auf `5309adb` (letzter Commit mit Bericht, CHANGELOG und Dependabot): **success** –
+  `release-tools`, `analyze-test` und `android` grün.
+
+- PR-Run `52653169447` auf `22fc5aa`: **success** – `release-tools`, `analyze-test` (476 Tests) und `android` (beide
+  Debug-APKs gebaut, damit ist `MainActivity.kt` kompiliert).
+
+**Performanz:** keine Codeänderung mit messbarem Effekt; siehe Abschnitt 6.
 
 ## 6. Performance
 
-Diesmal gab es keine messbaren Optimierungen. Im Code-Review sind mir keine Engpässe aufgefallen:
+Keine messbare Optimierung, und ich behaupte auch keine. Die Durchsicht ergab keinen neuen Engpass:
 
-- Listen holen nur die nötigen Felder (`fields=…`).
-- ZIP-Export und Bildverarbeitung laufen in Isolates.
-- Der Push-Server begrenzt seine Zustellung per Claim-Batches.
+- Listen laden weiterhin nur die nötigen Felder (`fields=…`), die Offline-Synchronisierung blättert mit fester
+  Seitengröße und prüft die Gesamtzahl, bevor sie löscht.
+- ZIP-Export und Bildverarbeitung laufen in Isolates; der Push-Server begrenzt Zustellung und FCM nebenläufig
+  (`fcm_concurrency`).
+- Zwei Punkte sind als Restrisiko notiert, nicht geändert: ein Upload liest die Datei vollständig in den Speicher
+  (`UploadFile.read()` → `bytes`), und „In Downloads speichern" liest die Datei vor `FilePicker.saveFile` ebenfalls
+  komplett ein. Für sehr große Dateien ist das speicherhungrig; eine Streaming-Lösung wäre eine eigene Änderung.
 
-Profiling auf dem Gerät (Startzeit, RAM, Jank) und Lasttests der Server habe ich **nicht** durchgeführt. Ohne
-Messung behaupte ich deshalb auch keine Verbesserung.
+Profiling auf dem Gerät (Startzeit, RAM, Jank) und Lasttests der Server habe ich **nicht** durchgeführt.
 
-## 7. Offene Risiken und Einschränkungen
+## 7. Offene Risiken und bekannte Einschränkungen
 
-- **PDA-08 (P2, iOS):** Offline-PDFs unter `Application Support` landen im iCloud- bzw. Finder-Backup. Behebbar mit
-  `isExcludedFromBackup` per Method Channel. Das muss vor einem iOS-Release passieren, für Android ist es irrelevant.
-- **PDA-10 (P3):** Selbst konfigurierte Zusatz-Header werden bei Cross-Origin-Redirects mitgeschickt. Den
-  `Authorization`-Header entfernt `dart:io` dabei selbst; das ist im SDK-Quelltext nachgeprüft.
-- **PDA-11 (P3):** Der Push-Server lässt angemeldete Nutzer POSTs an beliebige URLs auslösen (blindes SSRF). Für
-  LAN-Distributoren ist das gewollt.
-- **PDA-12 (P3):** Geteilte Dateien werden ohne Größenlimit in den Cache kopiert.
-- **PDA-13 (P3):** Der Kontrast der Tag-Chips hängt von den Farben auf dem Server ab.
-- **PDA-14 (P3, akzeptiert):** `HP_INTEGRITY_MODE=off` ist möglich. Auf dem VPS ist read-only geprüft, dass `play`
-  gesetzt ist.
-- **PDA-15 (P3):** Die Dependabot-Branches für AGP, Gradle und Kotlin sind veraltet und müssen neu erzeugt werden.
-- `pdfrx` 3.8.2 → 3.9.1 habe ich bewusst nicht aktualisiert; das braucht einen Gerätetest.
-- Die offenen Draft-PRs #30–#33 und ihre Branches waren nicht Teil dieses Audits. Geprüft wurde `main`.
+- **PDA-25 (P3, iOS):** `flutter build ios --no-codesign` scheitert in der CI an „The sandbox is not in sync with the
+  Podfile.lock". Flutter meldet, dass alle iOS-Plugins Swift Packages sind, das Projekt aber noch CocoaPods nutzt.
+  Kein `Podfile.lock` im Repo. Vorschlag: `pod deintegrate` in `app/ios`, `Podfile` entfernen, nur SPM nutzen, auf
+  macOS bauen. Bis dahin ist der Swift-Fix aus PDA-08 nicht kompiliert und jeder iOS-Release blockiert.
+- **PDA-15:** die zwei Dependabot-Branches für AGP 9.5.3 und Gradle Wrapper 9.9.4 liegen ohne PR herum.
+- **PDA-09:** `CLAUDE.md` beschreibt noch das Kotlin-`android/`-Projekt; Vorschlag in Abschnitt 9.
+- **PDA-10 (akzeptiert):** eigene Zusatz-Header folgen Cross-Origin-Redirects; `Authorization`/`Cookie` entfernt
+  `dart:io` selbst (im SDK geprüft).
+- **PDA-11 (akzeptiert):** der Push-Server darf als angemeldeter Nutzer beliebige URLs abrufen (gewollt).
+- **PDA-14 (akzeptiert):** `HP_INTEGRITY_MODE=off` ist möglich; auf dem VPS ist read-only `play` gesetzt.
+- `pdfrx` 3.8.2 → 3.9.1 weiterhin zurückgestellt (Engine-Wechsel, braucht Gerätetest).
+- Die offenen Draft-PRs #30–#33 waren nicht Teil dieses Audits; geprüft wurde `main`/v0.1.19.
 
 ## 8. Nicht überprüfte Bereiche
 
-- Android- und iOS-Builds sowie Gradle-Lint lokal. Das ist hier nicht vorgesehen, den Build übernimmt die CI.
-- Gerätetests: Backup und Restore, TalkBack/VoiceOver, Scanner, Push-Zustellung (FCM/UnifiedPush/APNs), App-Sperre,
-  Updater-Installation, Bildschirmgrößen und Dark Mode auf echter Hardware.
-- Gerendertes Layout: Ein UI-Worker hat Overflow-Tests über drei Größen, Textskalierung 2.0 und Hell/Dunkel geschrieben.
-  Die habe ich nicht übernommen (siehe unten). Barrierefreiheits-Matcher laufen nur für den Login.
-- iOS insgesamt (ATS, Entitlements, Keychain nur per Code-Review).
-- Play Integrity und FCM live, Lasttests des Relays, Website und `review-demo`.
-- Aktive Angriffstests gegen laufende Instanzen. Es gab nur Code-Review und Unit- bzw. TestClient-Tests, nichts gegen
-  Produktion. Auf dem VPS lief nur ein read-only `grep` nach dem Integrity-Modus.
+- Android- und iOS-Builds lokal (kein Gradle/Xcode hier). Der Android-Build lief über die CI; der iOS-Build
+  scheitert vor dem Kompilieren (PDA-25).
+- Gerätetests: Backup/Restore auf iOS, TalkBack/VoiceOver, Scanner, Push-Zustellung (FCM/UnifiedPush/APNs), App-Sperre,
+  Updater-Installation, Bildschirmgrößen, Dark Mode, Teilen großer Dateien (PDA-12).
+- Barrierefreiheit: nur Login und Labels-Screen laufen unter den Guideline-Matchern; kein Kontrast-Audit aller Screens.
+- Aktive Angriffstests gegen laufende Instanzen: nur Code-Review und die bestehenden TestClient-/Unit-Tests; der
+  `test/live`-Lauf war ausschließlich lesend gegen den echten Paperless-Server.
+- Play Integrity und FCM live, Lasttests des Relays, Website, `review-demo`.
 
-## 9. Vorgehen und Qualitätssicherung
+## 9. Empfohlene nächste Schritte
 
-Sechs parallele Audit-Worker haben je einen Bereich geprüft. Ihre Ergebnisse habe ich einzeln gegen Code und SDK
-nachgeprüft:
-
-- **Verworfen**, siehe PDA-20:
-  - ein angeblicher Token-Leak bei Redirects; der „Fix“ dazu hätte jeden Server mit Port ausgesperrt,
-  - angeblich liegen gebliebene Offline-Dateien beim Abmelden,
-  - eine angebliche Umgehung der App-Sperre über Widgets,
-  - ein HTTPS-Zwang fürs Push-Pairing, der LAN-Server ausgesperrt hätte,
-  - ein Tooltip-Fix mit vertauschter Logik,
-  - Fuzz-Tests ohne echte Aussage.
-- **Übernommen** wurde nur die ruff-Formatierung.
-
-Alle übrigen Fixes und Tests oben sind selbst geschrieben und folgen dem Ablauf RED → Fix → GREEN.
-
-Selbst gelesen und geprüft:
-
-- **App:** `http_factory.dart`, `paperless_client.dart` (Authentifizierung), `session.dart`, `account_store.dart`,
-  `router.dart`, `app_lock.dart`, `widget_launch.dart`/`widget_actions.dart`, `MainActivity.kt` (Share-Intake,
-  FLAG_SECURE, Integrity), Manifeste aller Flavors, `update_installer.dart`, `receipt_download.dart`,
-  `offline_storage.dart`, `account_card.dart` (Logout), `cache_db.dart`.
-- **Push-Server:** `security.py`, `main.py` (CSP und Header), `ratelimit.py`, `deps.py`, Ownership-Checks in `api.py`,
-  Cookie-Flags und Import-Limit in `ui.py`.
-- **Hosted-Push:** `hooks.py`, `integrity.py`, `config.py`, die Body-Limits in Middleware und Caddy, `Dockerfile`.
-
-## 10. Empfohlene nächste Schritte
-
-1. Branch pushen, Draft-PR öffnen und die CI abwarten: Merged-Manifest-Check, Trivy-Gate und den neuen
-   `release-tools`-Test.
-2. Mit dem `paperdeck-dev`-Artefakt auf dem Gerät prüfen: Unter Einstellungen › Apps › Paperdeck › „Sicherung“ darf
-   nichts aktiv sein, App-Update ohne Datenverlust, TalkBack auf dem Login.
-3. `CLAUDE.md` freigeben (PDA-09). Vorschlag:
+1. Draft-PR #35 reviewen, auf dem letzten Commit die CI abwarten, dann mergen (erst mit deiner Freigabe).
+2. Die drei Android-Punkte kurz auf dem Gerät prüfen: großer Share wird übersprungen (PDA-12), Tag mit weißem Text auf
+   gelb ist lesbar (PDA-13), ein ungültiger Dokument-Link landet in der Liste (PDA-21).
+3. iOS-Build reparieren (PDA-25), dann `App CI` mit `ios=true` starten; erst danach gilt PDA-08 als verifiziert.
+4. `CLAUDE.md` freigeben (PDA-09). Vorschlag:
    - **Layout:** `app/` ist die Flutter-App (Android und iOS). `lib/app`, `lib/core/*`, `lib/features/*`, Texte in
      `lib/l10n/parts/*.{en,de}.json`; `android/` hat die Flavors `github` und `play`, `ios/`.
    - **Commands:** `cd app && dart run tool/merge_arb.dart && flutter gen-l10n && flutter analyze && flutter test`;
      Server: `uv run --extra dev pytest -q && uv run --extra dev ruff check . && uv run --extra dev ruff format --check .`;
      `python3 -m unittest discover -s .github/tests`.
-4. Vor einem iOS-Release PDA-08 beheben. Optional danach PDA-12, PDA-13, PDA-10 und das pdfrx-Update mit Gerätetest.
-5. Dependabot-PRs neu erzeugen lassen (`@dependabot recreate`) und einzeln mit grüner CI mergen.
+5. Dependabot-Branches neu erzeugen lassen (`@dependabot recreate`) und mit grüner CI einzeln mergen.
+6. Optional: `pdfrx` auf 3.9.1 mit Gerätetest; Streaming beim Upload/Speichern großer Dateien.
 
-## 11. Changelog für den nächsten Release
+## 10. Changelog für den nächsten Release
 
 Steht unter `[Unreleased]` in `CHANGELOG.md` und `CHANGELOG.de.md`:
 
-- **Security:** Android nimmt Paperdecks Daten nicht mehr in Google-Backups oder die Geräteübertragung auf.
-- **Fixed:** Screenreader nennen die Schalter zum Anzeigen von Passwort und Token, das Entfernen von Headern, die
-  Seitenknöpfe im Papierkorb und das Leeren der Suche in der Schnellbearbeitung.
-- **Changed:** archive, dio und image sind aktualisiert; Formatierungs- und Image-Scan-Gates für beide Server.
+- **Security:** iOS nimmt Offline-Dokumente und wartende Uploads nicht in iCloud-/Finder-Backups auf.
+- **Fixed:** Tag-Chips und Labels bleiben bei kontrastarmen Server-Farben lesbar; ein Dokument-Link mit ungültiger
+  Kennung öffnet die Dokumentenliste; sehr große geteilte Dateien (über 200 MB) füllen den Cache nicht mehr.
+- **Changed:** Dependabot wartet eine Woche vor neuen Abhängigkeitsversionen (Sicherheits-Updates nicht verzögert).
 
-## 12. Empfehlung
+## 11. Empfehlung
 
-**Aktuell NO-GO, mit einer einzigen formalen Bedingung.** Es gibt keine bekannten P0- oder P1-Blocker mehr, und alle
-lokalen Gates sind grün. Die CI auf diesem Branch ist aber noch nicht gelaufen. Sie prüft das gemergte Android-Manifest
-und das geänderte Relay-`Dockerfile`, beides kann lokal nicht gebaut werden.
+**GO für Android und die Server, NO-GO für iOS.**
 
-- **Android-Release 0.1.19:** GO, sobald die CI auf dem Audit-PR komplett grün ist. Empfohlen ist zusätzlich der kurze
-  Gerätetest aus Schritt 2.
-- **iOS:** NO-GO bis PDA-08 behoben ist. iOS wird derzeit aber nicht ausgeliefert.
-- **Server** (push-server, hosted-push): Es gibt keine Code-Änderungen am Laufzeitverhalten, ein Deploy ist nicht nötig.
-  Das Relay-Image ändert sich erst mit dem nächsten Build auf `main`, und zwar nur durch das Entfernen von pip.
+- Es gibt keine bekannten P0- oder P1-Blocker. Alle lokalen Gates sind grün, der PR-Run ist grün (inkl.
+  Android-Build mit der Kotlin-Änderung), Scanner und Abhängigkeitsprüfungen melden nichts Neues.
+- **Android-Release (nächste Version):** GO, sobald der letzte Commit auf dem PR grün ist. Zusätzlich empfohlen: der
+  kurze Gerätetest aus Schritt 2.
+- **iOS:** NO-GO. Der Build läuft nicht durch (PDA-25), und damit ist auch PDA-08 nicht kompiliert oder geprüft. iOS
+  wird derzeit nicht ausgeliefert.
+- **Server:** keine Änderung am Laufzeitverhalten, ein Deploy ist nicht nötig.
+
+Veröffentlicht oder gemergt habe ich nichts; der Branch liegt als Draft-PR #35.
