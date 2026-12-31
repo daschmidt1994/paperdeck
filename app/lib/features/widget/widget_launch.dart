@@ -75,8 +75,10 @@ Future<BuildContext?> rootContext(Ref ref) async {
 
 /// The scanner, file picker or upload form must not start in front of the lock screen: wait until the content is
 /// uncovered. Also used for files shared from other apps (`share_intake.dart`).
-Future<void> untilUnlocked(Ref ref) async {
-  final covered = ref.read(appLockCoverProvider);
+Future<void> untilUnlocked(Ref ref) => untilUncovered(ref.read(appLockCoverProvider), () => ref.mounted);
+
+/// [untilUnlocked] for widgets, which have no [Ref] (`pick_screen.dart`).
+Future<void> untilUncovered(ValueNotifier<bool> covered, bool Function() mounted) async {
   // Re-check after a frame: a resume can lock the app right after the tap arrived.
   for (var round = 0; round < 2; round++) {
     while (covered.value) {
@@ -88,7 +90,7 @@ Future<void> untilUnlocked(Ref ref) async {
       covered.addListener(listener);
       await changed.future;
       covered.removeListener(listener);
-      if (!ref.mounted) return;
+      if (!mounted()) return;
     }
     await WidgetsBinding.instance.endOfFrame;
   }

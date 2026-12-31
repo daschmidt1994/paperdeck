@@ -697,6 +697,26 @@
   "paymentOwnIbansHint": "Ignored when an IBAN is read from the document text, so your own account is not paid.",
   "paymentOwnIbansEmpty": "No own IBANs saved",
   "paymentOwnIbanAdd": "Add IBAN",
+  "pickTitle": "Choose document",
+  "pickScan": "Scan",
+  "pickUseSelected": "Use {count}",
+  "@pickUseSelected": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "pickRestricted": "Greyed-out documents have a file type the other app does not accept.",
+  "pickMultipleHint": "Press and hold to select several.",
+  "pickDownloading": "Downloading document …",
+  "pickUploading": "Sending the scan to Paperless …",
+  "pickDoNotWait": "Don't wait, send later",
+  "pickFirstPageTitle": "Only one image can be handed over",
+  "pickFirstPageMessage": "All pages are uploaded to Paperless, but the other app only gets the first one.",
+  "pickLoginTitle": "Sign in first",
+  "pickLoginMessage": "Sign in to your Paperless server to choose a document.",
+  "pickLogin": "Sign in",
   "pushTitle": "Notifications",
   "pushDisconnected": "No push server connected",
   "pushUrl": "Push server URL",
