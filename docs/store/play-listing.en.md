@@ -27,6 +27,7 @@ SCAN AND UPLOAD
 INBOX AND OFFLINE
 • Review new documents and clear them with swipe gestures, with undo
 • Offline cache and offline documents for the road
+• Home screen widgets: your inbox with the latest documents, plus scanning, uploading and search in one tap
 • Several Paperless servers, including client certificates, custom CA or extra headers
 
 NOTIFICATIONS
