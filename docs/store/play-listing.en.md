@@ -20,12 +20,14 @@ FIND AND ORGANISE
 SCAN AND UPLOAD
 • Document scanner with cropping, colour and document mode
 • Share files from any app straight to Paperless
+• Pick documents from Paperdeck in other apps’ file choosers – or scan them right there
 • Upload queue that continues once you are back online
 • Receipt scanner for digital receipts and Austrian RKSV receipts
 
 INBOX AND OFFLINE
 • Review new documents and clear them with swipe gestures, with undo
 • Offline cache and offline documents for the road
+• Home screen widgets: your inbox with the latest documents, plus scanning, uploading and search in one tap
 • Several Paperless servers, including client certificates, custom CA or extra headers
 
 NOTIFICATIONS

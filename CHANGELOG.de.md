@@ -5,6 +5,22 @@ und [Semantic Versioning](https://semver.org/lang/de/). Die Daten geben die Ver�
 
 ## [Unreleased]
 
+## [0.1.20] - 2026-12-31
+
+### Hinzugefügt
+
+- Aus Paperdeck auswählen (Android): Wenn eine andere App oder ein Webformular eine Datei verlangt, wählst du in der
+  Dateiauswahl Paperdeck und übergibst das Dokument direkt, ohne es vorher herunterzuladen. Oder du tippst dort auf
+  „Scannen“: Der Scan wird zu Paperless hochgeladen und in einem Schritt an die andere App übergeben. Ohne Verbindung
+  wartet er in der Upload-Warteschlange, bis du Paperdeck öffnest.
+
+### Behoben
+
+- Eine gezoomte Vorschau lässt sich wieder seitlich verschieben. Bisher wechselte das Wischen stattdessen den Tab;
+  solange die Vorschau gezoomt ist, wechselst du die Tabs jetzt per Antippen.
+- Mit zwei Fingern lässt sich die Vorschau wieder zoomen, zusätzlich zu den Lupen-Tasten. Bisher wechselte die
+  Geste stattdessen den Tab.
+
 ## [0.1.19] - 2026-12-29
 
 ### Sicherheit

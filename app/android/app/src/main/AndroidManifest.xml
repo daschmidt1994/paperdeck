@@ -83,6 +83,46 @@
                 <data android:mimeType="application/vnd.oasis.opendocument.presentation" />
             </intent-filter>
         </activity>
+        <!-- "Pick from Paperdeck": Paperdeck in other apps' file choosers. Its own activity, so a pick never sees
+             share or widget intents and MainActivity's singleTop handling stays untouched. No launchMode that would
+             move it to another task: the caller waits there for the result. -->
+        <activity
+            android:name=".PickActivity"
+            android:exported="true"
+            android:taskAffinity=""
+            android:theme="@style/LaunchTheme"
+            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
+            android:hardwareAccelerated="true"
+            android:windowSoftInputMode="adjustResize">
+            <meta-data
+              android:name="io.flutter.embedding.android.NormalTheme"
+              android:resource="@style/NormalTheme"
+              />
+            <!-- The intent's data is never a route of the app. -->
+            <meta-data
+              android:name="flutter_deeplinking_enabled"
+              android:value="false"
+              />
+            <intent-filter>
+                <action android:name="android.intent.action.GET_CONTENT" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.OPENABLE" />
+                <data android:mimeType="application/pdf" />
+                <data android:mimeType="image/*" />
+                <data android:mimeType="*/*" />
+            </intent-filter>
+        </activity>
+        <!-- Hands the chosen files to the caller. Only cacheDir/picked/ (res/xml/picked_paths.xml); a subclass
+             because the manifest merger allows one <provider> per class name. -->
+        <provider
+            android:name=".PickedFileProvider"
+            android:authorities="${applicationId}.picked"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/picked_paths" />
+        </provider>
         <!-- Home-screen widget (see PaperdeckWidgetProvider). Exported so the launcher can send APPWIDGET_UPDATE.
              Taps open MainActivity through explicit PendingIntents with a paperdeck-widget:// data URI;
              there is deliberately no browsable intent filter for that scheme. -->

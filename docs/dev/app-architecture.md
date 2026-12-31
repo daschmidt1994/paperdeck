@@ -89,6 +89,20 @@ certificate). `SessionNotifier.login` exchanges username/password for the user's
 (the password is not stored) or accepts a pasted token, probes `/api/documents/` for `X-Api-Version`, and makes the
 account active. Switching recreates the client; all caches are keyed by account id.
 
+## Pick from Paperdeck (Android)
+
+`PickActivity` answers `GET_CONTENT`, so Paperdeck appears in other apps' file choosers. It is separate from
+`MainActivity` (own engine, runs in the caller's task, returns a result, ignores shares and widget taps). Its request
+arrives over `paperdeck/pick` before `runApp`; `features/pick` then shows only the pick screen and skips the normal
+app's background wiring. The app lock applies as usual.
+
+- Results are copies in `cache/picked/<uuid>/`, named after the document title and served by `PickedFileProvider`,
+  which exposes nothing else. Copies older than a day are removed on the next pick.
+- A scan is written to the upload queue first, then sent once (up to 30 s, can be skipped). What is left is sent when
+  the main app next runs; there is no background upload worker.
+- Only `GET_CONTENT`: apps that insist on `OPEN_DOCUMENT` would need a `DocumentsProvider`.
+- iOS has no equivalent without a File Provider extension, which the app does not have.
+
 ## Commands (local)
 
 ```sh

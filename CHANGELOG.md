@@ -5,6 +5,20 @@ and [Semantic Versioning](https://semver.org/). Dates indicate publication.
 
 ## [Unreleased]
 
+## [0.1.20] - 2026-12-31
+
+### Added
+
+- Pick from Paperdeck (Android): when another app or a web form asks for a file, choose Paperdeck in the file chooser
+  and hand over a document directly, without downloading it first. Or tap "Scan" there: the scan is uploaded to
+  Paperless and handed to the other app in one go. Offline, it waits in the upload queue until you open Paperdeck.
+
+### Fixed
+
+- A zoomed preview can be moved sideways again. Swiping used to switch to the next tab instead; while the preview
+  is zoomed in, the tabs now change only by tapping them.
+- Pinch with two fingers zooms the preview again, in addition to the zoom buttons. The pinch used to switch the tab.
+
 ## [0.1.19] - 2026-12-29
 
 ### Security

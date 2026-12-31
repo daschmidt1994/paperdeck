@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Only documents the user picked for another app (cacheDir/picked/). Never widen this: everything else in the
+     app's storage is private. -->
+<paths>
+    <cache-path name="picked" path="picked/" />
+</paths>

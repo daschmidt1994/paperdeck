@@ -20,12 +20,14 @@ FINDEN UND ORDNEN
 SCANNEN UND HOCHLADEN
 • Dokumentenscanner mit Zuschnitt sowie Farb- und Dokumentmodus
 • Dateien aus jeder App direkt an Paperless teilen
+• Dokumente in der Dateiauswahl anderer Apps direkt aus Paperdeck wählen – auch frisch gescannt
 • Warteschlange: Uploads laufen weiter, sobald wieder Verbindung da ist
 • Kassenbon-Scanner für digitale Belege und österreichische RKSV-Belege
 
 POSTEINGANG UND OFFLINE
 • Neue Dokumente prüfen und mit Wischgesten erledigen, mit Rückgängig
 • Offline-Cache und Offline-Dokumente für unterwegs
+• Startbildschirm-Widgets: Posteingang mit den neuesten Dokumenten, Scannen, Hochladen und Suchen mit einem Tipp
 • Mehrere Paperless-Server, auch mit Client-Zertifikat, eigener CA oder Zusatz-Headern
 
 BENACHRICHTIGUNGEN

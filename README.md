@@ -37,6 +37,10 @@ Dokumente durchsuchen, ordnen, scannen und hochladen, offline weiterarbeiten, op
 
 Die Bilder entstehen aus den echten App-Oberflächen mit ausgedachten Beispieldaten ([so werden sie erzeugt](docs/dev/screenshots.md)).
 
+Startbildschirm-Widgets (Aufnahme vom Gerät, Servername ersetzt):
+
+<img src="docs/screenshots/widgets.png" width="190" alt="Startbildschirm-Widgets">
+
 </details>
 
 </div>
@@ -54,8 +58,10 @@ Paperdeck setzt eine erreichbare Paperless-ngx-Instanz voraus (Paperless-ngx 2.x
 - **Labels** — Tags, Korrespondenten, Dokumenttypen, Speicherpfade und benutzerdefinierte Felder anzeigen, anlegen, bearbeiten und löschen oder als Filter in die Dokumentliste übernehmen.
 - **Posteingang** — Dokumente mit Posteingangs-Tag abarbeiten, Wischgesten mit Rückgängig, „Alle als erledigt markieren“.
 - **Scanner und Upload** — Dokumente mit der Kamera scannen oder Dateien hochladen, mit Warteschlange, die auch ohne Verbindung weiterläuft, und Aufgabenübersicht.
+- **In anderen Apps auswählen** (Android) — Dokumente direkt aus Paperdeck in anderen Apps auswählen (Dateiauswahl), auch frisch gescannt.
 - **Kassenbon-Scanner** — QR-Codes digitaler Belege (PDF oder Bild) und österreichische RKSV-Belege werden vor dem Hochladen als Dokument aufbereitet. Standard-Tags, Korrespondent und Dokumenttyp lassen sich festlegen.
 - **Offline und Synchronisierung** — Daten aus dem lokalen Cache bei Netzwerkfehlern, optionale Offline-Dokumente, Abgleich beim Start oder im Intervall, Papierkorb.
+- **Startbildschirm-Widgets (Android)** — Ein Übersichts-Widget (2x1 bis 5x3) mit Anzahl im Posteingang, den neuesten Posteingangs-Titeln und Schaltflächen zum Scannen und Hochladen, dazu eine Schnellzugriff-Leiste mit Scannen, Suchen und Posteingang.
 - **Benachrichtigungszentrale** — Glocke mit Zähler für den Verlauf der Push-Benachrichtigungen, nach Tagen gruppiert, mit Filter „Ungelesen“. Ein Tipp öffnet das Dokument.
 - **Push** — über FCM oder UnifiedPush mit dem optionalen selbst gehosteten Push-Server (siehe unten).
 - **Sicherheit** — App-Sperre per Biometrie bzw. Gerätesperre und Schutz vor Bildschirmaufnahmen.

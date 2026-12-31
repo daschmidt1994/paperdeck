@@ -10,6 +10,8 @@ import '../features/inbox/inbox_screen.dart';
 import '../features/labels/labels_screen.dart';
 import '../features/notifications/notifications_screen.dart';
 import '../features/onboarding/login_screen.dart';
+import '../features/pick/pick_bridge.dart';
+import '../features/pick/pick_screen.dart';
 import '../features/search/search_screen.dart';
 import '../features/settings/settings_screen.dart';
 import '../features/updates/update_screen.dart';
@@ -32,6 +34,7 @@ abstract final class Routes {
   static const tasks = '/tasks';
   static const update = '/update';
   static const notifications = '/notifications';
+  static const pick = '/pick';
 
   static String document(int id) => '/documents/$id';
 }
@@ -46,9 +49,10 @@ class _SessionListenable extends ChangeNotifier {
 final routerProvider = Provider<GoRouter>((ref) {
   final refresh = _SessionListenable(ref);
   ref.onDispose(refresh.dispose);
+  final picking = ref.watch(pickRequestProvider) != null;
   return GoRouter(
     navigatorKey: rootNavigatorKey,
-    initialLocation: Routes.home,
+    initialLocation: picking ? Routes.pick : Routes.home,
     refreshListenable: refresh,
     redirect: (context, state) {
       final session = ref.read(sessionProvider);
@@ -56,12 +60,18 @@ final routerProvider = Provider<GoRouter>((ref) {
       final loggedIn = session.value?.isLoggedIn ?? false;
       final loc = state.matchedLocation;
       final onLogin = loc == Routes.login;
+      // Pick mode never leaves its screen, except to sign in (the screen explains why and offers it).
+      if (picking) {
+        if (onLogin) return loggedIn ? Routes.pick : null;
+        return loc == Routes.pick ? null : Routes.pick;
+      }
       if (!loggedIn) return onLogin ? null : Routes.login;
       if (onLogin) return Routes.home;
       return null;
     },
     routes: [
       GoRoute(path: Routes.login, builder: (context, state) => const LoginScreen()),
+      if (picking) GoRoute(path: Routes.pick, builder: (context, state) => const PickScreen()),
       GoRoute(
         path: Routes.addAccount,
         parentNavigatorKey: rootNavigatorKey,
