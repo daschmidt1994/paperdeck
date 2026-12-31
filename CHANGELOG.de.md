@@ -5,6 +5,8 @@ und [Semantic Versioning](https://semver.org/lang/de/). Die Daten geben die Ver�
 
 ## [Unreleased]
 
+## [0.1.20] - 2026-12-31
+
 ### Hinzugefügt
 
 - Aus Paperdeck auswählen (Android): Wenn eine andere App oder ein Webformular eine Datei verlangt, wählst du in der

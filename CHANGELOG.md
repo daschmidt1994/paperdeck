@@ -5,6 +5,8 @@ and [Semantic Versioning](https://semver.org/). Dates indicate publication.
 
 ## [Unreleased]
 
+## [0.1.20] - 2026-12-31
+
 ### Added
 
 - Pick from Paperdeck (Android): when another app or a web form asks for a file, choose Paperdeck in the file chooser
