@@ -100,8 +100,29 @@ app's background wiring. The app lock applies as usual.
   which exposes nothing else. Copies older than a day are removed on the next pick.
 - A scan is written to the upload queue first, then sent once (up to 30 s, can be skipped). What is left is sent when
   the main app next runs; there is no background upload worker.
-- Only `GET_CONTENT`: apps that insist on `OPEN_DOCUMENT` would need a `DocumentsProvider`.
+- Only `GET_CONTENT`; apps that use `OPEN_DOCUMENT` get the documents provider below.
 - iOS has no equivalent without a File Provider extension, which the app does not have.
+
+## Android file picker (documents provider)
+
+`PaperdeckDocumentsProvider` makes Paperdeck a read-only source in the system's file picker (Storage Access Framework).
+The Kotlin side only translates; ids, folders, access rules and downloads live in
+`features/documents_provider/documents_provider_service.dart`.
+
+- **Bridge**: `DartBridge` starts one headless engine with the entry point `documentsProviderMain` (`main.dart`) and
+  keeps it for the life of the process. Binder threads wait for the answer, the main thread never does. Only the
+  plugins that code uses are registered by hand: with all of them, the UnifiedPush plugin would take the app for
+  running and background pushes would be lost.
+- **Listings** wait up to 3 s, then return with `EXTRA_LOADING` and notify the picker once Dart has answered. Android
+  reports a provider that blocks the picker for 20 s as not responding, so roots, rows and thumbnails give up after 15 s.
+- **Access**: every call checks the stored settings first. With the app lock on or "Show in Android file picker" off
+  there are no roots, and permissions other apps kept from earlier stop working too. `picker_roots.dart` tells the
+  picker when that or the account list changes, after the change is stored.
+- **Ids**: `<accountId>/<node>` or `<accountId>/<node>/<id>` (`provider_ids.dart`). Other apps keep them: do not change
+  the scheme.
+- **Data**: the cache database is opened a second time, read-only (`CacheDb.openReadOnly`). Downloads and thumbnails go
+  to `cache/provider/<account>/` and are removed after an unused day or on logout.
+- iOS would need a File Provider extension; there is none.
 
 ## Commands (local)
 

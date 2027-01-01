@@ -5,6 +5,13 @@ and [Semantic Versioning](https://semver.org/). Dates indicate publication.
 
 ## [Unreleased]
 
+### Added
+
+- Paperdeck in the Android file picker: open the picker's side menu in any app and choose Paperdeck to browse recently
+  added documents, inbox, offline copies, tags, correspondents, document types and saved views, or to search, and
+  attach a document directly. Turn it off under Settings › Security. While the biometric lock is on, Paperdeck stays
+  hidden there, because the picker cannot ask you to unlock.
+
 ## [0.1.20] - 2026-12-31
 
 ### Added

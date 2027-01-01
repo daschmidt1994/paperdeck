@@ -5,6 +5,14 @@ und [Semantic Versioning](https://semver.org/lang/de/). Die Daten geben die Ver�
 
 ## [Unreleased]
 
+### Hinzugefügt
+
+- Paperdeck in der Android-Dateiauswahl: Öffne in einer beliebigen App das Seitenmenü der Dateiauswahl und wähle
+  Paperdeck. Dort durchsuchst du zuletzt hinzugefügte Dokumente, Posteingang, Offline-Kopien, Tags, Korrespondenten,
+  Dokumenttypen und gespeicherte Ansichten und hängst ein Dokument direkt an. Abschalten kannst du das unter
+  Einstellungen › Sicherheit. Solange die biometrische Sperre aktiv ist, bleibt Paperdeck dort ausgeblendet, weil die
+  Dateiauswahl dich nicht zum Entsperren auffordern kann.
+
 ## [0.1.20] - 2026-12-31
 
 ### Hinzugefügt
