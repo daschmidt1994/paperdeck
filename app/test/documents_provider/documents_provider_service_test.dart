@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:flutter/services.dart';
@@ -11,6 +12,7 @@ import 'package:paperdeck/core/storage/cache_db.dart';
 import 'package:paperdeck/features/documents_provider/documents_provider_service.dart';
 import 'package:paperdeck/features/documents_provider/provider_channel.dart';
 import 'package:paperdeck/features/documents_provider/provider_ids.dart';
+import 'package:paperdeck/features/pick/picked_files.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
@@ -313,6 +315,71 @@ void main() {
     expect(adapter.requests.single.query, allOf(containsPair('id__in', '77'), containsPair('tags__id__all', '5')));
     goOffline();
     expect(await service.isChild('a/tag/5', 'a/doc/78'), isFalse);
+  });
+
+  group('scans on this device', () {
+    Future<PickedFile> keepScan(String title, {String mime = 'application/pdf'}) async => (await PickedDirectory.create(
+      dir,
+      scan: true,
+    )).write(Uint8List.fromList([1, 2, 3]), title: title, mimeType: mime);
+
+    test('are a local root while there are any, newest first, without asking the server', () async {
+      expect(await service.roots(), hasLength(1));
+      final older = await keepScan('Scan 1');
+      File(older.path).setLastModifiedSync(DateTime.now().subtract(const Duration(minutes: 5)));
+      final newer = await keepScan('Scan 2', mime: 'image/jpeg');
+      // A document picked earlier is no scan.
+      await (await PickedDirectory.create(dir)).write(Uint8List(1), title: 'Invoice', mimeType: 'application/pdf');
+
+      final root = (await service.roots()).last;
+      expect(root, allOf(containsPair('id', 'scans'), containsPair('local', true)));
+      final recent = await service.recent('scans');
+      expect(recent['error'], isNull);
+      expect(column(recent, 'name'), ['Scan 2.jpg', 'Scan 1.pdf']);
+      expect(column(recent, 'size'), [3, 3]);
+      expect(column(recent, 'thumbnail'), [true, false]);
+      expect(await service.children('scans'), recent);
+
+      final [image, pdf] = column(recent, 'id').cast<String>();
+      expect(await service.open(pdf), older.path);
+      expect(await service.thumbnail(image), newer.path);
+      await expectLater(service.thumbnail(pdf), _notFound);
+      expect(await service.document(pdf), containsPair('name', 'Scan 1.pdf'));
+      expect(await service.document('scans'), containsPair('node', 'scans'));
+      expect(await service.isChild('scans', pdf), isTrue);
+      expect(await service.isChild('scans', 'a/doc/3'), isFalse);
+      expect(await service.isChild('a/root', pdf), isFalse);
+
+      time = time.add(const Duration(hours: 13));
+      expect(await service.roots(), hasLength(1));
+      await expectLater(service.open(pdf), _notFound);
+      expect(adapter.requests, isEmpty);
+    });
+
+    test('ids never become paths', () async {
+      await keepScan('Scan');
+      File(p.join(dir.path, 'secret.pdf')).writeAsBytesSync([1]);
+      for (final raw in ['scans/', 'scans/../secret.pdf', 'scans/../../secret.pdf', 'scans/x/Scan.pdf', 'scans/root']) {
+        await expectLater(service.open(raw), _notFound, reason: raw);
+        expect(await service.isChild('scans', raw), isFalse, reason: raw);
+      }
+    });
+
+    for (final (name, locked) in [
+      ('app lock', const AppSettings(biometricLock: true)),
+      ('setting off', const AppSettings(showInFilePicker: false)),
+    ]) {
+      test('$name hides them', () async {
+        await keepScan('Scan');
+        final id = column(await service.children('scans'), 'id').single! as String;
+        settings = locked;
+        expect(await service.roots(), isEmpty);
+        await expectLater(service.recent('scans'), _notFound);
+        await expectLater(service.document('scans'), _notFound);
+        await expectLater(service.open(id), _notFound);
+        expect(await service.isChild('scans', id), isFalse);
+      });
+    }
   });
 
   group('open', () {

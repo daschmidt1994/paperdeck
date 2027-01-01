@@ -19,6 +19,7 @@ import '../../core/storage/cache_db.dart';
 import '../../core/widgets/common.dart';
 import '../documents/document_files.dart';
 import '../documents/document_results.dart';
+import '../documents_provider/picker_roots.dart';
 import '../security/app_lock.dart';
 import '../upload/add_document_review.dart';
 import '../upload/upload_controller.dart';
@@ -230,6 +231,8 @@ class _PickScreenState extends ConsumerState<PickScreen> {
         }
       }
       if (!mounted) return;
+      // The scan is now also in Android's file picker.
+      unawaited(ref.read(pickerRootsChangedProvider)().catchError((_) {}));
       await _upload(queue, ids);
       if (!mounted) return;
       await _deliver(files);

@@ -52,15 +52,18 @@ class PaperdeckDocumentsProvider : DocumentsProvider() {
             return cursor
         }
         for (root in rows(reply.value)) {
+            val local = root["local"] == true
             cursor.newRow()
                 .add(Root.COLUMN_ROOT_ID, root["id"])
                 .add(Root.COLUMN_DOCUMENT_ID, root["documentId"])
                 .add(Root.COLUMN_TITLE, context.getString(R.string.app_name))
-                .add(Root.COLUMN_SUMMARY, root["summary"])
+                .add(Root.COLUMN_SUMMARY, if (local) texts().getString(R.string.provider_scans) else root["summary"])
                 .add(Root.COLUMN_ICON, R.mipmap.ic_launcher)
                 .add(
                     Root.COLUMN_FLAGS,
-                    Root.FLAG_SUPPORTS_SEARCH or Root.FLAG_SUPPORTS_RECENTS or Root.FLAG_SUPPORTS_IS_CHILD,
+                    Root.FLAG_SUPPORTS_RECENTS or Root.FLAG_SUPPORTS_IS_CHILD or
+                        // The picker's "Recent" screen shows the files of local roots only.
+                        if (local) Root.FLAG_LOCAL_ONLY else Root.FLAG_SUPPORTS_SEARCH,
                 )
         }
         return cursor
@@ -83,14 +86,17 @@ class PaperdeckDocumentsProvider : DocumentsProvider() {
         parentDocumentId: String,
         projection: Array<out String>?,
         sortOrder: String?,
-    ): Cursor = listing(
+    ): Cursor = if (parentDocumentId == SCANS) scans(projection) else listing(
         DocumentsContract.buildChildDocumentsUri(authority(requireAppContext()), parentDocumentId),
         "children",
         mapOf("id" to parentDocumentId),
         projection,
     )
 
-    override fun queryRecentDocuments(rootId: String, projection: Array<out String>?): Cursor = listing(
+    override fun queryRecentDocuments(
+        rootId: String,
+        projection: Array<out String>?,
+    ): Cursor = if (rootId == SCANS) scans(projection) else listing(
         DocumentsContract.buildRecentDocumentsUri(authority(requireAppContext()), rootId),
         "recent",
         mapOf("root" to rootId),
@@ -103,6 +109,18 @@ class PaperdeckDocumentsProvider : DocumentsProvider() {
         mapOf("root" to rootId, "query" to query),
         projection,
     )
+
+    /**
+     * The scans kept on this device. Neither remembered (a new scan has to show up at once) nor answered with
+     * EXTRA_LOADING: the picker's "Recent" screen does not ask again. It calls this in the background.
+     */
+    private fun scans(projection: Array<out String>?): Cursor {
+        val answer = ask("children", mapOf("id" to SCANS)) as? Map<*, *>
+        val texts = texts()
+        return MatrixCursor(projection ?: DOCUMENT_COLUMNS).also { cursor ->
+            for (row in rows(answer?.get("rows"))) addDocument(cursor, row, texts)
+        }
+    }
 
     /** One folder, search or recent list in memory. Guarded by [listings]. */
     private class Listing {
@@ -246,7 +264,7 @@ class PaperdeckDocumentsProvider : DocumentsProvider() {
             .add(
                 Document.COLUMN_FLAGS,
                 when {
-                    isDocument -> Document.FLAG_SUPPORTS_THUMBNAIL
+                    isDocument -> if (row["thumbnail"] == false) 0 else Document.FLAG_SUPPORTS_THUMBNAIL
                     row["byDate"] == true -> Document.FLAG_DIR_PREFERS_LAST_MODIFIED
                     else -> 0
                 },
@@ -263,6 +281,7 @@ class PaperdeckDocumentsProvider : DocumentsProvider() {
             "correspondents" -> R.string.provider_correspondents
             "types" -> R.string.provider_types
             "views" -> R.string.provider_views
+            SCANS -> R.string.provider_scans
             else -> R.string.app_name
         }
     )
@@ -277,6 +296,9 @@ class PaperdeckDocumentsProvider : DocumentsProvider() {
     )
 
     companion object {
+        /** DocumentsProviderService.scansId: root and folder of the scans kept on this device. */
+        private const val SCANS = "scans"
+
         // Android reports a provider as not responding when the picker waits for it for 20 seconds, so everything the
         // picker waits for stays below that.
         private const val ANSWER_TIMEOUT_MS = 15_000L

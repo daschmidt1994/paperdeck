@@ -118,6 +118,9 @@ The Kotlin side only translates; ids, folders, access rules and downloads live i
 - **Access**: every call checks the stored settings first. With the app lock on or "Show in Android file picker" off
   there are no roots, and permissions other apps kept from earlier stop working too. `picker_roots.dart` tells the
   picker when that or the account list changes, after the change is stored.
+- **Recent scans**: every scan is also copied to `cache/picked/scan-<uuid>/` (`kept_scans.dart`) and offered for 12 hours
+  in a second root, `scans`. It is the only one with `FLAG_LOCAL_ONLY`, because the picker's "Recent" screen ignores
+  all other roots. Its listing is never cached or returned with `EXTRA_LOADING`: that screen does not ask again.
 - **Ids**: `<accountId>/<node>` or `<accountId>/<node>/<id>` (`provider_ids.dart`). Other apps keep them: do not change
   the scheme.
 - **Data**: the cache database is opened a second time, read-only (`CacheDb.openReadOnly`). Downloads and thumbnails go

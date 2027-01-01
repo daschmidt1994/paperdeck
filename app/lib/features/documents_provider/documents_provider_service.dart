@@ -73,6 +73,11 @@ class DocumentsProviderService {
   static const folderLimit = 100;
   static const searchLimit = 50;
 
+  /// Root, folder and id prefix of the scans kept on this device ([recentScans]). They are no Paperless documents
+  /// (yet) and belong to no account, so their ids are `scans/<directory>/<file name>`.
+  static const scansId = 'scans';
+  static const scansLimit = 20;
+
   static const _fileLifetime = Duration(days: 1);
   static const _memoLifetime = Duration(minutes: 5);
   static const _memoSize = 500;
@@ -162,10 +167,39 @@ class DocumentsProviderService {
           'documentId': '${ProviderId(account.id, ProviderNode.root)}',
           'summary': accounts.length > 1 ? account.label : null,
         },
+      // Android's "Recent" screen only asks roots that are `local`; the accounts are not, they need the server.
+      if (accounts.isNotEmpty && (await recentScans(await cache(), now: now(), limit: 1)).isNotEmpty)
+        {'id': scansId, 'documentId': scansId, 'summary': null, 'local': true},
     ];
   }
 
+  Future<List<RecentScan>> _scans() async {
+    if ((await _accounts()).isEmpty) throw const ProviderException(ProviderError.notFound);
+    return recentScans(await cache(), now: now(), limit: scansLimit);
+  }
+
+  static String _scanId(RecentScan scan) =>
+      '$scansId/${p.basename(p.dirname(scan.file.path))}/${p.basename(scan.file.path)}';
+
+  static bool _isScan(String rawId) => rawId.startsWith('$scansId/');
+
+  /// Only compares ids with the scans that exist, so an id from another app never becomes a path.
+  Future<RecentScan> _scan(String rawId) async =>
+      (await _scans()).where((scan) => _scanId(scan) == rawId).firstOrNull ??
+      (throw const ProviderException(ProviderError.notFound));
+
+  static ProviderRow _scanRow(RecentScan scan) => {
+    'id': _scanId(scan),
+    'node': ProviderNode.doc.name,
+    'name': scan.file.name,
+    'mimeType': scan.file.mimeType,
+    'size': scan.size,
+    'modified': scan.modified.millisecondsSinceEpoch,
+    'thumbnail': scan.file.mimeType.startsWith('image/'),
+  };
+
   Future<Map<String, Object?>> children(String rawId) async {
+    if (rawId == scansId) return {'rows': (await _scans()).map(_scanRow).toList(), 'error': null};
     final (account, id) = await _resolve(rawId);
     return switch (id.node) {
       ProviderNode.root => _listing(() => _topFolders(account)),
@@ -185,6 +219,7 @@ class DocumentsProviderService {
 
   /// [rootId] is the account id.
   Future<Map<String, Object?>> recent(String rootId) async {
+    if (rootId == scansId) return children(scansId);
     final account = await _account(rootId);
     return _listing(() => _query(account, _newest, recentLimit, folder: ProviderId(account.id, ProviderNode.recent)));
   }
@@ -200,6 +235,11 @@ class DocumentsProviderService {
 
   /// A single row. Android also asks for it after a document was picked (name and size for the receiving app).
   Future<ProviderRow> document(String rawId) async {
+    if (rawId == scansId) {
+      await _scans(); // Checks the access.
+      return const {'id': scansId, 'node': scansId, 'name': null, 'byDate': true};
+    }
+    if (_isScan(rawId)) return _scanRow(await _scan(rawId));
     final (account, id) = await _resolve(rawId);
     return _guard(() async {
       switch (id.node) {
@@ -222,6 +262,13 @@ class DocumentsProviderService {
   /// Whether [child] is anywhere below [parent]. Android asks before every access through a permission for a whole
   /// folder, so this must not say yes to a document that is not in that folder.
   Future<bool> isChild(String parent, String child) async {
+    if (parent == scansId) {
+      try {
+        return _isScan(child) && _scanId(await _scan(child)) == child;
+      } on ProviderException {
+        return false;
+      }
+    }
     final outer = ProviderId.parse(parent);
     final inner = ProviderId.parse(child);
     if (outer == null || inner == null) return false;
@@ -280,6 +327,7 @@ class DocumentsProviderService {
   /// The file behind a document: its offline copy, else the archived PDF (or the original if there is none),
   /// downloaded to `cache/provider/`.
   Future<String> open(String rawId, {CancelToken? cancel}) async {
+    if (_isScan(rawId)) return (await _scan(rawId)).file.path;
     final (account, id) = await _resolve(rawId);
     if (id.node != ProviderNode.doc) throw const ProviderException(ProviderError.notFound);
     final copy = await _offlineCopy(account, id.item!);
@@ -296,6 +344,10 @@ class DocumentsProviderService {
   }
 
   Future<String> thumbnail(String rawId, {CancelToken? cancel}) async {
+    if (_isScan(rawId)) {
+      final file = (await _scan(rawId)).file;
+      return file.mimeType.startsWith('image/') ? file.path : throw const ProviderException(ProviderError.notFound);
+    }
     final (account, id) = await _resolve(rawId);
     if (id.node != ProviderNode.doc) throw const ProviderException(ProviderError.notFound);
     return _guard(() async {

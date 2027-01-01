@@ -25,6 +25,7 @@
     <string name="provider_correspondents">Correspondents</string>
     <string name="provider_types">Document types</string>
     <string name="provider_views">Saved views</string>
+    <string name="provider_scans">Recent scans</string>
     <string name="provider_error_offline">Your Paperless server cannot be reached. Documents under Offline still work.</string>
     <string name="provider_error_auth">Your Paperless server refused access. Open Paperdeck and check your account.</string>
     <string name="provider_error">This folder could not be loaded. Try again later.</string>

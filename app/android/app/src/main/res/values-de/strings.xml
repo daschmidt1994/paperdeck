@@ -21,6 +21,7 @@
     <string name="provider_correspondents">Korrespondenten</string>
     <string name="provider_types">Dokumenttypen</string>
     <string name="provider_views">Gespeicherte Ansichten</string>
+    <string name="provider_scans">Letzte Scans</string>
     <string name="provider_error_offline">Dein Paperless-Server ist nicht erreichbar. Dokumente unter „Offline“ funktionieren trotzdem.</string>
     <string name="provider_error_auth">Dein Paperless-Server verweigert den Zugriff. Öffne Paperdeck und prüfe dein Konto.</string>
     <string name="provider_error">Der Ordner konnte nicht geladen werden. Versuche es später noch einmal.</string>

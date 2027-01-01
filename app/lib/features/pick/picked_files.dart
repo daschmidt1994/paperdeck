@@ -91,32 +91,40 @@ const pickedScanPrefix = 'scan-';
 /// How long a scan stays on offer in [recentScans]; [PickedDirectory.create] removes it a day after it was made.
 const recentScanAge = Duration(hours: 12);
 
-/// A scan made in the pick screen that is still in `cache/picked/`.
+/// A scan that is still in `cache/picked/`.
 class RecentScan {
-  const RecentScan(this.file, this.modified);
+  const RecentScan(this.file, this.modified, this.size);
   final PickedFile file;
   final DateTime modified;
+  final int size;
 }
 
-/// Scans handed out from the pick screen during the last [recentScanAge], newest first. The calling app can lose
-/// the result when Android stops it in the background while the camera runs (Chrome then reloads the page and shows
-/// "insufficient memory for the previous operation"); these let the user hand the same scan over again instead of
-/// scanning once more, also before Paperless has finished processing it.
-Future<List<RecentScan>> recentScans(Directory cache, {DateTime? now, int limit = 3}) async {
+/// The directories below `cache/picked/` that hold scans.
+Future<List<Directory>> scanDirectories(Directory cache) async {
   final root = Directory(p.join(cache.path, 'picked'));
   if (!await root.exists()) return const [];
+  return [
+    await for (final entry in root.list(followLinks: false))
+      if (entry is Directory && p.basename(entry.path).startsWith(pickedScanPrefix)) entry,
+  ];
+}
+
+/// Scans of the last [recentScanAge], newest first, from the app and from the pick screen. They can be attached
+/// before Paperless has finished processing them. The pick screen also offers them because the calling app can lose
+/// its result when Android stops it in the background while the camera runs (Chrome then reloads the page and shows
+/// "insufficient memory for the previous operation").
+Future<List<RecentScan>> recentScans(Directory cache, {DateTime? now, int limit = 3}) async {
   final cutoff = (now ?? DateTime.now()).subtract(recentScanAge);
   final scans = <RecentScan>[];
-  await for (final entry in root.list(followLinks: false)) {
-    if (entry is! Directory || !p.basename(entry.path).startsWith(pickedScanPrefix)) continue;
+  for (final directory in await scanDirectories(cache)) {
     try {
-      await for (final file in entry.list(followLinks: false)) {
+      await for (final file in directory.list(followLinks: false)) {
         if (file is! File) continue;
-        final modified = (await file.stat()).modified;
-        if (modified.isBefore(cutoff)) continue;
+        final stat = await file.stat();
+        if (stat.modified.isBefore(cutoff)) continue;
         final name = p.basename(file.path);
         final mimeType = lookupMimeType(name) ?? 'application/octet-stream';
-        scans.add(RecentScan(PickedFile(path: file.path, name: name, mimeType: mimeType), modified));
+        scans.add(RecentScan(PickedFile(path: file.path, name: name, mimeType: mimeType), stat.modified, stat.size));
       }
     } on FileSystemException {
       // Removed meanwhile.
