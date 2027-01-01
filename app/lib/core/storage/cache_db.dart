@@ -69,6 +69,21 @@ class CacheDb {
     return CacheDb._(db);
   }
 
+  /// Opens an existing database for reading next to the app's own connection; null when the app has not created it yet.
+  ///
+  /// For the documents provider, whose Flutter engine lives in the same process as the app's. sqflite shares one
+  /// native connection per path between all engines of a process (`singleInstance`): a second engine would get the
+  /// app's connection, including a transaction that happens to be open on it. A separate read-only connection cannot
+  /// interfere; SQLite's file locks make it wait for a running write. It never creates or migrates the schema.
+  static Future<CacheDb?> openReadOnly(String path, {DatabaseFactory? factory}) async {
+    if (!await File(path).exists()) return null;
+    final db = await (factory ?? databaseFactory).openDatabase(
+      path,
+      options: OpenDatabaseOptions(readOnly: true, singleInstance: false),
+    );
+    return CacheDb._(db);
+  }
+
   /// Reminder rules of the hosted push mode (user data) and the fire times already planned for the relay.
   static Future<void> _createReminderTables(Database db) async {
     await db.execute('''
@@ -165,6 +180,17 @@ class CacheDb {
       jsonDecode(r['json'] as String),
       DateTime.fromMillisecondsSinceEpoch(r['updated_at'] as int),
     );
+  }
+
+  /// Every cached value whose key starts with [prefix].
+  Future<Map<String, Object?>> getPrefix(String accountId, String prefix) async {
+    final rows = await _db.query(
+      'kv_cache',
+      columns: ['key', 'json'],
+      where: 'account_id = ? AND key LIKE ?',
+      whereArgs: [accountId, '$prefix%'],
+    );
+    return {for (final r in rows) r['key'] as String: jsonDecode(r['json'] as String)};
   }
 
   Future<void> deletePrefix(String accountId, String prefix) =>
