@@ -163,6 +163,20 @@ def test_webhook_failure_is_recorded_not_raised(client, auth, ctx):
     assert row.component == "webhook" and "paperless-token-123" not in row.message
 
 
+def test_webhook_for_invisible_document_is_skipped_without_error(client, auth, ctx, caplog):
+    # Paperless returns 404 for documents owned by another user without view permission.
+    inst = make_instance(client, auth)
+    with respx.mock(assert_all_called=False) as router:
+        fake = FakePaperless(router)
+        fake.add_doc(1)
+        with caplog.at_level("INFO", logger="paperdeck.sync"):
+            assert hook(client, inst, inst["webhook_secret"], body={"doc_id": "99"}).status_code == 202
+            assert wait_for(lambda: "document 99 is not visible" in caplog.text)
+        time.sleep(0.3)
+    assert _error_count(ctx) == 0
+    assert _types(ctx) == []
+
+
 def _error_count(ctx):
     from app.models import ErrorLog
 

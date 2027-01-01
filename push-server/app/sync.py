@@ -479,7 +479,15 @@ async def process_webhook_document(ctx: AppContext, instance_id: str, doc_id: in
             return
         conn, state = loaded
         async with PaperlessClient(conn, etags=ctx.etags) as client:
-            doc = await client.json(f"/api/documents/{doc_id}/", {"fields": DOC_FIELDS})
+            try:
+                doc = await client.json(f"/api/documents/{doc_id}/", {"fields": DOC_FIELDS})
+            except PaperlessError as exc:
+                if exc.status != 404:
+                    raise
+                # Paperless answers 404 (not 403) for documents the token's user may not view, e.g. another
+                # user's scans, and for documents deleted in the meantime. Nothing to notify about: skip quietly.
+                log.info("webhook: document %s is not visible to this instance's user, skipped", doc_id)
+                return
             inbox = await inbox_tag_ids(client)
         if not isinstance(doc, dict) or "id" not in doc:
             raise PaperlessError("unexpected document response")

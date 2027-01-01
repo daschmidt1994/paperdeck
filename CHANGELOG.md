@@ -5,6 +5,11 @@ and [Semantic Versioning](https://semver.org/). Dates indicate publication.
 
 ## [Unreleased]
 
+### Fixed
+
+- Push server: a Paperless webhook for a document the connected user may not see (for example another user's
+  scan) is now skipped with an info log line. It used to be logged as an error on every such scan.
+
 ## [0.1.20] - 2026-12-31
 
 ### Added

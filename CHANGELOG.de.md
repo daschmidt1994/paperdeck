@@ -5,6 +5,12 @@ und [Semantic Versioning](https://semver.org/lang/de/). Die Daten geben die Ver�
 
 ## [Unreleased]
 
+### Behoben
+
+- Push-Server: Ein Paperless-Webhook für ein Dokument, das der verbundene Benutzer nicht sehen darf (zum Beispiel
+  der Scan eines anderen Benutzers), wird jetzt mit einer Info-Zeile im Log übersprungen. Bisher landete bei
+  jedem solchen Scan ein Fehler im Log.
+
 ## [0.1.20] - 2026-12-31
 
 ### Hinzugefügt
