@@ -5,6 +5,14 @@ und [Semantic Versioning](https://semver.org/lang/de/). Die Daten geben die Ver�
 
 ## [Unreleased]
 
+### Behoben
+
+- Aus Paperdeck auswählen: Hat die andere App den Scan nicht bekommen (Android kann Chrome im Hintergrund beenden,
+  während die Kamera läuft; Chrome meldet dann „Zu wenig Speicher für vorherige Operation“ und lädt die Seite neu),
+  wähle einfach wieder Paperdeck: Die Scans der letzten 12 Stunden stehen oben und lassen sich mit einem Tipp
+  übergeben, ohne neu zu scannen und auch bevor Paperless sie fertig verarbeitet hat. Außerdem gibt Paperdeck vor dem
+  Scannen Bildspeicher frei.
+
 ## [0.1.20] - 2026-12-31
 
 ### Hinzugefügt

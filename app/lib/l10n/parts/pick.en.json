@@ -12,5 +12,7 @@
   "pickFirstPageMessage": "All pages are uploaded to Paperless, but the other app only gets the first one.",
   "pickLoginTitle": "Sign in first",
   "pickLoginMessage": "Sign in to your Paperless server to choose a document.",
-  "pickLogin": "Sign in"
+  "pickLogin": "Sign in",
+  "pickRecentScans": "Recently scanned here",
+  "pickRecentScansHint": "Didn't the other app get the scan? Tap it to hand it over again."
 }

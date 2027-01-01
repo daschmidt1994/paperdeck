@@ -463,6 +463,8 @@
   "pickLoginTitle": "Melde dich zuerst an",
   "pickLoginMessage": "Melde dich bei deinem Paperless-Server an, um ein Dokument auszuwählen.",
   "pickLogin": "Anmelden",
+  "pickRecentScans": "Zuletzt hier gescannt",
+  "pickRecentScansHint": "Hat die andere App den Scan nicht bekommen? Tippe ihn an, um ihn noch einmal zu übergeben.",
   "pushTitle": "Benachrichtigungen",
   "pushDisconnected": "Kein Push-Server verbunden",
   "pushUrl": "Push-Server-URL",
