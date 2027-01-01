@@ -5,6 +5,14 @@ and [Semantic Versioning](https://semver.org/). Dates indicate publication.
 
 ## [Unreleased]
 
+### Fixed
+
+- Pick from Paperdeck: if the other app did not get the scan (Android can stop Chrome in the background while the
+  camera runs; Chrome then shows "insufficient memory for the previous operation" and reloads the page), choose
+  Paperdeck again: the scans of the last 12 hours are listed at the top and are handed over with one tap, without
+  scanning again and before Paperless has finished processing them. Paperdeck also frees image memory before the
+  scanner starts.
+
 ## [0.1.20] - 2026-12-31
 
 ### Added
