@@ -86,7 +86,7 @@ class PaperdeckDocumentsProvider : DocumentsProvider() {
         parentDocumentId: String,
         projection: Array<out String>?,
         sortOrder: String?,
-    ): Cursor = if (parentDocumentId == SCANS) scans(projection) else listing(
+    ): Cursor = if (parentDocumentId == SCANS) scans(scansFolderUri(requireAppContext()), projection) else listing(
         DocumentsContract.buildChildDocumentsUri(authority(requireAppContext()), parentDocumentId),
         "children",
         mapOf("id" to parentDocumentId),
@@ -96,7 +96,7 @@ class PaperdeckDocumentsProvider : DocumentsProvider() {
     override fun queryRecentDocuments(
         rootId: String,
         projection: Array<out String>?,
-    ): Cursor = if (rootId == SCANS) scans(projection) else listing(
+    ): Cursor = if (rootId == SCANS) scans(recentScansUri(requireAppContext()), projection) else listing(
         DocumentsContract.buildRecentDocumentsUri(authority(requireAppContext()), rootId),
         "recent",
         mapOf("root" to rootId),
@@ -112,14 +112,15 @@ class PaperdeckDocumentsProvider : DocumentsProvider() {
 
     /**
      * The scans kept on this device. Neither remembered (a new scan has to show up at once) nor answered with
-     * EXTRA_LOADING: the picker's "Recent" screen does not ask again. It calls this in the background.
+     * EXTRA_LOADING: the picker calls this in the background. [uri] is the one [scansChanged] notifies.
      */
-    private fun scans(projection: Array<out String>?): Cursor {
+    private fun scans(uri: Uri, projection: Array<out String>?): Cursor {
+        val cursor = MatrixCursor(projection ?: DOCUMENT_COLUMNS)
+        cursor.setNotificationUri(requireAppContext().contentResolver, uri)
         val answer = ask("children", mapOf("id" to SCANS)) as? Map<*, *>
         val texts = texts()
-        return MatrixCursor(projection ?: DOCUMENT_COLUMNS).also { cursor ->
-            for (row in rows(answer?.get("rows"))) addDocument(cursor, row, texts)
-        }
+        for (row in rows(answer?.get("rows"))) addDocument(cursor, row, texts)
+        return cursor
     }
 
     /** One folder, search or recent list in memory. Guarded by [listings]. */
@@ -344,8 +345,23 @@ class PaperdeckDocumentsProvider : DocumentsProvider() {
 
         private fun rootsUri(context: Context): Uri = DocumentsContract.buildRootsUri(authority(context))
 
+        private fun scansFolderUri(context: Context): Uri =
+            DocumentsContract.buildChildDocumentsUri(authority(context), SCANS)
+
+        private fun recentScansUri(context: Context): Uri =
+            DocumentsContract.buildRecentDocumentsUri(authority(context), SCANS)
+
         private fun notify(context: Context, uri: Uri, delayMs: Long) {
             main.postDelayed({ context.contentResolver.notifyChange(uri, null) }, delayMs)
+        }
+
+        /**
+         * A new scan was kept. Leaves the roots alone: the picker would throw away its copy of them and have to wait
+         * for the engine the next time it opens.
+         */
+        fun scansChanged(context: Context) {
+            notify(context, recentScansUri(context), 0)
+            notify(context, scansFolderUri(context), 0)
         }
 
         /** Forgets every listing (they may belong to a removed account) and has the picker ask for the roots again. */

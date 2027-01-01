@@ -232,7 +232,7 @@ class _PickScreenState extends ConsumerState<PickScreen> {
       }
       if (!mounted) return;
       // The scan is now also in Android's file picker.
-      unawaited(ref.read(pickerRootsChangedProvider)().catchError((_) {}));
+      unawaited(ref.read(pickerScansChangedProvider)().catchError((_) {}));
       await _upload(queue, ids);
       if (!mounted) return;
       await _deliver(files);

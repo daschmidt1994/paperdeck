@@ -130,12 +130,16 @@ void main() {
   });
 
   group('roots', () {
-    test('one per signed-in account, told apart only when there are several', () async {
+    // Always there: the picker's "Recent" screen asks only the roots it knew before the first scan.
+    const scans = {'id': 'scans', 'documentId': 'scans', 'summary': null, 'local': true};
+
+    test('one per signed-in account, told apart only when there are several, and one for scans', () async {
       expect(await service.roots(), [
         {'id': 'a', 'documentId': 'a/root', 'summary': null},
+        scans,
       ]);
       await addAccount('b', name: 'Office');
-      expect((await service.roots()).map((r) => r['summary']), ['a.example.com', 'Office']);
+      expect((await service.roots()).map((r) => r['summary']), ['a.example.com', 'Office', null]);
     });
 
     test('none without an account or its token', () async {
@@ -323,16 +327,14 @@ void main() {
       scan: true,
     )).write(Uint8List.fromList([1, 2, 3]), title: title, mimeType: mime);
 
-    test('are a local root while there are any, newest first, without asking the server', () async {
-      expect(await service.roots(), hasLength(1));
+    test('are listed newest first, without asking the server', () async {
+      expect(await service.recent('scans'), {'rows': isEmpty, 'error': null});
       final older = await keepScan('Scan 1');
       File(older.path).setLastModifiedSync(DateTime.now().subtract(const Duration(minutes: 5)));
       final newer = await keepScan('Scan 2', mime: 'image/jpeg');
       // A document picked earlier is no scan.
       await (await PickedDirectory.create(dir)).write(Uint8List(1), title: 'Invoice', mimeType: 'application/pdf');
 
-      final root = (await service.roots()).last;
-      expect(root, allOf(containsPair('id', 'scans'), containsPair('local', true)));
       final recent = await service.recent('scans');
       expect(recent['error'], isNull);
       expect(column(recent, 'name'), ['Scan 2.jpg', 'Scan 1.pdf']);
@@ -351,7 +353,7 @@ void main() {
       expect(await service.isChild('a/root', pdf), isFalse);
 
       time = time.add(const Duration(hours: 13));
-      expect(await service.roots(), hasLength(1));
+      expect(column(await service.recent('scans'), 'id'), isEmpty);
       await expectLater(service.open(pdf), _notFound);
       expect(adapter.requests, isEmpty);
     });
@@ -423,7 +425,7 @@ void main() {
 
   test('the channel answers with plain values and bare error codes', () async {
     final handler = ProviderChannelHandler(service);
-    expect(await handler.handle(const MethodCall('roots')), hasLength(1));
+    expect(await handler.handle(const MethodCall('roots')), hasLength(2));
     expect(await handler.handle(const MethodCall('children', {'id': 'a/tags'})), containsPair('error', null));
     expect(await handler.handle(const MethodCall('isChild', {'parent': 'a/root', 'child': 'a/doc/3'})), isTrue);
     expect(await handler.handle(const MethodCall('open', {'id': 'a/doc/3', 'request': 1})), endsWith('.pdf'));

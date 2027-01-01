@@ -16,6 +16,14 @@ final pickerRootsChangedProvider = Provider<Future<void> Function()>(
   },
 );
 
+/// Tells an open file picker that there is a new scan. A no-op on other platforms.
+final pickerScansChangedProvider = Provider<Future<void> Function()>(
+  (ref) => () async {
+    if (defaultTargetPlatform != TargetPlatform.android) return;
+    await const MethodChannel('paperdeck/picker_roots').invokeMethod<void>('scansChanged');
+  },
+);
+
 /// Keeps the file picker in step with everything that decides which roots it may show: the app lock, the setting and
 /// the accounts.
 final pickerRootsProvider = Provider<void>((ref) {

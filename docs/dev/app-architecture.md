@@ -120,7 +120,8 @@ The Kotlin side only translates; ids, folders, access rules and downloads live i
   picker when that or the account list changes, after the change is stored.
 - **Recent scans**: every scan is also copied to `cache/picked/scan-<uuid>/` (`kept_scans.dart`) and offered for 12 hours
   in a second root, `scans`. It is the only one with `FLAG_LOCAL_ONLY`, because the picker's "Recent" screen ignores
-  all other roots. Its listing is never cached or returned with `EXTRA_LOADING`: that screen does not ask again.
+  all other roots. That screen also asks only the roots known when it opens, so this root is there without scans too.
+  Its listing is never cached or returned with `EXTRA_LOADING`; a new scan notifies the listing, not the roots.
 - **Ids**: `<accountId>/<node>` or `<accountId>/<node>/<id>` (`provider_ids.dart`). Other apps keep them: do not change
   the scheme.
 - **Data**: the cache database is opened a second time, read-only (`CacheDb.openReadOnly`). Downloads and thumbnails go

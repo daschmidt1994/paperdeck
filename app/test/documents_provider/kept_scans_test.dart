@@ -22,7 +22,7 @@ void main() {
     container = ProviderContainer(
       overrides: [
         pickCacheDirectoryProvider.overrideWithValue(() async => dir),
-        pickerRootsChangedProvider.overrideWithValue(() async => notified++),
+        pickerScansChangedProvider.overrideWithValue(() async => notified++),
       ],
     );
   });

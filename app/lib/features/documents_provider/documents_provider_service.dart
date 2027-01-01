@@ -168,8 +168,9 @@ class DocumentsProviderService {
           'summary': accounts.length > 1 ? account.label : null,
         },
       // Android's "Recent" screen only asks roots that are `local`; the accounts are not, they need the server.
-      if (accounts.isNotEmpty && (await recentScans(await cache(), now: now(), limit: 1)).isNotEmpty)
-        {'id': scansId, 'documentId': scansId, 'summary': null, 'local': true},
+      // Also without scans: that screen asks only the roots known when it opens, so a root that appears with the first
+      // scan would come too late for it.
+      if (accounts.isNotEmpty) {'id': scansId, 'documentId': scansId, 'summary': null, 'local': true},
     ];
   }
 

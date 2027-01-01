@@ -13,7 +13,7 @@ import 'picker_roots.dart';
 /// depend on it. Android only, like the picker integration.
 final keepScansProvider = Provider<Future<void> Function(List<UploadFile> scans, {String? title})>((ref) {
   final cache = ref.watch(pickCacheDirectoryProvider);
-  final rootsChanged = ref.watch(pickerRootsChangedProvider);
+  final scansChanged = ref.watch(pickerScansChangedProvider);
   return (scans, {title}) async {
     if (defaultTargetPlatform != TargetPlatform.android || scans.isEmpty) return;
     try {
@@ -26,7 +26,7 @@ final keepScansProvider = Provider<Future<void> Function(List<UploadFile> scans,
           mimeType: lookupMimeType(scan.name) ?? 'application/pdf',
         );
       }
-      await rootsChanged();
+      await scansChanged();
     } catch (_) {
       // E.g. no space left.
     }
