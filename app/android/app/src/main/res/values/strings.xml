@@ -17,4 +17,15 @@
     <string name="widget_count_unknown" translatable="false">–</string>
     <string name="widget_quick_name">Paperdeck shortcuts</string>
     <string name="widget_quick_description">Scan, search and open the inbox with one tap</string>
+    <!-- Folders and messages in Android's file picker (PaperdeckDocumentsProvider). -->
+    <string name="provider_recent">Recently added</string>
+    <string name="provider_inbox">Inbox</string>
+    <string name="provider_offline">Offline</string>
+    <string name="provider_tags">Tags</string>
+    <string name="provider_correspondents">Correspondents</string>
+    <string name="provider_types">Document types</string>
+    <string name="provider_views">Saved views</string>
+    <string name="provider_error_offline">Your Paperless server cannot be reached. Documents under Offline still work.</string>
+    <string name="provider_error_auth">Your Paperless server refused access. Open Paperdeck and check your account.</string>
+    <string name="provider_error">This folder could not be loaded. Try again later.</string>
 </resources>

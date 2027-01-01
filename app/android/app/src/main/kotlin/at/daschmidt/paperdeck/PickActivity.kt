@@ -17,6 +17,7 @@ class PickActivity : FlutterFragmentActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         registerSecurityChannel(flutterEngine)
+        registerPickerRootsChannel(flutterEngine)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "paperdeck/pick")
             .setMethodCallHandler { call, result ->
                 when (call.method) {

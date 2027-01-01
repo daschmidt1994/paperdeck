@@ -123,6 +123,19 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/picked_paths" />
         </provider>
+        <!-- Paperdeck as a source in Android's file picker (see PaperdeckDocumentsProvider). Exported as the framework
+             requires, but only the system holds MANAGE_DOCUMENTS; other apps get a permission for the one document the
+             user picked. The authority contains the applicationId, so the dev build installs next to the regular app. -->
+        <provider
+            android:name=".PaperdeckDocumentsProvider"
+            android:authorities="${applicationId}.documents"
+            android:exported="true"
+            android:grantUriPermissions="true"
+            android:permission="android.permission.MANAGE_DOCUMENTS">
+            <intent-filter>
+                <action android:name="android.content.action.DOCUMENTS_PROVIDER" />
+            </intent-filter>
+        </provider>
         <!-- Home-screen widget (see PaperdeckWidgetProvider). Exported so the launcher can send APPWIDGET_UPDATE.
              Taps open MainActivity through explicit PendingIntents with a paperdeck-widget:// data URI;
              there is deliberately no browsable intent filter for that scheme. -->
