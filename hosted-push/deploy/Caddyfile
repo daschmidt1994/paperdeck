@@ -84,7 +84,8 @@ www.{$HP_SITE_DOMAIN:localhost} {
 	header {
 		Strict-Transport-Security "max-age=31536000"
 		X-Content-Type-Options nosniff
-		Referrer-Policy no-referrer
+		# Not no-referrer: browsers then send "Origin: null" on form POSTs and Django's CSRF check rejects the login.
+		Referrer-Policy same-origin
 		X-Robots-Tag "noindex, nofollow"
 		-Server
 	}
