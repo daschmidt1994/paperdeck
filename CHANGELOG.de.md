@@ -12,6 +12,17 @@ und [Semantic Versioning](https://semver.org/lang/de/). Die Daten geben die Ver�
   Dokumenttypen und gespeicherte Ansichten und hängst ein Dokument direkt an. Abschalten kannst du das unter
   Einstellungen › Sicherheit. Solange die biometrische Sperre aktiv ist, bleibt Paperdeck dort ausgeblendet, weil die
   Dateiauswahl dich nicht zum Entsperren auffordern kann.
+- Erst scannen, dann anhängen: Ein in Paperdeck gescanntes Dokument steht sofort in der Android-Dateiauswahl unter
+  „Zuletzt verwendet“ und im Seitenmenü unter Paperdeck › Letzte Scans, 12 Stunden lang und auch bevor Paperless es
+  verarbeitet hat. Andere Apps und Webformulare müssen nicht mehr im Hintergrund warten, während die Kamera läuft.
+
+### Behoben
+
+- Aus Paperdeck auswählen: Hat die andere App den Scan nicht bekommen (Android kann Chrome im Hintergrund beenden,
+  während die Kamera läuft; Chrome meldet dann „Zu wenig Speicher für vorherige Operation“ und lädt die Seite neu),
+  wähle einfach wieder Paperdeck: Die Scans der letzten 12 Stunden stehen oben und lassen sich mit einem Tipp
+  übergeben, ohne neu zu scannen und auch bevor Paperless sie fertig verarbeitet hat. Außerdem gibt Paperdeck vor dem
+  Scannen Bildspeicher frei.
 
 ## [0.1.20] - 2026-12-31
 
