@@ -1,0 +1,5 @@
+{
+  "docproviderSetting": "In der Android-Dateiauswahl anzeigen",
+  "docproviderSettingHint": "Durchsuche deine Dokumente und hänge sie an, wenn eine andere App eine Datei verlangt",
+  "docproviderSettingLocked": "Pausiert, solange die biometrische Sperre aktiv ist: Die Dateiauswahl kann dich nicht zum Entsperren auffordern"
+}

@@ -44,6 +44,7 @@ class MainActivity : FlutterFragmentActivity() {
         super.configureFlutterEngine(flutterEngine)
         configureShare(flutterEngine)
         registerSecurityChannel(flutterEngine)
+        registerPickerRootsChannel(flutterEngine)
         // Implemented per distribution flavor: src/github and src/play.
         Updater.register(this, flutterEngine)
         configureIntegrity(flutterEngine)

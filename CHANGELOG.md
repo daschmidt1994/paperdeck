@@ -5,6 +5,24 @@ and [Semantic Versioning](https://semver.org/). Dates indicate publication.
 
 ## [Unreleased]
 
+### Added
+
+- Paperdeck in the Android file picker: open the picker's side menu in any app and choose Paperdeck to browse recently
+  added documents, inbox, offline copies, tags, correspondents, document types and saved views, or to search, and
+  attach a document directly. Turn it off under Settings › Security. While the biometric lock is on, Paperdeck stays
+  hidden there, because the picker cannot ask you to unlock.
+- Scan first, attach later: scan a document in Paperdeck, then choose Paperdeck in the Android file picker of the other
+  app and tap the scan. It is offered there for 12 hours, also before Paperless has processed it. Other apps and web
+  forms no longer have to wait in the background while the camera runs.
+
+### Fixed
+
+- Pick from Paperdeck: if the other app did not get the scan (Android can stop Chrome in the background while the
+  camera runs; Chrome then shows "insufficient memory for the previous operation" and reloads the page), choose
+  Paperdeck again: the scans of the last 12 hours are listed at the top and are handed over with one tap, without
+  scanning again and before Paperless has finished processing them. Paperdeck also frees image memory before the
+  scanner starts.
+
 ## [0.1.20] - 2026-12-31
 
 ### Added

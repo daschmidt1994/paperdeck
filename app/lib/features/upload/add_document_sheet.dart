@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/accounts/session.dart';
 import '../../core/storage/app_settings.dart';
 import '../../core/widgets/common.dart';
+import '../documents_provider/kept_scans.dart';
 import '../receipts/receipt_flow.dart';
 import 'add_document_review.dart';
 import 'upload_controller.dart';
@@ -106,17 +107,19 @@ Future<void> addDocumentFrom(BuildContext context, AddSource source) async {
     }
   }
   if (!context.mounted) return;
-  await uploadFilesFrom(context, files, account: account);
+  await uploadFilesFrom(context, files, account: account, scanned: source == AddSource.scanner);
 }
 
 /// Last step of every add flow (picker, scanner, files shared from other apps): optional metadata editor, then
 /// the upload queue. [account] is the account the files were picked for; nothing is uploaded if the user switched
 /// accounts in between. Completes when the upload has been started, or right away when it was abandoned.
+/// [scanned] files are also offered in Android's file picker for a while.
 /// [onSubmitted] runs after every file has been read (sent or queued); [onAbandoned] when nothing will be uploaded.
 Future<void> uploadFilesFrom(
   BuildContext context,
   List<UploadFile> files, {
   String? account,
+  bool scanned = false,
   VoidCallback? onSubmitted,
   VoidCallback? onAbandoned,
 }) async {
@@ -133,6 +136,7 @@ Future<void> uploadFilesFrom(
     );
   }
   if (metadata == null || !context.mounted || !stillActive()) return onAbandoned?.call();
+  if (scanned) unawaited(scope.read(keepScansProvider)(files, title: metadata.title));
   final submitted = scope.read(uploadControllerProvider.notifier).submit(files, metadata);
   unawaited(submitted.whenComplete(() => onSubmitted?.call()));
 }

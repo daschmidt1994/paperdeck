@@ -1,0 +1,5 @@
+{
+  "docproviderSetting": "Show in Android file picker",
+  "docproviderSettingHint": "Browse and attach your documents when another app asks for a file",
+  "docproviderSettingLocked": "Paused while the biometric lock is on: the file picker cannot ask you to unlock Paperdeck"
+}

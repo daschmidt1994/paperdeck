@@ -59,6 +59,7 @@ Paperdeck setzt eine erreichbare Paperless-ngx-Instanz voraus (Paperless-ngx 2.x
 - **Posteingang** — Dokumente mit Posteingangs-Tag abarbeiten, Wischgesten mit Rückgängig, „Alle als erledigt markieren“.
 - **Scanner und Upload** — Dokumente mit der Kamera scannen oder Dateien hochladen, mit Warteschlange, die auch ohne Verbindung weiterläuft, und Aufgabenübersicht.
 - **In anderen Apps auswählen** (Android) — Dokumente direkt aus Paperdeck in anderen Apps auswählen (Dateiauswahl), auch frisch gescannt.
+- **In der Android-Dateiauswahl** — Paperdeck erscheint direkt in der Android-Dateiauswahl: Dokumente durchsuchen und in jeder App anhängen. Abschaltbar; bei aktiver App-Sperre ausgeblendet.
 - **Kassenbon-Scanner** — QR-Codes digitaler Belege (PDF oder Bild) und österreichische RKSV-Belege werden vor dem Hochladen als Dokument aufbereitet. Standard-Tags, Korrespondent und Dokumenttyp lassen sich festlegen.
 - **Offline und Synchronisierung** — Daten aus dem lokalen Cache bei Netzwerkfehlern, optionale Offline-Dokumente, Abgleich beim Start oder im Intervall, Papierkorb.
 - **Startbildschirm-Widgets (Android)** — Ein Übersichts-Widget (2x1 bis 5x3) mit Anzahl im Posteingang, den neuesten Posteingangs-Titeln und Schaltflächen zum Scannen und Hochladen, dazu eine Schnellzugriff-Leiste mit Scannen, Suchen und Posteingang.

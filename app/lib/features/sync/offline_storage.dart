@@ -10,6 +10,8 @@ import 'package:path_provider/path_provider.dart';
 import '../../core/accounts/session.dart';
 import '../../core/storage/cache_db.dart';
 import '../../core/widgets/document_thumbnail.dart';
+import '../documents_provider/kept_scans.dart';
+import '../documents_provider/provider_ids.dart';
 
 final offlineRootProvider = Provider((ref) => getApplicationSupportDirectory);
 
@@ -35,6 +37,11 @@ Future<void> clearLocalFiles(Directory root, String id) async {
   final dir = offlineDirectory(root, id);
   if (await dir.exists()) await dir.delete(recursive: true);
   await ThumbnailCache.clear(accountId: id);
+  // Files the documents provider downloaded for other apps; the thumbnails live in the same cache directory.
+  final cache = (await ThumbnailCache.root()).parent;
+  final provided = providerCacheDirectory(cache, id);
+  if (await provided.exists()) await provided.delete(recursive: true);
+  await deleteKeptScans(cache); // Not stored per account.
 }
 
 Future<void> clearLocalData(CacheDb db, Directory root, String id) async {

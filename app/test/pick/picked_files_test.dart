@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:path/path.dart' as p;
 import 'package:paperdeck/features/pick/pick_bridge.dart';
 import 'package:paperdeck/features/pick/picked_files.dart';
 
@@ -49,6 +50,25 @@ void main() {
     await PickedDirectory.create(cache, now: DateTime.now().add(const Duration(days: 2)));
     expect(first.directory.existsSync(), isFalse);
     expect(Directory('${cache.path}/picked').listSync(), hasLength(1));
+  });
+
+  test('recent scans: only scan picks of the last hours, newest first', () async {
+    final cache = await Directory.systemTemp.createTemp('picked_test');
+    addTearDown(() => cache.delete(recursive: true));
+    expect(await recentScans(cache), isEmpty);
+    final document = await PickedDirectory.create(cache);
+    await document.write(Uint8List(1), title: 'Invoice', mimeType: 'application/pdf');
+    final first = await PickedDirectory.create(cache, scan: true);
+    final older = await first.write(Uint8List(1), title: 'Scan 1', mimeType: 'application/pdf');
+    File(older.path).setLastModifiedSync(DateTime.now().subtract(const Duration(minutes: 5)));
+    final second = await PickedDirectory.create(cache, scan: true);
+    final newer = await second.write(Uint8List(1), title: 'Scan 2', mimeType: 'image/jpeg');
+    expect(p.basename(second.directory.path), startsWith(pickedScanPrefix));
+
+    final scans = await recentScans(cache);
+    expect(scans.map((s) => s.file.path), [newer.path, older.path]);
+    expect(scans.map((s) => s.file.mimeType), ['image/jpeg', 'application/pdf']);
+    expect(await recentScans(cache, now: DateTime.now().add(const Duration(hours: 13))), isEmpty);
   });
 
   test('the channel bridge speaks the protocol of PickActivity', () async {

@@ -11,7 +11,13 @@ import 'core/accounts/session.dart';
 import 'core/data/retry_policy.dart';
 import 'core/storage/app_settings.dart';
 import 'core/storage/cache_db.dart';
+import 'features/documents_provider/provider_channel.dart';
 import 'features/pick/pick_bridge.dart';
+
+/// Entry point of the headless engine behind Android's file picker (`DartBridge.kt`). It has to be declared in this
+/// library: the engine looks the name up in the root library only.
+@pragma('vm:entry-point')
+void documentsProviderMain() => runDocumentsProvider();
 
 Future<void> main(List<String> args) async {
   WidgetsFlutterBinding.ensureInitialized();

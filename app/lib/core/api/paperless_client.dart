@@ -639,6 +639,20 @@ class PaperlessClient {
     return (r.data?['count'] as num?)?.toInt() ?? 0;
   });
 
+  /// Whether document [id] matches [query] (documents provider: is it inside this folder?).
+  Future<bool> documentMatches(DocumentQuery query, int id) => _wrap(() async {
+    final r = await _dio.get<Map<String, dynamic>>(
+      '/api/documents/',
+      queryParameters: {
+        ...query.toQueryParameters(apiVersion: apiVersion),
+        'id__in': '$id',
+        'page_size': 1,
+        'fields': 'id',
+      },
+    );
+    return Paginated.fromJson(r.data ?? const {}, Document.fromJson).results.any((d) => d.id == id);
+  });
+
   /// Every document id matching [query] (offline views), paged by 100. Uses the `all` id list when a server sends
   /// it (Paperless 3.6 does not). Throws if the listing is incomplete, so callers never prune against it.
   Future<Set<int>> documentIds(DocumentQuery query, {CancelToken? cancelToken}) => _wrap(() async {

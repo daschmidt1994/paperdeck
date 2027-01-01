@@ -21,6 +21,7 @@ SCAN AND UPLOAD
 • Document scanner with cropping, colour and document mode
 • Share files from any app straight to Paperless
 • Pick documents from Paperdeck in other apps’ file choosers – or scan them right there
+• Paperdeck appears right in the Android file picker – browse your documents and attach them in any app
 • Upload queue that continues once you are back online
 • Receipt scanner for digital receipts and Austrian RKSV receipts
 

@@ -32,6 +32,7 @@ class AppSettings {
     this.showDashboardViews = true,
     this.showDashboardStorage = true,
     this.widgetShowTitles = true,
+    this.showInFilePicker = true,
   });
 
   final ThemeMode themeMode;
@@ -69,6 +70,9 @@ class AppSettings {
   /// Show inbox document titles in the home-screen widget (off: counts only).
   final bool widgetShowTitles;
 
+  /// Offer the documents in Android's file picker (documents provider). Has no effect while [biometricLock] is on.
+  final bool showInFilePicker;
+
   AppSettings copyWith({
     ThemeMode? themeMode,
     Object? localeCode = _keep,
@@ -92,6 +96,7 @@ class AppSettings {
     bool? showDashboardViews,
     bool? showDashboardStorage,
     bool? widgetShowTitles,
+    bool? showInFilePicker,
   }) => AppSettings(
     themeMode: themeMode ?? this.themeMode,
     localeCode: identical(localeCode, _keep) ? this.localeCode : localeCode as String?,
@@ -115,6 +120,7 @@ class AppSettings {
     showDashboardViews: showDashboardViews ?? this.showDashboardViews,
     showDashboardStorage: showDashboardStorage ?? this.showDashboardStorage,
     widgetShowTitles: widgetShowTitles ?? this.widgetShowTitles,
+    showInFilePicker: showInFilePicker ?? this.showInFilePicker,
   );
 
   static AppSettings load(SharedPreferences p) {
@@ -147,6 +153,7 @@ class AppSettings {
       showDashboardViews: p.getBool('showDashboardViews') ?? d.showDashboardViews,
       showDashboardStorage: p.getBool('showDashboardStorage') ?? d.showDashboardStorage,
       widgetShowTitles: p.getBool('widgetShowTitles') ?? d.widgetShowTitles,
+      showInFilePicker: p.getBool('showInFilePicker') ?? d.showInFilePicker,
     );
   }
 
@@ -177,6 +184,7 @@ class AppSettings {
     await p.setBool('showDashboardViews', showDashboardViews);
     await p.setBool('showDashboardStorage', showDashboardStorage);
     await p.setBool('widgetShowTitles', widgetShowTitles);
+    await p.setBool('showInFilePicker', showInFilePicker);
   }
 }
 
@@ -190,9 +198,17 @@ class AppSettingsNotifier extends Notifier<AppSettings> {
   @override
   AppSettings build() => AppSettings.load(ref.watch(sharedPreferencesProvider));
 
+  Future<void> _saved = Future.value();
+
+  /// Completes once the latest change is stored. Listeners run before that; wait for it when something outside of
+  /// this engine reads the preferences next (documents provider).
+  Future<void> get saved => _saved;
+
   Future<void> update(AppSettings Function(AppSettings) change) async {
-    state = change(state);
-    await state.save(ref.read(sharedPreferencesProvider));
+    final next = change(state);
+    final saving = _saved = next.save(ref.read(sharedPreferencesProvider));
+    state = next;
+    await saving;
   }
 }
 

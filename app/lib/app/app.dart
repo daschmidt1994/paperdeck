@@ -9,6 +9,7 @@ import '../core/accounts/session.dart';
 import '../core/i18n/app_language.dart';
 import '../core/storage/app_settings.dart';
 import '../core/theme/app_theme.dart';
+import '../features/documents_provider/picker_roots.dart';
 import '../features/pick/pick_bridge.dart';
 import '../features/upload/share_intake.dart';
 import '../features/upload/upload_banner.dart';
@@ -43,6 +44,8 @@ class PaperdeckApp extends ConsumerWidget {
       ref.watch(shareIntakeProvider); // Files shared from other apps (Android share target).
       ref.watch(languageBootstrapProvider); // System per-app language and notification channel names.
     }
+    // Also while picking: signing in there adds an account to Android's file picker.
+    ref.watch(pickerRootsProvider);
     final session = ref.watch(sessionProvider);
     return MaterialApp.router(
       onGenerateTitle: (context) => AppLocalizations.of(context).appName,

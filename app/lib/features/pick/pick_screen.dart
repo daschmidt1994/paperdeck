@@ -19,6 +19,7 @@ import '../../core/storage/cache_db.dart';
 import '../../core/widgets/common.dart';
 import '../documents/document_files.dart';
 import '../documents/document_results.dart';
+import '../documents_provider/picker_roots.dart';
 import '../security/app_lock.dart';
 import '../upload/add_document_review.dart';
 import '../upload/upload_controller.dart';
@@ -64,6 +65,24 @@ class _PickScreenState extends ConsumerState<PickScreen> {
 
   PickRequest get _request => ref.read(pickRequestProvider) ?? const PickRequest();
 
+  /// Scans from earlier picks, offered again in case the caller lost them (see [recentScans]).
+  List<RecentScan> _recent = const [];
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_loadRecent());
+  }
+
+  Future<void> _loadRecent() async {
+    try {
+      final scans = await recentScans(await ref.read(pickCacheDirectoryProvider)());
+      if (mounted) setState(() => _recent = scans);
+    } catch (_) {
+      // Nothing to offer.
+    }
+  }
+
   @override
   void dispose() {
     _debounce?.cancel();
@@ -79,7 +98,8 @@ class _PickScreenState extends ConsumerState<PickScreen> {
 
   Future<void> _cancel() => ref.read(pickBridgeProvider).cancel();
 
-  Future<PickedDirectory> _directory() async => PickedDirectory.create(await ref.read(pickCacheDirectoryProvider)());
+  Future<PickedDirectory> _directory({bool scan = false}) async =>
+      PickedDirectory.create(await ref.read(pickCacheDirectoryProvider)(), scan: scan);
 
   void _show(_Work? work) {
     if (!mounted) return;
@@ -140,6 +160,10 @@ class _PickScreenState extends ConsumerState<PickScreen> {
     final request = _request;
     final settings = ref.read(appSettingsProvider);
     final List<UploadFile> scans;
+    // The camera needs a lot of memory; Android stops background apps (like the waiting caller) to get it.
+    PaintingBinding.instance.imageCache
+      ..clear()
+      ..clearLiveImages();
     try {
       final pages = await scanPages(context);
       if (!mounted || pages.isEmpty) return;
@@ -187,7 +211,7 @@ class _PickScreenState extends ConsumerState<PickScreen> {
     _show(_Work.prepare);
     try {
       final queue = ref.read(uploadQueueProvider);
-      final directory = await _directory();
+      final directory = await _directory(scan: true);
       final ids = <String>[];
       final files = <PickedFile>[];
       for (final scan in scans) {
@@ -207,6 +231,8 @@ class _PickScreenState extends ConsumerState<PickScreen> {
         }
       }
       if (!mounted) return;
+      // The scan is now also in Android's file picker.
+      unawaited(ref.read(pickerScansChangedProvider)().catchError((_) {}));
       await _upload(queue, ids);
       if (!mounted) return;
       await _deliver(files);
@@ -372,6 +398,37 @@ class _PickScreenState extends ConsumerState<PickScreen> {
     );
   }
 
+  List<Widget> _recentScans(BuildContext context, PickRequest request) {
+    final scans = [
+      for (final scan in _recent)
+        if (request.accepts(scan.file.mimeType)) scan,
+    ];
+    if (scans.isEmpty) return const [];
+    final l = context.l10n;
+    final time = MaterialLocalizations.of(context);
+    return [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(18, 8, 18, 0),
+        child: Text(l.pickRecentScans, style: context.text.titleSmall),
+      ),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(18, 2, 18, 0),
+        child: Text(
+          l.pickRecentScansHint,
+          style: context.text.bodySmall?.copyWith(color: context.colors.onSurfaceVariant),
+        ),
+      ),
+      for (final scan in scans)
+        ListTile(
+          leading: const Icon(Icons.document_scanner_outlined),
+          title: Text(scan.file.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+          subtitle: Text(time.formatTimeOfDay(TimeOfDay.fromDateTime(scan.modified))),
+          onTap: () => unawaited(_deliver([scan.file])),
+        ),
+      const Divider(height: 1),
+    ];
+  }
+
   Widget _list(BuildContext context, PickRequest request) {
     final l = context.l10n;
     final settings = ref.watch(appSettingsProvider);
@@ -415,6 +472,8 @@ class _PickScreenState extends ConsumerState<PickScreen> {
             padding: const EdgeInsets.symmetric(horizontal: 18),
             child: Text(hint, style: context.text.bodySmall?.copyWith(color: context.colors.onSurfaceVariant)),
           ),
+        // Hidden while searching or typing, so the results keep their room.
+        if (_text.isEmpty && MediaQuery.viewInsetsOf(context).bottom == 0) ..._recentScans(context, request),
         Expanded(
           child: DocumentResults(
             query: DocumentQuery(text: _text, sortField: settings.sortField, sortReverse: settings.sortReverse),

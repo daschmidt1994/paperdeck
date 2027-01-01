@@ -13,4 +13,16 @@
     <string name="widget_search">Suchen</string>
     <string name="widget_quick_name">Paperdeck Schnellzugriff</string>
     <string name="widget_quick_description">Scannen, Suchen und Posteingang mit einem Tipp</string>
+    <!-- Folders and messages in Android's file picker (PaperdeckDocumentsProvider). -->
+    <string name="provider_recent">Zuletzt hinzugefügt</string>
+    <string name="provider_inbox">Posteingang</string>
+    <string name="provider_offline">Offline</string>
+    <string name="provider_tags">Tags</string>
+    <string name="provider_correspondents">Korrespondenten</string>
+    <string name="provider_types">Dokumenttypen</string>
+    <string name="provider_views">Gespeicherte Ansichten</string>
+    <string name="provider_scans">Letzte Scans</string>
+    <string name="provider_error_offline">Dein Paperless-Server ist nicht erreichbar. Dokumente unter „Offline“ funktionieren trotzdem.</string>
+    <string name="provider_error_auth">Dein Paperless-Server verweigert den Zugriff. Öffne Paperdeck und prüfe dein Konto.</string>
+    <string name="provider_error">Der Ordner konnte nicht geladen werden. Versuche es später noch einmal.</string>
 </resources>

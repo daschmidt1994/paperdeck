@@ -15,6 +15,7 @@ import 'package:paperdeck/core/storage/app_settings.dart';
 import 'package:paperdeck/core/storage/cache_db.dart';
 import 'package:paperdeck/features/onboarding/login_screen.dart';
 import 'package:paperdeck/features/pick/pick_bridge.dart';
+import 'package:paperdeck/features/pick/picked_files.dart';
 import 'package:paperdeck/features/upload/upload_controller.dart';
 import 'package:paperdeck/features/upload/upload_queue.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
@@ -115,6 +116,7 @@ Future<_Harness> _start(
   bool loggedIn = true,
   bool online = true,
   String locale = 'en',
+  void Function(Directory dir)? prepare,
 }) async {
   tester.view.physicalSize = const Size(390, 844);
   tester.view.devicePixelRatio = 1;
@@ -122,6 +124,7 @@ Future<_Harness> _start(
   SharedPreferences.setMockInitialValues({});
   final prefs = await SharedPreferences.getInstance();
   final dir = Directory.systemTemp.createTempSync('pick_test');
+  prepare?.call(dir);
   final previousPaths = PathProviderPlatform.instance;
   PathProviderPlatform.instance = _Paths(dir.path);
   final db = (await tester.runAsync(() => CacheDb.open(inMemoryDatabasePath, factory: databaseFactoryFfiNoIsolate)))!;
@@ -279,6 +282,46 @@ void main() {
     expect(queued.name, file.name);
     final bytes = await tester.runAsync(h.queue.source(queued).read);
     expect(bytes, File(file.path).readAsBytesSync());
+  });
+
+  testWidgets('a scan from the pick screen is kept to be offered again', (tester) async {
+    final first = await scan(tester, online: true);
+    expect(first.bridge.finished.single.single.path, contains('/picked/$pickedScanPrefix'));
+  });
+
+  testWidgets('offers recent scans again and hands one over without scanning', (tester) async {
+    late File earlier;
+    final h = await _start(
+      tester,
+      prepare: (dir) {
+        earlier = File('${dir.path}/picked/${pickedScanPrefix}1/Scan 2027-01-01.pdf')
+          ..createSync(recursive: true)
+          ..writeAsBytesSync([9, 9]);
+        File('${dir.path}/picked/00000000-0000-0000-0000-000000000000/Invoice.pdf')
+          ..createSync(recursive: true)
+          ..writeAsBytesSync([1]);
+      },
+    );
+    await _until(tester, () => find.text('Recently scanned here').evaluate().isNotEmpty);
+    expect(find.text('Invoice.pdf'), findsNothing);
+    await tester.tap(find.text('Scan 2027-01-01.pdf'));
+    await _until(tester, () => h.bridge.finished.isNotEmpty);
+    expect(h.bridge.finished.single.single.path, earlier.path);
+    expect(h.uploads, isEmpty);
+    expect(h.downloads, isEmpty);
+  });
+
+  testWidgets('recent scans of a type the caller cannot read are not offered', (tester) async {
+    await _start(
+      tester,
+      request: const PickRequest(mimeTypes: ['image/*']),
+      prepare: (dir) => File('${dir.path}/picked/${pickedScanPrefix}1/Scan.pdf')
+        ..createSync(recursive: true)
+        ..writeAsBytesSync([9]),
+    );
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 300)));
+    await tester.pump();
+    expect(find.text('Recently scanned here'), findsNothing);
   });
 
   testWidgets('explains the missing login and leads to it', (tester) async {
