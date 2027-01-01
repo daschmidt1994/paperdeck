@@ -1,5 +1,4 @@
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:flutter/services.dart';
@@ -12,6 +11,7 @@ import 'package:paperdeck/core/storage/cache_db.dart';
 import 'package:paperdeck/features/documents_provider/documents_provider_service.dart';
 import 'package:paperdeck/features/documents_provider/provider_channel.dart';
 import 'package:paperdeck/features/documents_provider/provider_ids.dart';
+import 'package:paperdeck/features/pick/pick_bridge.dart';
 import 'package:paperdeck/features/pick/picked_files.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
