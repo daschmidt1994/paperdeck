@@ -122,6 +122,7 @@ The Kotlin side only translates; ids, folders, access rules and downloads live i
   in a second root, `scans`. It is the only one with `FLAG_LOCAL_ONLY`, because the picker's "Recent" screen ignores
   all other roots. That screen also asks only the roots known when it opens, so this root is there without scans too.
   Its listing is never cached or returned with `EXTRA_LOADING`; a new scan notifies the listing, not the roots.
+  Known gap: on a Xiaomi phone the scans still do not show up on "Recent" (cause unknown), only under Paperdeck itself.
 - **Ids**: `<accountId>/<node>` or `<accountId>/<node>/<id>` (`provider_ids.dart`). Other apps keep them: do not change
   the scheme.
 - **Data**: the cache database is opened a second time, read-only (`CacheDb.openReadOnly`). Downloads and thumbnails go

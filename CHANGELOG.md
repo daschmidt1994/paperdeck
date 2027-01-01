@@ -11,9 +11,9 @@ and [Semantic Versioning](https://semver.org/). Dates indicate publication.
   added documents, inbox, offline copies, tags, correspondents, document types and saved views, or to search, and
   attach a document directly. Turn it off under Settings › Security. While the biometric lock is on, Paperdeck stays
   hidden there, because the picker cannot ask you to unlock.
-- Scan first, attach later: a document you scan in Paperdeck appears at once under "Recent" in the Android file picker
-  and in the side menu under Paperdeck › Recent scans, for 12 hours and also before Paperless has processed it. Other
-  apps and web forms no longer have to wait in the background while the camera runs.
+- Scan first, attach later: scan a document in Paperdeck, then choose Paperdeck in the Android file picker of the other
+  app and tap the scan. It is offered there for 12 hours, also before Paperless has processed it. Other apps and web
+  forms no longer have to wait in the background while the camera runs.
 
 ### Fixed
 
