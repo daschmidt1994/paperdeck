@@ -223,6 +223,15 @@ class SettingsScreen extends ConsumerWidget {
                             ? l.settingsIosProtection
                             : l.settingsAndroidProtection,
                       ),
+                      // Documents provider; iOS would need a File Provider extension, which the app does not have.
+                      if (defaultTargetPlatform == TargetPlatform.android)
+                        toggle(
+                          Icons.folder_open_outlined,
+                          l.docproviderSetting,
+                          s.showInFilePicker,
+                          (v) => update((s) => s.copyWith(showInFilePicker: v)),
+                          hint: s.biometricLock ? l.docproviderSettingLocked : l.docproviderSettingHint,
+                        ),
                     ]),
                   ),
                   ExpandableSectionCard(
